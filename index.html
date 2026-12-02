@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>dotwave — Halftone Wave UI Transition Spike</title>
+  </head>
+  <body>
+    <main class="stage">
+      <div class="stage-frame">
+        <section class="dw-card" id="dw-card" aria-live="polite">
+          <!-- Layer 1: Live DOM content (receives SVG chromatic wave filter only during transition) -->
+          <div class="dw-content" id="dw-content">
+            <div class="card-emblem" id="card-emblem" aria-hidden="true"></div>
+            <p class="card-subtitle" id="card-subtitle"></p>
+            <div class="card-metric">
+              <span class="metric-value" id="metric-value"></span>
+              <span class="metric-unit" id="metric-unit"></span>
+            </div>
+
+            <div class="card-panel">
+              <div class="panel-row">
+                <span class="row-label" id="row-0-label"></span>
+                <span class="row-value" id="row-0-value"></span>
+              </div>
+              <div class="panel-row">
+                <span class="row-label" id="row-1-label"></span>
+                <span class="row-value" id="row-1-value"></span>
+              </div>
+              <div class="panel-row">
+                <span class="row-label" id="row-2-label"></span>
+                <span class="row-value" id="row-2-value"></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Layer 2: WebGL halftone screen-door + rising arc wave + perimeter glow -->
+          <canvas class="dw-canvas" id="dw-canvas" aria-hidden="true"></canvas>
+
+          <!-- Layer 3: Crisp interactive CTA always above the effect -->
+          <div class="dw-cta-layer">
+            <button class="dw-cta" id="dw-cta" type="button">
+              <span class="dw-cta-label" id="dw-cta-label"></span>
+            </button>
+          </div>
+        </section>
+      </div>
+
+      <footer class="hud" aria-label="Transition controls and telemetry">
+        <div class="hud-controls">
+          <div class="segmented" role="group" aria-label="Wave palette">
+            <button type="button" class="seg-btn is-active" data-mode="auto">Auto</button>
+            <button type="button" class="seg-btn" data-mode="warm">Solar</button>
+            <button type="button" class="seg-btn" data-mode="prism">Prism</button>
+          </div>
+          <label class="toggle">
+            <input type="checkbox" id="toggle-svg" checked />
+            <span>RGB Split</span>
+          </label>
+        </div>
+
+        <div class="hud-metrics" id="hud-metrics">
+          <span class="hud-phase" id="hud-phase">idle</span>
+          <span class="hud-sep">·</span>
+          <span id="hud-fps">click button to trigger</span>
+        </div>
+      </footer>
+    </main>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

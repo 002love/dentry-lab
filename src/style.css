@@ -1,0 +1,317 @@
+:root {
+  --bg-page: #0e0e11;
+  --bg-frame: #19191d;
+  --bg-card: #232327;
+  --bg-panel: #2b2b30;
+  --border-subtle: #323238;
+  --text-primary: #f2f2f5;
+  --text-secondary: #8c8c96;
+  --text-muted: #70707a;
+  --cta-bg: #f3f3f5;
+  --cta-bg-hover: #ffffff;
+  --cta-text: #151518;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', 'SF Mono', ui-monospace, Menlo, monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background: var(--bg-page);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: 24px;
+}
+
+.stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+
+.stage-frame {
+  padding: 52px;
+  border-radius: 44px;
+  background: var(--bg-frame);
+  box-shadow:
+    0 24px 70px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+/* ============================================================================
+   Core Card Layer Stack (Zero HTML-in-Canvas, Zero DOM Snapshots)
+   ============================================================================ */
+.dw-card {
+  position: relative;
+  width: 332px;
+  height: 406px;
+  border-radius: 26px;
+  overflow: hidden;
+  background: var(--bg-card);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.055),
+    0 18px 40px rgba(0, 0, 0, 0.42);
+  isolation: isolate;
+}
+
+/* Layer 1: Live DOM content with oversized opaque card bg bleed so SVG displacement
+   near edges never samples transparent pixels and RGB channel blend stays lossless */
+.dw-content {
+  position: absolute;
+  inset: -18px;
+  z-index: 1;
+  background: var(--bg-card);
+  padding: 46px 38px 102px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  will-change: filter;
+}
+
+/* Layer 2: WebGL halftone overlay (screen-door + rising arc + perimeter glow) */
+.dw-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0;
+}
+
+/* Layer 3: Crisp CTA button always above effect */
+.dw-cta-layer {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  bottom: 20px;
+  z-index: 3;
+}
+
+.dw-cta {
+  width: 100%;
+  height: 48px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--cta-bg);
+  color: var(--cta-text);
+  font-family: inherit;
+  font-size: 14.5px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    background-color 140ms ease,
+    transform 120ms ease;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.25);
+}
+
+.dw-cta:hover {
+  background: var(--cta-bg-hover);
+}
+
+.dw-cta:active {
+  transform: scale(0.985);
+}
+
+.dw-cta:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 3px;
+}
+
+.dw-cta-label {
+  transition: opacity 110ms ease;
+}
+
+.dw-cta-label.is-swapping {
+  opacity: 0;
+}
+
+/* ============================================================================
+   Card Typography & Original Telemetry Capsule Layout
+   ============================================================================ */
+.card-emblem {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 14px;
+  color: var(--text-primary);
+}
+
+.card-emblem svg {
+  width: 38px;
+  height: 38px;
+  display: block;
+}
+
+.card-subtitle {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  color: var(--text-secondary);
+}
+
+.card-metric {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 24px;
+}
+
+.metric-value {
+  font-family: var(--font-mono);
+  font-size: 36px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+
+.metric-unit {
+  font-size: 14.5px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  letter-spacing: -0.01em;
+}
+
+.card-panel {
+  width: 100%;
+  background: var(--bg-panel);
+  border-radius: 16px;
+  padding: 4px 16px;
+  border: 1px solid var(--border-subtle);
+}
+
+.panel-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 0;
+  font-size: 13.5px;
+  line-height: 1.2;
+}
+
+.panel-row + .panel-row {
+  border-top: 1px solid #333339;
+}
+
+.row-label {
+  color: var(--text-muted);
+  font-weight: 450;
+}
+
+.row-value {
+  color: var(--text-primary);
+  font-weight: 550;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ============================================================================
+   Minimal Studio HUD (Outside the Card)
+   ============================================================================ */
+.hud {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 436px;
+}
+
+.hud-controls {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.segmented {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: #18181c;
+  border: 1px solid #28282e;
+}
+
+.seg-btn {
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 5px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease;
+}
+
+.seg-btn:hover {
+  color: var(--text-primary);
+}
+
+.seg-btn.is-active {
+  background: #2b2b32;
+  color: var(--text-primary);
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  user-select: none;
+}
+
+.toggle input {
+  accent-color: #f3f3f5;
+  cursor: pointer;
+}
+
+.hud-metrics {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hud-phase {
+  color: var(--text-secondary);
+  min-width: 66px;
+  text-align: right;
+}
+
+.hud-sep {
+  opacity: 0.45;
+}
