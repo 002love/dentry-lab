@@ -3,10 +3,12 @@
   --bg-frame: #19191d;
   --bg-card: #232327;
   --bg-panel: #2b2b30;
+  --bg-inspector: #151519;
   --border-subtle: #323238;
+  --border-inspector: #24242b;
   --text-primary: #f2f2f5;
   --text-secondary: #8c8c96;
-  --text-muted: #70707a;
+  --text-muted: #6c6c76;
   --cta-bg: #f3f3f5;
   --cta-bg-hover: #ffffff;
   --cta-text: #151518;
@@ -36,14 +38,22 @@ body {
   display: grid;
   place-items: center;
   min-height: 100vh;
-  padding: 24px;
+  padding: 28px 24px;
+}
+
+.workbench {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 32px;
+  flex-wrap: wrap;
 }
 
 .stage {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 20px;
+  gap: 18px;
 }
 
 .stage-frame {
@@ -57,7 +67,6 @@ body {
 
 /* ============================================================================
    Core Card Layer Stack (Zero HTML-in-Canvas, Zero DOM Snapshots)
-   ALL card UI elements sit inside .dw-content beneath .dw-canvas (pointer-events: none)
    ============================================================================ */
 .dw-card {
   position: relative;
@@ -73,8 +82,6 @@ body {
   will-change: transform;
 }
 
-/* Layer 1: Live DOM content (including CTA button) with oversized opaque bleed
-   so SVG displacement never pulls transparent pixels near edges */
 .dw-content {
   position: absolute;
   inset: -18px;
@@ -94,7 +101,6 @@ body {
   width: 100%;
 }
 
-/* Layer 2: WebGL halftone overlay covering EVERY element inside the card */
 .dw-canvas {
   position: absolute;
   inset: 0;
@@ -108,6 +114,17 @@ body {
 .dw-cta-wrap {
   width: 100%;
   margin-top: 16px;
+}
+
+/* Optional floating mode when "Affect button" toggle is turned off */
+.dw-cta-wrap.is-floating {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  bottom: 20px;
+  width: auto;
+  margin-top: 0;
+  z-index: 3;
 }
 
 .dw-cta {
@@ -149,7 +166,7 @@ body {
 }
 
 /* ============================================================================
-   Card Typography & Original Telemetry Capsule Layout
+   Card Typography & Telemetry Capsule Layout
    ============================================================================ */
 .card-emblem {
   width: 44px;
@@ -234,44 +251,137 @@ body {
 }
 
 /* ============================================================================
-   Minimal Studio HUD (Outside the Card)
+   Telemetry Strip
    ============================================================================ */
-.hud {
+.hud-metrics {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--text-muted);
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 10px;
-  width: 100%;
-  max-width: 436px;
+  gap: 8px;
 }
 
-.hud-controls {
+.hud-phase {
+  color: var(--text-secondary);
+  min-width: 68px;
+  text-align: right;
+}
+
+.hud-sep {
+  opacity: 0.45;
+}
+
+/* ============================================================================
+   Studio Controls Inspector
+   ============================================================================ */
+.inspector {
+  width: 312px;
+  padding: 20px;
+  border-radius: 24px;
+  background: var(--bg-inspector);
+  border: 1px solid var(--border-inspector);
+  box-shadow:
+    0 20px 50px rgba(0, 0, 0, 0.4),
+    inset 0 1px 0 rgba(255, 255, 255, 0.03);
   display: flex;
-  align-items: center;
+  flex-direction: column;
   gap: 14px;
 }
 
-.segmented {
-  display: inline-flex;
-  padding: 3px;
+.inspector-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.inspector-title {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+
+.inspector-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.mini-btn {
+  border: 1px solid #32323c;
+  background: #26262e;
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 550;
+  padding: 5px 11px;
   border-radius: 999px;
-  background: #18181c;
-  border: 1px solid #28282e;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.mini-btn:hover {
+  background: #32323c;
+}
+
+.mini-btn.is-ghost {
+  background: transparent;
+  color: var(--text-secondary);
+  border-color: #26262e;
+}
+
+.mini-btn.is-ghost:hover {
+  color: var(--text-primary);
+  background: #1e1e24;
+}
+
+.ctrl-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ctrl-label {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.segmented {
+  display: grid;
+  padding: 3px;
+  border-radius: 10px;
+  background: #0f0f13;
+  border: 1px solid #222229;
+  gap: 2px;
+}
+
+.segmented-2 {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.segmented-3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.segmented-5 {
+  grid-template-columns: repeat(5, 1fr);
 }
 
 .seg-btn {
   border: 0;
   background: transparent;
-  color: var(--text-secondary);
+  color: var(--text-muted);
   font-family: inherit;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 500;
-  padding: 5px 12px;
-  border-radius: 999px;
+  padding: 6px 4px;
+  border-radius: 7px;
   cursor: pointer;
-  transition:
-    background-color 140ms ease,
-    color 140ms ease;
+  transition: background-color 120ms ease, color 120ms ease;
+  white-space: nowrap;
 }
 
 .seg-btn:hover {
@@ -279,8 +389,80 @@ body {
 }
 
 .seg-btn.is-active {
-  background: #2b2b32;
+  background: #282831;
   color: var(--text-primary);
+}
+
+.ctrl-divider {
+  height: 1px;
+  background: #202027;
+  margin: 2px 0;
+}
+
+.slider-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.slider-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+}
+
+.slider-head label {
+  color: var(--text-secondary);
+  font-weight: 450;
+}
+
+.slider-val {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+input[type='range'] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: #272730;
+  outline: none;
+  cursor: pointer;
+}
+
+input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #f2f2f5;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+  transition: transform 100ms ease;
+}
+
+input[type='range']::-webkit-slider-thumb:hover {
+  transform: scale(1.12);
+}
+
+input[type='range']::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: 0;
+  border-radius: 50%;
+  background: #f2f2f5;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+}
+
+.toggles-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
 }
 
 .toggle {
@@ -296,23 +478,4 @@ body {
 .toggle input {
   accent-color: #f3f3f5;
   cursor: pointer;
-}
-
-.hud-metrics {
-  font-family: var(--font-mono);
-  font-size: 11.5px;
-  color: var(--text-muted);
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.hud-phase {
-  color: var(--text-secondary);
-  min-width: 66px;
-  text-align: right;
-}
-
-.hud-sep {
-  opacity: 0.45;
 }

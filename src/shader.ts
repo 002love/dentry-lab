@@ -1,4 +1,6 @@
-export type WavePalette = 'warm' | 'prism';
+export type WavePalette = 'warm' | 'prism' | 'aurora' | 'mono';
+export type WaveRevealMode = 'dissolve' | 'wave';
+export type WaveOrigin = 'bottom' | 'center' | 'top';
 
 export interface ShaderState {
   /** Overall normalized transition progress 0..1 */
@@ -7,13 +9,34 @@ export interface ShaderState {
   time: number;
   /** Palette preset */
   palette: WavePalette;
+  /** Reveal choreography mode */
+  reveal: WaveRevealMode;
+  /** Wave launch origin */
+  origin: WaveOrigin;
   /** Card background color [r, g, b] in 0..1 */
   bgColor: [number, number, number];
   /** Card border-radius in CSS px */
   borderRadius: number;
   /** Halftone dot cell pitch in CSS px */
   cellSize: number;
+  /** Lingering perimeter particle afterglow amount (0..1) */
+  afterglow: number;
+  /** Wave glow intensity multiplier (0.4..1.6) */
+  intensity: number;
 }
+
+const PALETTE_INDEX: Record<WavePalette, number> = {
+  warm: 0,
+  prism: 1,
+  aurora: 2,
+  mono: 3,
+};
+
+const ORIGIN_INDEX: Record<WaveOrigin, number> = {
+  bottom: 0,
+  center: 1,
+  top: 2,
+};
 
 const VERT_SRC = `#version 300 es
 precision highp float;
@@ -35,9 +58,13 @@ uniform float uDpr;
 uniform float uProgress;
 uniform float uTime;
 uniform float uPalette;
+uniform float uRevealMode;
+uniform float uOrigin;
 uniform vec3 uBgColor;
 uniform float uRadius;
 uniform float uCellSize;
+uniform float uAfterglow;
+uniform float uIntensity;
 
 out vec4 fragColor;
 
@@ -56,14 +83,13 @@ float sdRoundedBox(vec2 p, vec2 b, float r) {
 // Juicy energetic surge curve: brisk launch, lush expansive deceleration
 float easeWaveSurge(float t) {
   t = clamp(t, 0.0, 1.0);
-  // Smooth S-launch blended with graceful exponential coast
   float s = t * t * (3.0 - 2.0 * t);
   float expOut = 1.0 - pow(1.0 - t, 2.35);
   return mix(s, expOut, 0.58);
 }
 
 // Organic domain-warped 6-node liquid mesh gradient (zero dependencies)
-vec4 sampleMeshGradient(vec2 uv, float t, float palette) {
+vec4 sampleMeshGradient(vec2 uv, float t, float paletteId) {
   vec2 p = uv - 0.5;
   float r = length(p);
   float angle = 0.88 * sin(r * 3.7 - t * 0.95) + 0.44 * cos(p.x * 3.1 + t * 0.72);
@@ -75,7 +101,6 @@ vec4 sampleMeshGradient(vec2 uv, float t, float palette) {
   );
   vec2 q = w + 0.5;
 
-  // 6 drifting color lobes (rich atmospheric pockets + luminous ridges)
   vec2 c0 = vec2(0.16 + 0.18 * sin(t * 0.62),        0.22 + 0.18 * cos(t * 0.54));
   vec2 c1 = vec2(0.84 + 0.15 * cos(t * 0.58 + 1.2),  0.28 + 0.16 * sin(t * 0.74));
   vec2 c2 = vec2(0.50 + 0.22 * sin(t * 0.48 + 2.4),  0.50 + 0.18 * cos(t * 0.68 + 0.9));
@@ -91,32 +116,51 @@ vec4 sampleMeshGradient(vec2 uv, float t, float palette) {
   float w5 = exp(-5.0 * dot(q - c5, q - c5));
   float wSum = w0 + w1 + w2 + w3 + w4 + w5 + 1e-5;
 
-  // Palette 0: Solar Flare (crimson, vermilion, amber, gold, dark ember pocket)
-  vec3 warm0 = vec3(0.76, 0.11, 0.19);
-  vec3 warm1 = vec3(0.97, 0.35, 0.12);
-  vec3 warm2 = vec3(0.26, 0.08, 0.14);
-  vec3 warm3 = vec3(1.00, 0.67, 0.17);
-  vec3 warm4 = vec3(0.99, 0.86, 0.38);
-  vec3 warm5 = vec3(0.56, 0.11, 0.24);
-  vec3 warmCol = (warm0 * w0 + warm1 * w1 + warm2 * w2 + warm3 * w3 + warm4 * w4 + warm5 * w5) / wSum;
+  vec3 col;
+  if (paletteId < 0.5) {
+    // 0: Solar Flare
+    vec3 k0 = vec3(0.76, 0.11, 0.19);
+    vec3 k1 = vec3(0.97, 0.35, 0.12);
+    vec3 k2 = vec3(0.26, 0.08, 0.14);
+    vec3 k3 = vec3(1.00, 0.67, 0.17);
+    vec3 k4 = vec3(0.99, 0.86, 0.38);
+    vec3 k5 = vec3(0.56, 0.11, 0.24);
+    col = (k0 * w0 + k1 * w1 + k2 * w2 + k3 * w3 + k4 * w4 + k5 * w5) / wSum;
+    float corona = 0.5 + 0.5 * cos((q.x * 4.8 + q.y * 5.2) - t * 1.15);
+    col = mix(col, vec3(1.00, 0.80, 0.32), smoothstep(0.64, 1.0, corona) * 0.24);
+  } else if (paletteId < 1.5) {
+    // 1: Hologram Prism
+    vec3 k0 = vec3(0.20, 0.12, 0.52);
+    vec3 k1 = vec3(0.66, 0.22, 0.96);
+    vec3 k2 = vec3(0.11, 0.24, 0.44);
+    vec3 k3 = vec3(0.18, 0.76, 0.98);
+    vec3 k4 = vec3(0.96, 0.56, 0.28);
+    vec3 k5 = vec3(0.32, 0.44, 0.99);
+    col = (k0 * w0 + k1 * w1 + k2 * w2 + k3 * w3 + k4 * w4 + k5 * w5) / wSum;
+    float film = 0.5 + 0.5 * sin((q.x * 5.8 - q.y * 4.8) + t * 1.25);
+    col = mix(col, vec3(0.95, 0.70, 0.38), smoothstep(0.66, 1.0, film) * 0.30);
+  } else if (paletteId < 2.5) {
+    // 2: Aurora Emerald
+    vec3 k0 = vec3(0.05, 0.34, 0.32);
+    vec3 k1 = vec3(0.10, 0.86, 0.56);
+    vec3 k2 = vec3(0.06, 0.16, 0.26);
+    vec3 k3 = vec3(0.18, 0.92, 0.90);
+    vec3 k4 = vec3(0.62, 0.98, 0.46);
+    vec3 k5 = vec3(0.14, 0.48, 0.86);
+    col = (k0 * w0 + k1 * w1 + k2 * w2 + k3 * w3 + k4 * w4 + k5 * w5) / wSum;
+    float shimmer = 0.5 + 0.5 * sin((q.x * 5.0 + q.y * 4.4) + t * 1.2);
+    col = mix(col, vec3(0.76, 1.00, 0.86), smoothstep(0.68, 1.0, shimmer) * 0.24);
+  } else {
+    // 3: Silver Mono / Ice
+    vec3 k0 = vec3(0.34, 0.38, 0.46);
+    vec3 k1 = vec3(0.84, 0.88, 0.96);
+    vec3 k2 = vec3(0.18, 0.20, 0.25);
+    vec3 k3 = vec3(0.64, 0.74, 0.88);
+    vec3 k4 = vec3(0.96, 0.97, 1.00);
+    vec3 k5 = vec3(0.46, 0.52, 0.62);
+    col = (k0 * w0 + k1 * w1 + k2 * w2 + k3 * w3 + k4 * w4 + k5 * w5) / wSum;
+  }
 
-  // Palette 1: Hologram Prism (indigo, ultraviolet, cobalt, aqua, warm coral/gold sheen)
-  vec3 cool0 = vec3(0.20, 0.12, 0.52);
-  vec3 cool1 = vec3(0.66, 0.22, 0.96);
-  vec3 cool2 = vec3(0.11, 0.24, 0.44);
-  vec3 cool3 = vec3(0.18, 0.76, 0.98);
-  vec3 cool4 = vec3(0.96, 0.56, 0.28);
-  vec3 cool5 = vec3(0.32, 0.44, 0.99);
-  vec3 coolCol = (cool0 * w0 + cool1 * w1 + cool2 * w2 + cool3 * w3 + cool4 * w4 + cool5 * w5) / wSum;
-
-  // Thin-film iridescent drift
-  float film = 0.5 + 0.5 * sin((q.x * 5.8 - q.y * 4.8) + t * 1.25);
-  coolCol = mix(coolCol, vec3(0.95, 0.70, 0.38), smoothstep(0.66, 1.0, film) * 0.30);
-
-  float corona = 0.5 + 0.5 * cos((q.x * 4.8 + q.y * 5.2) - t * 1.15);
-  warmCol = mix(warmCol, vec3(1.00, 0.80, 0.32), smoothstep(0.64, 1.0, corona) * 0.24);
-
-  vec3 col = mix(warmCol, coolCol, palette);
   float luma = dot(col, vec3(0.299, 0.587, 0.114));
   float energy = smoothstep(0.08, 0.66, luma);
   return vec4(col, energy);
@@ -126,11 +170,10 @@ void main() {
   vec2 cssSize = uResolution / uDpr;
   vec2 px = gl_FragCoord.xy / uDpr; // (0,0) = bottom-left, (W,H) = top-right
 
-  // Fine square LED / halftone particle grid
-  float cellSize = max(uCellSize, 2.5);
+  float cellSize = max(uCellSize, 2.2);
   vec2 cellIdx = floor(px / cellSize);
   vec2 cellCenter = (cellIdx + 0.5) * cellSize;
-  vec2 local = (px - cellCenter) / cellSize; // -0.5..0.5
+  vec2 local = (px - cellCenter) / cellSize;
   float distToDot = length(local);
   float aa = max(1.0 / (cellSize * uDpr), 0.05);
 
@@ -140,134 +183,177 @@ void main() {
   float jitter3 = hash21(cellIdx * 1.37 + 19.7);
 
   float p = uProgress;
+  float ag = clamp(uAfterglow, 0.0, 1.0);
+  bool isWaveReveal = uRevealMode > 0.5;
+
+  // Dynamic timeline allocation based on afterglow so there is zero dead air
+  float waveStartP = isWaveReveal ? 0.105 : 0.16;
+  float waveEndP = mix(0.92, 0.48, ag);
+  float waveSpan = max(0.18, waveEndP - waveStartP);
 
   // =========================================================================
-  // PHASE 1: Whole-container halftone dissolve & LED crystallization (0.00..0.24)
-  // Affects EVERY element inside the card, including the primary button!
+  // WAVE GEOMETRY (supports Bottom, Center, Top origins)
   // =========================================================================
-  // Radial + vertical organic stagger so elements evaporate like sparkling pixels
-  float radialFromCenter = length((uv - vec2(0.5, 0.45)) * vec2(0.9, 1.1));
-  float closeStagger = radialFromCenter * 0.032 + jitter * 0.045;
-  float openStagger = uv.y * 0.038 + jitter2 * 0.042;
-
-  float closeAmt = smoothstep(0.0, 0.095, p + closeStagger * 0.55);
-  float openAmt = smoothstep(0.115, 0.235, p - openStagger * 0.55);
-  float screenClosure = closeAmt * (1.0 - openAmt);
-
-  // Circular screen-door holes shrink to 0 at swap midpoint (~0.105), then open cleanly
-  float holeRadius = mix(0.75, 0.0, pow(clamp(screenClosure, 0.0, 1.0), 0.82));
-  float holeMask = 1.0 - smoothstep(holeRadius - aa, holeRadius + aa, distToDot);
-  float screenDoorAlpha =
-    (1.0 - holeMask) *
-    smoothstep(0.0, 0.02, screenClosure) *
-    (1.0 - smoothstep(0.225, 0.26, p));
-
-  // Subtle tactile monochrome LED shimmer during the dark crystallization moment
-  float ledDot = 1.0 - smoothstep(0.23 - aa, 0.23 + aa, distToDot);
-  float dipPulse = sin(clamp(p / 0.23, 0.0, 1.0) * 3.14159265);
-  float ledTwinkle = 0.65 + 0.35 * sin(uTime * 16.0 + jitter3 * 30.0);
-  float ledSubtle =
-    ledDot *
-    dipPulse *
-    (0.045 + 0.055 * jitter2 * ledTwinkle) *
-    (1.0 - smoothstep(0.20, 0.26, p));
-
-  // =========================================================================
-  // PHASE 2: Living rising dome wave + bottom ignition bloom (0.15..0.56)
-  // =========================================================================
-  float waveT = clamp((p - 0.16) / 0.38, 0.0, 1.0);
+  float waveT = clamp((p - waveStartP) / waveSpan, 0.0, 1.0);
   float waveEase = easeWaveSurge(waveT);
 
-  vec2 domeOrigin = vec2(cssSize.x * 0.5, -cssSize.y * 0.10);
+  vec2 domeOrigin;
+  float maxWaveR;
+  vec2 relScale = vec2(1.06, 1.0);
+  vec2 ignitionUv;
+
+  if (uOrigin < 0.5) {
+    // Bottom-center dome rising upward
+    domeOrigin = vec2(cssSize.x * 0.5, -cssSize.y * 0.10);
+    maxWaveR = 1.62;
+    ignitionUv = vec2(0.5, 0.02);
+  } else if (uOrigin < 1.5) {
+    // Center radial shockwave
+    domeOrigin = cssSize * 0.5;
+    relScale = vec2(1.0, 1.0);
+    maxWaveR = 1.02;
+    ignitionUv = vec2(0.5, 0.5);
+  } else {
+    // Top-center dome cascading downward
+    domeOrigin = vec2(cssSize.x * 0.5, cssSize.y * 1.10);
+    maxWaveR = 1.62;
+    ignitionUv = vec2(0.5, 0.98);
+  }
+
   vec2 rel = (cellCenter - domeOrigin) / cssSize.y;
-  rel.x *= 1.06;
+  rel *= relScale;
   float domeAngle = atan(rel.y, rel.x);
 
-  // Subtle living organic aurora ripple along the rising dome crest
   float organicRipple =
     0.022 * sin(domeAngle * 5.0 + uTime * 2.8) +
     0.012 * cos(domeAngle * 9.0 - uTime * 3.6);
   float rDome = length(rel) + organicRipple;
 
-  float waveR = mix(0.02, 1.62, waveEase);
-  float dWave = rDome - waveR; // >0 ahead of dome crest, <0 behind dome crest
+  float waveR = mix(0.01, maxWaveR, waveEase);
+  float dWave = rDome - waveR; // >0 ahead of crest, <0 behind crest
 
-  float waveActive = smoothstep(0.145, 0.185, p) * (1.0 - smoothstep(0.50, 0.57, p));
+  // =========================================================================
+  // PHASE 1: Screen-door halftone dissolve & reveal (mode-dependent!)
+  // =========================================================================
+  float screenDoorAlpha = 0.0;
+  float ledSubtle = 0.0;
 
-  // Luminous arched dome crest + atmospheric hollow interior trail
+  if (!isWaveReveal) {
+    // Mode A ('dissolve'): whole-card dissolves to dots, swaps, reveals, then wave sweeps
+    float radialFromCenter = length((uv - vec2(0.5, 0.45)) * vec2(0.9, 1.1));
+    float closeStagger = radialFromCenter * 0.032 + jitter * 0.045;
+    float openStagger = uv.y * 0.038 + jitter2 * 0.042;
+
+    float closeAmt = smoothstep(0.0, 0.095, p + closeStagger * 0.55);
+    float openAmt = smoothstep(0.115, 0.235, p - openStagger * 0.55);
+    float screenClosure = closeAmt * (1.0 - openAmt);
+
+    float holeRadius = mix(0.75, 0.0, pow(clamp(screenClosure, 0.0, 1.0), 0.82));
+    float holeMask = 1.0 - smoothstep(holeRadius - aa, holeRadius + aa, distToDot);
+    screenDoorAlpha =
+      (1.0 - holeMask) *
+      smoothstep(0.0, 0.02, screenClosure) *
+      (1.0 - smoothstep(0.225, 0.26, p));
+
+    float ledDot = 1.0 - smoothstep(0.23 - aa, 0.23 + aa, distToDot);
+    float dipPulse = sin(clamp(p / 0.23, 0.0, 1.0) * 3.14159265);
+    float ledTwinkle = 0.65 + 0.35 * sin(uTime * 16.0 + jitter3 * 30.0);
+    ledSubtle =
+      ledDot *
+      dipPulse *
+      (0.045 + 0.055 * jitter2 * ledTwinkle) *
+      (1.0 - smoothstep(0.20, 0.26, p));
+  } else {
+    // Mode B ('wave'): fast dissolve -> dark LED matrix -> WAVE ITSELF reveals new content!
+    float closeStagger = jitter * 0.038;
+    float closeAmt = smoothstep(0.0, 0.088, p + closeStagger * 0.5);
+
+    // Behind the rising wave crest (dWave < 0), halftone holes bloom open to unveil new UI!
+    float waveJitter = (jitter2 - 0.5) * 0.09;
+    float waveRevealed = smoothstep(0.07, -0.22, dWave + waveJitter);
+    // Ensure full open once wave finishes
+    waveRevealed = max(waveRevealed, smoothstep(waveEndP - 0.05, waveEndP + 0.02, p));
+
+    float screenClosure = closeAmt * (1.0 - waveRevealed);
+
+    float holeRadius = mix(0.75, 0.0, pow(clamp(screenClosure, 0.0, 1.0), 0.85));
+    float holeMask = 1.0 - smoothstep(holeRadius - aa, holeRadius + aa, distToDot);
+    screenDoorAlpha = (1.0 - holeMask) * smoothstep(0.0, 0.02, screenClosure);
+
+    // Subtle dark LED grid shimmer over the not-yet-revealed area ahead of the wave
+    float ledDot = 1.0 - smoothstep(0.23 - aa, 0.23 + aa, distToDot);
+    float ledTwinkle = 0.65 + 0.35 * sin(uTime * 15.0 + jitter3 * 30.0);
+    ledSubtle = ledDot * screenClosure * (0.04 + 0.055 * jitter2 * ledTwinkle);
+  }
+
+  // =========================================================================
+  // PHASE 2: Living rising dome wave + ignition bloom
+  // =========================================================================
+  float waveActive =
+    smoothstep(waveStartP - 0.02, waveStartP + 0.03, p) *
+    (1.0 - smoothstep(waveEndP - 0.04, waveEndP + 0.03, p));
+
   float leadingEdge = 1.0 - smoothstep(-0.02, 0.135, dWave);
-  float trailingEdge = smoothstep(-0.66, -0.05, dWave);
+  float trailingEdge = smoothstep(-0.62, -0.04, dWave);
   float ringBoost = 0.56 + 0.44 * exp(-pow((dWave + 0.10) / 0.18, 2.0));
   float waveBody = leadingEdge * trailingEdge * ringBoost * waveActive;
 
   float crestBand = exp(-pow((dWave + 0.025) / 0.095, 2.0)) * waveActive;
 
-  // Energetic ignition spark bloom at bottom-center as wave launches
-  float ignitionEnv = smoothstep(0.13, 0.17, p) * (1.0 - smoothstep(0.20, 0.29, p));
-  float ignitionDist = length((uv - vec2(0.5, 0.02)) * vec2(1.4, 2.4));
-  float ignitionGlow = exp(-ignitionDist * ignitionDist * 3.6) * ignitionEnv * 0.65;
+  // Ignition spark bloom at launch origin
+  float ignitionEnv =
+    smoothstep(waveStartP - 0.025, waveStartP + 0.02, p) *
+    (1.0 - smoothstep(waveStartP + 0.05, waveStartP + 0.14, p));
+  float ignitionDist = length((uv - ignitionUv) * vec2(1.4, 2.2));
+  float ignitionGlow = exp(-ignitionDist * ignitionDist * 3.4) * ignitionEnv * 0.65;
 
-  // Stardust twinkling micro-particles dancing ahead of the rising dome
+  // Twinkling stardust micro-particles ahead of the rising crest
   float aheadZone = smoothstep(-0.01, 0.055, dWave) * (1.0 - smoothstep(0.075, 0.34, dWave)) * waveActive;
   float sparkleTwinkle = 0.42 + 0.58 * sin(uTime * 13.0 + jitter * 44.0);
   float aheadSparkle = aheadZone * step(0.86, jitter) * sparkleTwinkle * 0.72;
 
   // =========================================================================
-  // PHASE 3: Long, magical lingering perimeter particles (0.26..1.00)
-  // Stays luminous after the wave passes, drifts in color, twinkles like
-  // fireflies/embers, recedes toward the rim, and winks out dot by dot!
+  // PHASE 3: Configurable lingering magical perimeter particles
   // =========================================================================
   float edgeDist = -sdRoundedBox(cellCenter - cssSize * 0.5, cssSize * 0.5, uRadius);
-  float edgeNorm = clamp(edgeDist / 44.0, 0.0, 1.0); // 0 right on rim -> 1 deep inside
+  float edgeNorm = clamp(edgeDist / 44.0, 0.0, 1.0);
 
-  // Flowing organic aurora depth along the card perimeter
   float borderWaveVar =
     0.5 + 0.5 * sin(uv.x * 5.2 - uv.y * 4.4 + uTime * 0.95 + cos(uv.y * 3.2 + uTime * 0.6));
-  float borderBandWidth = 26.0 + 20.0 * borderWaveVar;
+  float borderBandWidth = (22.0 + 22.0 * borderWaveVar) * mix(0.55, 1.15, ag);
 
-  // Border ignites seamlessly behind the rising wave
   float behindWave = smoothstep(0.07, -0.15, dWave);
-  float borderFadeIn = smoothstep(0.21, 0.32, p);
+  float borderFadeIn = smoothstep(waveStartP + 0.05, waveStartP + 0.15, p);
 
-  // Lingering afterglow timeline:
-  // p = 0.32 .. 0.58 -> full lush perimeter aura
-  // p = 0.58 .. 1.00 -> slow, magical ~1.25s particle-by-particle evaporation!
-  float afterglowT = clamp((p - 0.54) / 0.46, 0.0, 1.0);
+  float afterglowStart = waveEndP - 0.02;
+  float afterglowSpan = max(0.05, 1.0 - afterglowStart);
+  float afterglowT = clamp((p - afterglowStart) / afterglowSpan, 0.0, 1.0);
 
-  // Halo slowly narrows toward the rounded rim as particles evaporate
-  float dynamicBandWidth = mix(borderBandWidth, 12.0, pow(afterglowT, 0.9));
+  float dynamicBandWidth = mix(borderBandWidth, 11.0, pow(afterglowT, 0.9));
   float borderProfile = 1.0 - smoothstep(0.0, dynamicBandWidth, max(edgeDist, 0.0));
   borderProfile = pow(clamp(borderProfile, 0.0, 1.0), 1.55);
 
-  // Per-particle independent survival lifetime:
-  // - Rim particles (edgeNorm ~ 0) live longest; inner particles vanish earlier
-  // - Random per-dot lifetime makes individual stardust particles linger on the rim!
   float rimBonus = (1.0 - edgeNorm) * 0.34;
   float particleLifetime = clamp(0.18 + jitter * 0.62 + rimBonus, 0.15, 0.98);
-
-  // Individual particle smooth decay as afterglowT passes its personal lifetime
   float particleAlive = 1.0 - smoothstep(
     particleLifetime - 0.24,
     particleLifetime + 0.06,
     afterglowT
   );
 
-  // Living fairy-dust twinkle: particles gently breathe & shimmer while lingering,
-  // and give a subtle final sparkle glint right before winking out!
   float twinkleSpeed = 4.2 + jitter2 * 6.5;
   float twinkleWave = 0.5 + 0.5 * sin(uTime * twinkleSpeed + jitter3 * 42.0);
   float shimmerMod = mix(1.0, 0.42 + 0.85 * pow(twinkleWave, 1.4), smoothstep(0.0, 0.35, afterglowT));
 
-  // Final spark glint right as a particle approaches the end of its lifetime
   float dyingGlint =
     exp(-pow((afterglowT - (particleLifetime - 0.10)) / 0.055, 2.0)) *
     step(0.55, jitter2) *
     (1.0 - edgeNorm * 0.75) *
     smoothstep(0.05, 0.20, afterglowT) *
-    0.55;
+    0.58;
 
-  // Smooth tail to exact 0 at p = 1.0
   float finalZero = 1.0 - smoothstep(0.93, 1.0, p);
+  float agPresence = smoothstep(0.0, 0.18, ag);
 
   float borderEnergy =
     borderProfile *
@@ -275,38 +361,40 @@ void main() {
     borderFadeIn *
     particleAlive *
     shimmerMod *
-    finalZero;
+    finalZero *
+    agPresence;
 
-  // Add scattered lingering stardust survivors right along the rim
   float rimSparkles =
     (1.0 - smoothstep(0.0, 22.0, max(edgeDist, 0.0))) *
     behindWave *
     borderFadeIn *
     dyingGlint *
-    finalZero;
+    finalZero *
+    agPresence;
 
   // =========================================================================
   // COMBINE MESH GRADIENT & HALFTONE PARTICLE MATRIX
   // =========================================================================
-  vec4 mesh = sampleMeshGradient(uv + vec2(0.0, -waveEase * 0.18), uTime * 1.05, uPalette);
+  float driftSign = uOrigin > 1.5 ? 1.0 : -1.0;
+  vec4 mesh = sampleMeshGradient(uv + vec2(0.0, driftSign * waveEase * 0.18), uTime * 1.05, uPalette);
   vec3 meshCol = mesh.rgb;
   float meshEnergy = mesh.a;
 
   float waveField =
-    waveBody * (0.50 + 0.58 * meshEnergy) +
-    crestBand * (0.30 + 0.24 * meshEnergy) +
-    ignitionGlow;
-  float borderField = borderEnergy * (0.62 + 0.56 * meshEnergy) + rimSparkles;
+    (waveBody * (0.50 + 0.58 * meshEnergy) +
+     crestBand * (0.30 + 0.24 * meshEnergy) +
+     ignitionGlow) * uIntensity;
+  float borderField =
+    (borderEnergy * (0.62 + 0.56 * meshEnergy) + rimSparkles) *
+    mix(0.75, 1.15, clamp(uIntensity * 0.7, 0.0, 1.0));
 
-  float totalEnergy = clamp(max(waveField, borderField) + aheadSparkle, 0.0, 1.2);
+  float totalEnergy = clamp(max(waveField, borderField) + aheadSparkle * uIntensity, 0.0, 1.25);
 
-  // Crisp circular halftone dot radius
   float dotRadius = clamp(totalEnergy * 0.43 + (jitter - 0.5) * 0.035 * totalEnergy, 0.0, 0.42);
   float colorDotMask =
     (1.0 - smoothstep(dotRadius - aa, dotRadius + aa, distToDot)) *
     smoothstep(0.035, 0.11, totalEnergy);
 
-  // Rich jewel-toned colors with soft sparkle highlights on dying embers & leading stars
   vec3 dotColor = meshCol * (1.10 + 0.30 * crestBand + 0.22 * borderEnergy);
   float starWhiten = clamp(aheadSparkle * 0.75 + rimSparkles * 0.85, 0.0, 0.78);
   dotColor = mix(dotColor, mix(meshCol, vec3(1.0), 0.72), starWhiten);
@@ -315,7 +403,6 @@ void main() {
   // Translucent dark halftone veil inside the sweeping dome wave
   float waveVeil = waveBody * 0.44 * (1.0 - colorDotMask * 0.55);
 
-  // Composite layers into premultiplied RGBA
   vec3 outRgb = uBgColor;
   float outA = max(screenDoorAlpha, waveVeil);
 
@@ -333,7 +420,6 @@ void main() {
     outA = newA;
   }
 
-  // Exact rounded card clip
   float cardSdf = sdRoundedBox(px - cssSize * 0.5, cssSize * 0.5, uRadius);
   float cardClip = 1.0 - smoothstep(-0.75, 0.75, cardSdf);
   outA *= cardClip;
@@ -401,9 +487,13 @@ export class WaveCanvasRenderer {
       'uProgress',
       'uTime',
       'uPalette',
+      'uRevealMode',
+      'uOrigin',
       'uBgColor',
       'uRadius',
       'uCellSize',
+      'uAfterglow',
+      'uIntensity',
     ];
     for (const name of names) {
       this.uniforms[name] = gl.getUniformLocation(prog, name);
@@ -470,7 +560,9 @@ export class WaveCanvasRenderer {
     gl.uniform1f(this.uniforms.uDpr, this.dpr);
     gl.uniform1f(this.uniforms.uProgress, state.progress);
     gl.uniform1f(this.uniforms.uTime, state.time);
-    gl.uniform1f(this.uniforms.uPalette, state.palette === 'prism' ? 1.0 : 0.0);
+    gl.uniform1f(this.uniforms.uPalette, PALETTE_INDEX[state.palette]);
+    gl.uniform1f(this.uniforms.uRevealMode, state.reveal === 'wave' ? 1.0 : 0.0);
+    gl.uniform1f(this.uniforms.uOrigin, ORIGIN_INDEX[state.origin]);
     gl.uniform3f(
       this.uniforms.uBgColor,
       state.bgColor[0],
@@ -479,6 +571,8 @@ export class WaveCanvasRenderer {
     );
     gl.uniform1f(this.uniforms.uRadius, state.borderRadius);
     gl.uniform1f(this.uniforms.uCellSize, state.cellSize);
+    gl.uniform1f(this.uniforms.uAfterglow, state.afterglow);
+    gl.uniform1f(this.uniforms.uIntensity, state.intensity);
 
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }

@@ -1,6 +1,11 @@
 import './style.css';
-import { DotWaveController, type FrameStats } from './dotwave';
-import type { WavePalette } from './shader';
+import {
+  DEFAULT_CONFIG,
+  DotWaveController,
+  type DotWaveConfig,
+  type FrameStats,
+} from './dotwave';
+import type { WaveOrigin, WavePalette, WaveRevealMode } from './shader';
 
 interface CardState {
   id: 'staging' | 'production';
@@ -16,7 +21,6 @@ interface CardState {
 const STATES: Record<'staging' | 'production', CardState> = {
   staging: {
     id: 'staging',
-    // Original geometric dot-matrix node emblem
     emblemSvg: `
       <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
         <circle cx="18" cy="18" r="14.5" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.5" stroke-dasharray="2.2 3.2"/>
@@ -44,7 +48,6 @@ const STATES: Record<'staging' | 'production', CardState> = {
   },
   production: {
     id: 'production',
-    // Original crisp orbital beacon emblem
     emblemSvg: `
       <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
         <path d="M18 4L21.5 14.5L32 18L21.5 21.5L18 32L14.5 21.5L4 18L14.5 14.5L18 4Z" fill="currentColor"/>
@@ -73,6 +76,7 @@ function hexToRgb01(hex: string): [number, number, number] {
 const cardEl = document.getElementById('dw-card') as HTMLElement;
 const contentEl = document.getElementById('dw-content') as HTMLElement;
 const canvasEl = document.getElementById('dw-canvas') as HTMLCanvasElement;
+const ctaWrapEl = document.getElementById('dw-cta-wrap') as HTMLElement;
 const ctaBtn = document.getElementById('dw-cta') as HTMLButtonElement;
 const ctaLabel = document.getElementById('dw-cta-label') as HTMLElement;
 
@@ -87,8 +91,28 @@ const rowEls = [0, 1, 2].map((i) => ({
 
 const hudPhase = document.getElementById('hud-phase') as HTMLElement;
 const hudFps = document.getElementById('hud-fps') as HTMLElement;
-const toggleSvg = document.getElementById('toggle-svg') as HTMLInputElement;
-const segButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('.seg-btn'));
+
+// Inspector controls
+const btnTrigger = document.getElementById('btn-trigger') as HTMLButtonElement;
+const btnReset = document.getElementById('btn-reset') as HTMLButtonElement;
+const revealBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-reveal]'));
+const paletteBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-palette]'));
+const originBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-origin]'));
+
+const slDuration = document.getElementById('sl-duration') as HTMLInputElement;
+const slAfterglow = document.getElementById('sl-afterglow') as HTMLInputElement;
+const slCell = document.getElementById('sl-cell') as HTMLInputElement;
+const slDistortion = document.getElementById('sl-distortion') as HTMLInputElement;
+const slIntensity = document.getElementById('sl-intensity') as HTMLInputElement;
+
+const valDuration = document.getElementById('val-duration') as HTMLElement;
+const valAfterglow = document.getElementById('val-afterglow') as HTMLElement;
+const valCell = document.getElementById('val-cell') as HTMLElement;
+const valDistortion = document.getElementById('val-distortion') as HTMLElement;
+const valIntensity = document.getElementById('val-intensity') as HTMLElement;
+
+const toggleButton = document.getElementById('toggle-button') as HTMLInputElement;
+const toggleBreathe = document.getElementById('toggle-breathe') as HTMLInputElement;
 
 let currentStateId: 'staging' | 'production' = 'staging';
 let paletteMode: 'auto' | WavePalette = 'auto';
@@ -111,7 +135,17 @@ function updateHud(stats: FrameStats): void {
   hudPhase.textContent = stats.phase;
   if (stats.frameCount > 0) {
     hudFps.textContent =
-      `avg ${stats.avgFps.toFixed(1)} fps · min ${stats.minFps.toFixed(0)} · p95 ${stats.p95FrameMs.toFixed(1)}ms · ${stats.frameCount}f`;
+      `avg ${stats.avgFps.toFixed(1)} fps · min ${stats.minFps.toFixed(0)} · p95 ${stats.p95FrameMs.toFixed(1)}ms`;
+  }
+}
+
+function setAffectButton(affect: boolean): void {
+  if (affect) {
+    ctaWrapEl.classList.remove('is-floating');
+    contentEl.appendChild(ctaWrapEl);
+  } else {
+    ctaWrapEl.classList.add('is-floating');
+    cardEl.appendChild(ctaWrapEl);
   }
 }
 
@@ -121,9 +155,7 @@ const controller = new DotWaveController({
   canvas: canvasEl,
   bgColor: hexToRgb01('#232327'),
   borderRadius: 26,
-  cellSize: 3.9,
-  durationMs: 2900,
-  enableSvgFilter: true,
+  ...DEFAULT_CONFIG,
   onStats: updateHud,
   onComplete: updateHud,
 });
@@ -142,32 +174,137 @@ function triggerTransition(forcedPalette?: WavePalette): void {
   });
 }
 
-ctaBtn.addEventListener('click', () => triggerTransition());
+function syncUiFromConfig(cfg: DotWaveConfig): void {
+  for (const b of revealBtns) {
+    b.classList.toggle('is-active', b.dataset.reveal === cfg.reveal);
+  }
+  for (const b of paletteBtns) {
+    b.classList.toggle('is-active', b.dataset.palette === paletteMode);
+  }
+  for (const b of originBtns) {
+    b.classList.toggle('is-active', b.dataset.origin === cfg.origin);
+  }
 
-toggleSvg.addEventListener('change', () => {
-  controller.setSvgFilterEnabled(toggleSvg.checked);
+  slDuration.value = String(cfg.durationMs);
+  valDuration.textContent = `${(cfg.durationMs / 1000).toFixed(1)}s`;
+
+  const agPct = Math.round(cfg.afterglow * 100);
+  slAfterglow.value = String(agPct);
+  valAfterglow.textContent = `${agPct}%`;
+
+  slCell.value = cfg.cellSize.toFixed(1);
+  valCell.textContent = `${cfg.cellSize.toFixed(1)}px`;
+
+  const distPct = Math.round(cfg.distortion * 100);
+  slDistortion.value = String(distPct);
+  valDistortion.textContent = distPct === 0 ? 'off' : `${distPct}%`;
+
+  const intPct = Math.round(cfg.intensity * 100);
+  slIntensity.value = String(intPct);
+  valIntensity.textContent = `${intPct}%`;
+
+  toggleBreathe.checked = cfg.breathe;
+}
+
+syncUiFromConfig(controller.getConfig());
+
+// Card CTA & Play button
+ctaBtn.addEventListener('click', () => triggerTransition());
+btnTrigger.addEventListener('click', () => triggerTransition());
+
+btnReset.addEventListener('click', () => {
+  paletteMode = 'auto';
+  controller.updateConfig({ ...DEFAULT_CONFIG });
+  toggleButton.checked = true;
+  setAffectButton(true);
+  syncUiFromConfig(controller.getConfig());
+  triggerTransition();
 });
 
-for (const btn of segButtons) {
+// Segmented selectors (auto-trigger on change so user feels each preset immediately)
+for (const btn of revealBtns) {
   btn.addEventListener('click', () => {
-    const mode = btn.dataset.mode as 'auto' | WavePalette;
-    paletteMode = mode;
-    for (const b of segButtons) {
-      b.classList.toggle('is-active', b === btn);
-    }
+    const reveal = btn.dataset.reveal as WaveRevealMode;
+    controller.updateConfig({ reveal });
+    syncUiFromConfig(controller.getConfig());
+    triggerTransition();
   });
 }
 
-// Expose deterministic inspection API for cross-browser verification & benchmarks
+for (const btn of paletteBtns) {
+  btn.addEventListener('click', () => {
+    paletteMode = btn.dataset.palette as 'auto' | WavePalette;
+    syncUiFromConfig(controller.getConfig());
+    triggerTransition();
+  });
+}
+
+for (const btn of originBtns) {
+  btn.addEventListener('click', () => {
+    const origin = btn.dataset.origin as WaveOrigin;
+    controller.updateConfig({ origin });
+    syncUiFromConfig(controller.getConfig());
+    triggerTransition();
+  });
+}
+
+// Live sliders
+slDuration.addEventListener('input', () => {
+  const durationMs = Number(slDuration.value);
+  valDuration.textContent = `${(durationMs / 1000).toFixed(1)}s`;
+  controller.updateConfig({ durationMs });
+});
+
+slAfterglow.addEventListener('input', () => {
+  const pct = Number(slAfterglow.value);
+  valAfterglow.textContent = `${pct}%`;
+  controller.updateConfig({ afterglow: pct / 100 });
+});
+
+slCell.addEventListener('input', () => {
+  const cellSize = Number(slCell.value);
+  valCell.textContent = `${cellSize.toFixed(1)}px`;
+  controller.updateConfig({ cellSize });
+});
+
+slDistortion.addEventListener('input', () => {
+  const pct = Number(slDistortion.value);
+  valDistortion.textContent = pct === 0 ? 'off' : `${pct}%`;
+  controller.updateConfig({ distortion: pct / 100 });
+});
+
+slIntensity.addEventListener('input', () => {
+  const pct = Number(slIntensity.value);
+  valIntensity.textContent = `${pct}%`;
+  controller.updateConfig({ intensity: pct / 100 });
+});
+
+toggleButton.addEventListener('change', () => {
+  setAffectButton(toggleButton.checked);
+});
+
+toggleBreathe.addEventListener('change', () => {
+  controller.updateConfig({ breathe: toggleBreathe.checked });
+});
+
+// Spacebar shortcut to quickly preview tweaks
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'Space' && e.target === document.body) {
+    e.preventDefault();
+    triggerTransition();
+  }
+});
+
+// Expose deterministic inspection API for cross-browser verification
 declare global {
   interface Window {
     __dotwave: {
       trigger: (palette?: WavePalette) => void;
       renderAt: (progress: number, palette: WavePalette, stateId?: 'staging' | 'production') => void;
+      updateConfig: (patch: Partial<DotWaveConfig>) => void;
       getLastStats: () => FrameStats;
       isRunning: () => boolean;
       isWebGLReady: () => boolean;
-      setSvgFilter: (enabled: boolean) => void;
     };
   }
 }
@@ -178,11 +315,11 @@ window.__dotwave = {
     if (stateId) applyCardState(stateId);
     controller.renderAt(progress, palette);
   },
+  updateConfig: (patch) => {
+    controller.updateConfig(patch);
+    syncUiFromConfig(controller.getConfig());
+  },
   getLastStats: () => controller.getLastStats(),
   isRunning: () => controller.isRunning(),
   isWebGLReady: () => controller.isWebGLReady(),
-  setSvgFilter: (enabled) => {
-    toggleSvg.checked = enabled;
-    controller.setSvgFilterEnabled(enabled);
-  },
 };
