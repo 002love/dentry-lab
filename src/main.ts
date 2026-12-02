@@ -93,7 +93,7 @@ const segButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('.seg
 let currentStateId: 'staging' | 'production' = 'staging';
 let paletteMode: 'auto' | WavePalette = 'auto';
 
-function applyCardState(stateId: 'staging' | 'production', animateButton = false): void {
+function applyCardState(stateId: 'staging' | 'production'): void {
   currentStateId = stateId;
   const s = STATES[stateId];
   emblemEl.innerHTML = s.emblemSvg;
@@ -104,16 +104,7 @@ function applyCardState(stateId: 'staging' | 'production', animateButton = false
     rowEls[i].label.textContent = label;
     rowEls[i].value.textContent = value;
   });
-
-  if (animateButton) {
-    ctaLabel.classList.add('is-swapping');
-    window.setTimeout(() => {
-      ctaLabel.textContent = s.cta;
-      ctaLabel.classList.remove('is-swapping');
-    }, 90);
-  } else {
-    ctaLabel.textContent = s.cta;
-  }
+  ctaLabel.textContent = s.cta;
 }
 
 function updateHud(stats: FrameStats): void {
@@ -131,7 +122,7 @@ const controller = new DotWaveController({
   bgColor: hexToRgb01('#232327'),
   borderRadius: 26,
   cellSize: 3.9,
-  durationMs: 1750,
+  durationMs: 2900,
   enableSvgFilter: true,
   onStats: updateHud,
   onComplete: updateHud,
@@ -147,7 +138,7 @@ function triggerTransition(forcedPalette?: WavePalette): void {
     (paletteMode === 'auto' ? STATES[currentStateId].defaultPalette : paletteMode);
 
   controller.trigger(palette, () => {
-    applyCardState(nextId, true);
+    applyCardState(nextId);
   });
 }
 
@@ -184,7 +175,7 @@ declare global {
 window.__dotwave = {
   trigger: (palette) => triggerTransition(palette),
   renderAt: (progress, palette, stateId) => {
-    if (stateId) applyCardState(stateId, false);
+    if (stateId) applyCardState(stateId);
     controller.renderAt(progress, palette);
   },
   getLastStats: () => controller.getLastStats(),

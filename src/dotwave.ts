@@ -1,7 +1,7 @@
 import { WaveCanvasRenderer, type WavePalette } from './shader';
 import { SvgWaveFilter } from './svgFilter';
 
-export type TransitionPhase = 'idle' | 'dissolve' | 'wave' | 'perimeter';
+export type TransitionPhase = 'idle' | 'dissolve' | 'wave' | 'afterglow';
 
 export interface FrameStats {
   phase: TransitionPhase;
@@ -28,9 +28,11 @@ export interface DotWaveOptions {
   onComplete?: (summary: FrameStats) => void;
 }
 
-function easeInOutCubic(t: number): number {
+function easeWaveSurge(t: number): number {
   const c = Math.max(0, Math.min(1, t));
-  return c < 0.5 ? 4 * c * c * c : 1 - Math.pow(-2 * c + 2, 3) * 0.5;
+  const s = c * c * (3 - 2 * c);
+  const expOut = 1 - Math.pow(1 - c, 2.35);
+  return s + (expOut - s) * 0.58;
 }
 
 export class DotWaveController {
@@ -56,7 +58,6 @@ export class DotWaveController {
   private enableSvgFilter: boolean;
   private reducedMotionOverride: boolean | null = null;
 
-  // Frame timing telemetry for current/last transition
   private frameDeltas: number[] = [];
   private lastStats: FrameStats = {
     phase: 'idle',
@@ -72,8 +73,8 @@ export class DotWaveController {
   constructor(options: DotWaveOptions) {
     this.opts = {
       borderRadius: 26,
-      cellSize: 4.5,
-      durationMs: 1750,
+      cellSize: 3.9,
+      durationMs: 2900,
       ...options,
     };
     this.enableSvgFilter = options.enableSvgFilter ?? true;
@@ -159,7 +160,6 @@ export class DotWaveController {
       return;
     }
 
-    // If already mid-transition, reset cleanly for the new click
     if (this.rafId !== null) {
       cancelAnimationFrame(this.rafId);
       this.rafId = null;
@@ -177,10 +177,6 @@ export class DotWaveController {
     this.tick(this.startTime);
   }
 
-  /**
-   * Renders a deterministic static frame at any normalized progress (0..1).
-   * Useful for visual inspection & automated screenshot capture across phases.
-   */
   public renderAt(progress: number, palette: WavePalette): void {
     this.cancel();
     this.syncSize();
@@ -192,21 +188,32 @@ export class DotWaveController {
 
   private computePhase(p: number): TransitionPhase {
     if (p <= 0 || p >= 1) return 'idle';
-    if (p < 0.24) return 'dissolve';
-    if (p < 0.76) return 'wave';
-    return 'perimeter';
+    if (p < 0.19) return 'dissolve';
+    if (p < 0.54) return 'wave';
+    return 'afterglow';
   }
 
   private applyFrame(p: number, timeSec: number): void {
-    // 1. Subtle DOM content opacity dip right at the closed screen-door midpoint (p ~ 0.14)
-    if (p < 0.34) {
-      const dip = Math.exp(-Math.pow((p - 0.14) / 0.042, 2));
-      this.opts.content.style.opacity = (1 - dip * 0.92).toFixed(3);
+    // 1. Subtle tactile breathing impulse: card gently compresses into the dissolve,
+    //    then blooms softly back to 1.0 as the dome wave surges upward
+    if (p > 0 && p < 0.45) {
+      const inhale = Math.exp(-Math.pow((p - 0.105) / 0.085, 2));
+      const bloom = Math.exp(-Math.pow((p - 0.28) / 0.11, 2));
+      const scale = 1 - inhale * 0.013 + bloom * 0.005;
+      this.opts.card.style.transform = `scale(${scale.toFixed(4)})`;
+    } else if (this.opts.card.style.transform !== '') {
+      this.opts.card.style.transform = '';
+    }
+
+    // 2. Smooth opacity dip at the closed halftone screen-door midpoint (p ~ 0.105)
+    if (p < 0.25) {
+      const dip = Math.exp(-Math.pow((p - 0.105) / 0.032, 2));
+      this.opts.content.style.opacity = (1 - dip * 0.94).toFixed(3);
     } else if (this.opts.content.style.opacity !== '') {
       this.opts.content.style.opacity = '';
     }
 
-    // 2. Render WebGL halftone dot screen + rising arc wave + perimeter glow
+    // 3. Render WebGL halftone screen-door + rising dome wave + lingering perimeter particles
     this.renderer.render({
       progress: p,
       time: timeSec,
@@ -216,18 +223,17 @@ export class DotWaveController {
       cellSize: this.opts.cellSize,
     });
 
-    // 3. Synchronized SVG RGB-split & refractive wave shear filter (ONLY active during Phase 2!)
-    const filterActive = this.enableSvgFilter && p >= 0.19 && p <= 0.80;
+    // 4. Synchronized SVG RGB-split & liquid wave refraction (ONLY active during wave sweep)
+    const filterActive = this.enableSvgFilter && p >= 0.15 && p <= 0.57;
     if (filterActive) {
-      const waveT = Math.max(0, Math.min(1, (p - 0.20) / 0.58));
-      const waveEase = easeInOutCubic(waveT);
-      // Smooth envelope peaking strongly while the wave crosses the content
-      const envIn = Math.min(1, (p - 0.19) / 0.07);
-      const envOut = Math.min(1, (0.80 - p) / 0.10);
+      const waveT = Math.max(0, Math.min(1, (p - 0.16) / 0.38));
+      const waveEase = easeWaveSurge(waveT);
+      const envIn = Math.min(1, (p - 0.15) / 0.055);
+      const envOut = Math.min(1, (0.57 - p) / 0.08);
       const intensity = Math.max(0, Math.min(1, envIn * envOut));
 
       this.enableFilter();
-      this.svgFilter.update(waveEase, intensity);
+      this.svgFilter.update(waveEase, intensity, timeSec);
     } else {
       this.disableFilter();
     }
@@ -281,8 +287,8 @@ export class DotWaveController {
 
     const p = Math.min(1, elapsed / this.opts.durationMs);
 
-    // Swap DOM state right at the dark halftone dip (~14%)
-    if (!this.swapped && p >= 0.14) {
+    // Swap DOM state invisibly at the closed halftone dip (~10.5% -> ~300ms)
+    if (!this.swapped && p >= 0.105) {
       this.swapped = true;
       this.opts.onSwap?.();
     }
@@ -304,6 +310,7 @@ export class DotWaveController {
     this.running = false;
     this.rafId = null;
     this.disableFilter();
+    this.opts.card.style.transform = '';
     this.opts.content.style.opacity = '';
     this.renderer.clear();
     this.opts.canvas.style.opacity = '0';
@@ -325,6 +332,7 @@ export class DotWaveController {
     }
     this.running = false;
     this.disableFilter();
+    this.opts.card.style.transform = '';
     this.opts.content.style.opacity = '';
     this.renderer.clear();
     this.opts.canvas.style.opacity = '0';

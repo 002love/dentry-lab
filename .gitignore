@@ -2,6 +2,7 @@ node_modules/
 dist/
 reference/
 .DS_Store
+.directory
 *.local
 test-results/
 playwright-report/

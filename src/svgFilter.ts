@@ -210,19 +210,22 @@ export class SvgWaveFilter {
 
   /**
    * Updates the wave distortion position and chromatic split strength,
-   * tightly synchronized to the WebGL dome crest.
+   * tightly synchronized to the WebGL dome crest with gentle living shimmer.
    */
-  public update(waveEase: number, intensity: number): void {
+  public update(waveEase: number, intensity: number, timeSec = 0): void {
     // Synchronize arch peak right along the WebGL rising dome front
-    const startY = this.height * 0.84;
+    const startY = this.height * 0.86;
     const endY = -this.height * 0.74;
     const dy = startY + (endY - startY) * waveEase;
+    // Subtle organic horizontal shimmer so chromatic refraction feels liquid & alive
+    const dx = Math.sin(timeSec * 8.5) * 4.5 * intensity;
+    this.feOffset.setAttribute('dx', dx.toFixed(1));
     this.feOffset.setAttribute('dy', dy.toFixed(1));
 
     // Tight, vibrant rainbow prism split + horizontal wave smear
-    const maxShift = 16.5 * intensity;
+    const maxShift = 18.0 * intensity;
     this.dispR.setAttribute('scale', (maxShift * 1.0).toFixed(2));
-    this.dispB.setAttribute('scale', (-maxShift * 1.08).toFixed(2));
+    this.dispB.setAttribute('scale', (-maxShift * 1.1).toFixed(2));
   }
 
   public destroy(): void {

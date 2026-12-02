@@ -9,40 +9,41 @@
     <main class="stage">
       <div class="stage-frame">
         <section class="dw-card" id="dw-card" aria-live="polite">
-          <!-- Layer 1: Live DOM content (receives SVG chromatic wave filter only during transition) -->
+          <!-- Layer 1: ALL card elements (including CTA) live inside the effect container -->
           <div class="dw-content" id="dw-content">
-            <div class="card-emblem" id="card-emblem" aria-hidden="true"></div>
-            <p class="card-subtitle" id="card-subtitle"></p>
-            <div class="card-metric">
-              <span class="metric-value" id="metric-value"></span>
-              <span class="metric-unit" id="metric-unit"></span>
+            <div class="card-body">
+              <div class="card-emblem" id="card-emblem" aria-hidden="true"></div>
+              <p class="card-subtitle" id="card-subtitle"></p>
+              <div class="card-metric">
+                <span class="metric-value" id="metric-value"></span>
+                <span class="metric-unit" id="metric-unit"></span>
+              </div>
+
+              <div class="card-panel">
+                <div class="panel-row">
+                  <span class="row-label" id="row-0-label"></span>
+                  <span class="row-value" id="row-0-value"></span>
+                </div>
+                <div class="panel-row">
+                  <span class="row-label" id="row-1-label"></span>
+                  <span class="row-value" id="row-1-value"></span>
+                </div>
+                <div class="panel-row">
+                  <span class="row-label" id="row-2-label"></span>
+                  <span class="row-value" id="row-2-value"></span>
+                </div>
+              </div>
             </div>
 
-            <div class="card-panel">
-              <div class="panel-row">
-                <span class="row-label" id="row-0-label"></span>
-                <span class="row-value" id="row-0-value"></span>
-              </div>
-              <div class="panel-row">
-                <span class="row-label" id="row-1-label"></span>
-                <span class="row-value" id="row-1-value"></span>
-              </div>
-              <div class="panel-row">
-                <span class="row-label" id="row-2-label"></span>
-                <span class="row-value" id="row-2-value"></span>
-              </div>
+            <div class="dw-cta-wrap">
+              <button class="dw-cta" id="dw-cta" type="button">
+                <span class="dw-cta-label" id="dw-cta-label"></span>
+              </button>
             </div>
           </div>
 
-          <!-- Layer 2: WebGL halftone screen-door + rising arc wave + perimeter glow -->
+          <!-- Layer 2: WebGL halftone screen-door + rising arc wave + lingering perimeter particles -->
           <canvas class="dw-canvas" id="dw-canvas" aria-hidden="true"></canvas>
-
-          <!-- Layer 3: Crisp interactive CTA always above the effect -->
-          <div class="dw-cta-layer">
-            <button class="dw-cta" id="dw-cta" type="button">
-              <span class="dw-cta-label" id="dw-cta-label"></span>
-            </button>
-          </div>
         </section>
       </div>
 

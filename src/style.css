@@ -57,6 +57,7 @@ body {
 
 /* ============================================================================
    Core Card Layer Stack (Zero HTML-in-Canvas, Zero DOM Snapshots)
+   ALL card UI elements sit inside .dw-content beneath .dw-canvas (pointer-events: none)
    ============================================================================ */
 .dw-card {
   position: relative;
@@ -69,23 +70,31 @@ body {
     0 0 0 1px rgba(255, 255, 255, 0.055),
     0 18px 40px rgba(0, 0, 0, 0.42);
   isolation: isolate;
+  will-change: transform;
 }
 
-/* Layer 1: Live DOM content with oversized opaque card bg bleed so SVG displacement
-   near edges never samples transparent pixels and RGB channel blend stays lossless */
+/* Layer 1: Live DOM content (including CTA button) with oversized opaque bleed
+   so SVG displacement never pulls transparent pixels near edges */
 .dw-content {
   position: absolute;
   inset: -18px;
   z-index: 1;
   background: var(--bg-card);
-  padding: 46px 38px 102px;
+  padding: 46px 38px 38px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  will-change: filter, opacity;
+}
+
+.card-body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  will-change: filter;
+  width: 100%;
 }
 
-/* Layer 2: WebGL halftone overlay (screen-door + rising arc + perimeter glow) */
+/* Layer 2: WebGL halftone overlay covering EVERY element inside the card */
 .dw-canvas {
   position: absolute;
   inset: 0;
@@ -96,13 +105,9 @@ body {
   opacity: 0;
 }
 
-/* Layer 3: Crisp CTA button always above effect */
-.dw-cta-layer {
-  position: absolute;
-  left: 20px;
-  right: 20px;
-  bottom: 20px;
-  z-index: 3;
+.dw-cta-wrap {
+  width: 100%;
+  margin-top: 16px;
 }
 
 .dw-cta {
@@ -140,11 +145,7 @@ body {
 }
 
 .dw-cta-label {
-  transition: opacity 110ms ease;
-}
-
-.dw-cta-label.is-swapping {
-  opacity: 0;
+  transition: opacity 90ms ease;
 }
 
 /* ============================================================================
