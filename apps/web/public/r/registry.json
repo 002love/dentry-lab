@@ -1,0 +1,76 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry.json",
+  "name": "dentry-lab",
+  "homepage": "https://lab.dentry.rocks",
+  "items": [
+    {
+      "name": "dotwave",
+      "type": "registry:ui",
+      "title": "DotWave",
+      "description": "Zero-dependency WebGL2 halftone wave and procedural SVG RGB-refraction transition for live DOM elements. No html2canvas or DOM snapshots.",
+      "dependencies": [],
+      "files": [
+        {
+          "path": "registry/dotwave/engine/color.ts",
+          "target": "components/dotwave/engine/color.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/dotwave/engine/scheduler.ts",
+          "target": "components/dotwave/engine/scheduler.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/dotwave/engine/svg.ts",
+          "target": "components/dotwave/engine/svg.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/dotwave/engine/webgl.ts",
+          "target": "components/dotwave/engine/webgl.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/dotwave/engine/index.ts",
+          "target": "components/dotwave/engine/index.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/dotwave/effect/types.ts",
+          "target": "components/dotwave/effect/types.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/dotwave/effect/shader.ts",
+          "target": "components/dotwave/effect/shader.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/dotwave/effect/svgFilter.ts",
+          "target": "components/dotwave/effect/svgFilter.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/dotwave/effect/controller.ts",
+          "target": "components/dotwave/effect/controller.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/dotwave/effect/index.ts",
+          "target": "components/dotwave/effect/index.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/dotwave/dot-wave.tsx",
+          "target": "components/dotwave/dot-wave.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/dotwave/use-dot-wave.ts",
+          "target": "components/dotwave/use-dot-wave.ts",
+          "type": "registry:hook"
+        }
+      ]
+    }
+  ]
+}

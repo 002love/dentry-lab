@@ -1,7 +1,12 @@
 import type { DotWaveConfig, WavePalette } from '@dentry/lab';
 
 export type PaletteMode = 'auto' | WavePalette;
-export type CodeFormat = 'react' | 'vanilla';
+export type CodeFormat = 'react' | 'vanilla' | 'cli';
+export type PackageManager = 'pnpm' | 'npm' | 'bun' | 'yarn';
+
+export const REGISTRY_ITEM_URL = 'https://lab.dentry.rocks/r/dotwave.json';
+export const GITHUB_REPO = '002love/dentry-lab';
+export const GITHUB_URL = `https://github.com/${GITHUB_REPO}`;
 
 export interface SnippetOptions {
   config: DotWaveConfig;
@@ -11,6 +16,32 @@ export interface SnippetOptions {
 
 function fmtNum(n: number, decimals = 2): string {
   return Number(n.toFixed(decimals)).toString();
+}
+
+export function getShadcnAddCommand(pm: PackageManager): string {
+  switch (pm) {
+    case 'pnpm':
+      return `pnpm dlx shadcn@latest add ${REGISTRY_ITEM_URL}`;
+    case 'npm':
+      return `npx shadcn@latest add ${REGISTRY_ITEM_URL}`;
+    case 'bun':
+      return `bunx --bun shadcn@latest add ${REGISTRY_ITEM_URL}`;
+    case 'yarn':
+      return `yarn dlx shadcn@latest add ${REGISTRY_ITEM_URL}`;
+  }
+}
+
+export function getPackageInstallCommand(pm: PackageManager): string {
+  switch (pm) {
+    case 'pnpm':
+      return 'pnpm add @dentry/lab';
+    case 'npm':
+      return 'npm install @dentry/lab';
+    case 'bun':
+      return 'bun add @dentry/lab';
+    case 'yarn':
+      return 'yarn add @dentry/lab';
+  }
 }
 
 export function generateReactSnippet({
@@ -103,3 +134,100 @@ document.querySelector('#cta')!.addEventListener('click', () => {
   });
 });`;
 }
+
+export interface ApiPropRow {
+  prop: string;
+  type: string;
+  defaultValue: string;
+  description: string;
+}
+
+export const DOTWAVE_API_PROPS: readonly ApiPropRow[] = [
+  {
+    prop: 'trigger',
+    type: 'unknown',
+    defaultValue: '—',
+    description:
+      'Changing this value starts a transition. Previous children remain mounted during dissolve and swap at onSwap (~0.095–0.105).',
+  },
+  {
+    prop: 'palette',
+    type: "'warm' | 'prism' | 'aurora' | 'mono'",
+    defaultValue: "'warm'",
+    description: 'Organic 6-node liquid mesh gradient palette driving the halftone wave.',
+  },
+  {
+    prop: 'reveal',
+    type: "'wave' | 'dissolve'",
+    defaultValue: "'wave'",
+    description:
+      'Wave unveils new content behind its rising crest, or classic 3-phase dissolve-reveal-wave.',
+  },
+  {
+    prop: 'origin',
+    type: "'bottom' | 'center' | 'top'",
+    defaultValue: "'bottom'",
+    description: 'Launch geometry for the halftone dome wave and synchronized RGB refraction.',
+  },
+  {
+    prop: 'durationMs',
+    type: 'number',
+    defaultValue: '2900',
+    description: 'Total transition duration in milliseconds, including lingering edge particles.',
+  },
+  {
+    prop: 'afterglow',
+    type: 'number (0..1)',
+    defaultValue: '0.78',
+    description: 'Amount of twinkling perimeter particles tracing rounded corners after the wave.',
+  },
+  {
+    prop: 'cellSize',
+    type: 'number',
+    defaultValue: '3.9',
+    description: 'Halftone dot pitch in CSS pixels.',
+  },
+  {
+    prop: 'distortion',
+    type: 'number (0..2)',
+    defaultValue: '1.0',
+    description: 'Procedural SVG RGB chromatic split multiplier (0 disables the SVG filter).',
+  },
+  {
+    prop: 'intensity',
+    type: 'number (0.4..1.6)',
+    defaultValue: '1.0',
+    description: 'Brightness and glow multiplier for the rising wave and sparkle crest.',
+  },
+  {
+    prop: 'breathe',
+    type: 'boolean',
+    defaultValue: 'true',
+    description: 'Subtle tactile scale impulse on the container during dissolve and bloom.',
+  },
+  {
+    prop: 'overlay',
+    type: 'ReactNode',
+    defaultValue: 'undefined',
+    description:
+      'Optional slot rendered crisp above the WebGL overlay (still swaps in sync at onSwap).',
+  },
+  {
+    prop: 'bgColor',
+    type: 'string | [number, number, number]',
+    defaultValue: 'auto',
+    description: 'Surface color for halftone mask and RGB overscan bleed (auto-detected if omitted).',
+  },
+  {
+    prop: 'borderRadius',
+    type: 'number',
+    defaultValue: 'auto',
+    description: 'Rounded box SDF corner radius in CSS px (auto-detected from computed style).',
+  },
+  {
+    prop: 'onSwap / onStats / onComplete',
+    type: 'callbacks',
+    defaultValue: '—',
+    description: 'Lifecycle hooks for midpoint DOM swap and per-frame FPS telemetry.',
+  },
+];
