@@ -12,6 +12,8 @@ export interface FillSliderProps {
   displayValue: string;
   valueId?: string;
   onChange: (value: number) => void;
+  /** Fires when user finishes dragging, commits typed input, or clicks reset dot */
+  onCommit?: (value: number) => void;
   /** Optional parser when user edits the numeric value directly */
   parseInput?: (raw: string) => number | null;
 }
@@ -26,6 +28,7 @@ export function FillSlider({
   displayValue,
   valueId,
   onChange,
+  onCommit,
   parseInput,
 }: FillSliderProps) {
   const [editing, setEditing] = useState(false);
@@ -52,6 +55,7 @@ export function FillSlider({
     if (parsed !== null && Number.isFinite(parsed)) {
       const clamped = Math.max(min, Math.min(max, parsed));
       onChange(clamped);
+      onCommit?.(clamped);
     }
     setEditing(false);
   };
@@ -66,14 +70,15 @@ export function FillSlider({
         step={step}
         value={[value]}
         onValueChange={([v]) => onChange(v)}
+        onValueCommit={([v]) => onCommit?.(v)}
         className="relative flex h-full w-full touch-none items-center cursor-ew-resize"
       >
-        <SliderPrimitive.Track className="relative h-full w-full overflow-hidden rounded-[6px] bg-white/[0.045] transition-colors duration-150 group-hover:bg-white/[0.065]">
-          <SliderPrimitive.Range className="absolute h-full bg-white/[0.095] transition-colors duration-150 group-hover:bg-white/[0.13]" />
+        <SliderPrimitive.Track className="relative h-full w-full overflow-hidden rounded-[6px] bg-white/[0.06] transition-colors duration-150 group-hover:bg-white/[0.085]">
+          <SliderPrimitive.Range className="absolute h-full bg-white/[0.14] transition-colors duration-150 group-hover:bg-white/[0.19]" />
           <span
             aria-hidden="true"
             style={{ left: `${defaultPct}%` }}
-            className="pointer-events-none absolute top-0 bottom-0 w-px bg-white/[0.07]"
+            className="pointer-events-none absolute top-0 bottom-0 w-px bg-white/[0.18]"
           />
         </SliderPrimitive.Track>
         <SliderPrimitive.Thumb
@@ -84,7 +89,7 @@ export function FillSlider({
               startEditing();
             }
           }}
-          className="block h-3.5 w-[2px] rounded-full bg-foreground/90 opacity-0 transition-opacity duration-150 group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
+          className="block h-3.5 w-[2px] rounded-full bg-foreground/90 opacity-35 transition-opacity duration-150 group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
         />
       </SliderPrimitive.Root>
 
@@ -99,6 +104,7 @@ export function FillSlider({
               onClick={(e) => {
                 e.stopPropagation();
                 onChange(defaultValue);
+                onCommit?.(defaultValue);
               }}
               className="pointer-events-auto flex size-6 -ml-2 mr-0.5 items-center justify-center rounded-md cursor-pointer group/dot focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-[-2px]"
             >

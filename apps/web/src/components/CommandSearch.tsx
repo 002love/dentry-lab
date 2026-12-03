@@ -1,10 +1,12 @@
-import type { DotWavePresetName } from '@dentry/lab';
-import { ArrowUpRight, Code2, Layers, Play, Search, Terminal } from 'lucide-react';
+import type { DotWavePresetName, LiquidMercuryPresetName } from '@dentry/lab';
+import { ArrowUpRight, Code2, Droplets, Layers, Play, Search, Terminal } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import type { EffectId } from '@/cardStates';
 import {
   DOTWAVE_API_PROPS,
   GITHUB_REPO,
   GITHUB_URL,
+  MERCURY_API_PROPS,
   getShadcnAddCommand,
   type PackageManager,
 } from '@/codeGen';
@@ -19,15 +21,17 @@ import { cn } from '@/lib/utils';
 interface CommandSearchProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onNavigate: (sectionId: string) => void;
+  activeEffect: EffectId;
+  onSelectEffect: (effectId: EffectId, sectionId?: string) => void;
   onOpenCodeTab: () => void;
-  onApplyPreset: (preset: DotWavePresetName) => void;
+  onApplyDotWavePreset: (preset: DotWavePresetName) => void;
+  onApplyMercuryPreset: (preset: LiquidMercuryPresetName) => void;
   pm: PackageManager;
 }
 
 interface CommandItem {
   id: string;
-  group: 'Navigation' | 'Presets' | 'Links';
+  group: 'Effects' | 'Navigation' | 'Presets' | 'Links';
   label: string;
   hint: string;
   icon: typeof Layers;
@@ -37,23 +41,37 @@ interface CommandItem {
 export function CommandSearch({
   open,
   onOpenChange,
-  onNavigate,
+  activeEffect,
+  onSelectEffect,
   onOpenCodeTab,
-  onApplyPreset,
+  onApplyDotWavePreset,
+  onApplyMercuryPreset,
   pm,
 }: CommandSearchProps) {
   const [query, setQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
 
-  const items = useMemo<CommandItem[]>(
-    () => [
+  const items = useMemo<CommandItem[]>(() => {
+    const activeSlug = activeEffect === 'mercury' ? 'liquid-mercury' : 'dotwave';
+    const activePropsCount =
+      activeEffect === 'mercury' ? MERCURY_API_PROPS.length : DOTWAVE_API_PROPS.length;
+
+    return [
       {
-        id: 'nav-overview',
-        group: 'Navigation',
-        label: 'DotWave overview',
-        hint: '#overview',
+        id: 'effect-dotwave',
+        group: 'Effects',
+        label: 'DotWave',
+        hint: 'Halftone wave · RGB split',
         icon: Layers,
-        action: () => onNavigate('overview'),
+        action: () => onSelectEffect('dotwave', 'overview'),
+      },
+      {
+        id: 'effect-mercury',
+        group: 'Effects',
+        label: 'Liquid Mercury',
+        hint: 'Metaballs · Ink fBM · Voronoi',
+        icon: Droplets,
+        action: () => onSelectEffect('mercury', 'overview'),
       },
       {
         id: 'nav-playground',
@@ -61,7 +79,7 @@ export function CommandSearch({
         label: 'Playground',
         hint: 'Live preview',
         icon: Play,
-        action: () => onNavigate('playground'),
+        action: () => onSelectEffect(activeEffect, 'playground'),
       },
       {
         id: 'nav-code',
@@ -71,56 +89,88 @@ export function CommandSearch({
         icon: Code2,
         action: () => {
           onOpenCodeTab();
-          onNavigate('playground');
+          onSelectEffect(activeEffect, 'playground');
         },
       },
       {
         id: 'nav-install',
         group: 'Navigation',
         label: 'Installation',
-        hint: getShadcnAddCommand(pm).split(' ').slice(0, 3).join(' '),
+        hint: getShadcnAddCommand(pm, activeSlug).split(' ').slice(0, 3).join(' '),
         icon: Terminal,
-        action: () => onNavigate('installation'),
+        action: () => onSelectEffect(activeEffect, 'installation'),
       },
       {
         id: 'nav-api',
         group: 'Navigation',
         label: 'API Reference',
-        hint: `${DOTWAVE_API_PROPS.length} props`,
+        hint: `${activePropsCount} props`,
         icon: Code2,
-        action: () => onNavigate('api-reference'),
+        action: () => onSelectEffect(activeEffect, 'api-reference'),
+      },
+      {
+        id: 'preset-mercury-quicksilver',
+        group: 'Presets',
+        label: 'Quicksilver',
+        hint: 'Mercury · metaballs · bottom',
+        icon: Droplets,
+        action: () => onApplyMercuryPreset('quicksilver'),
+      },
+      {
+        id: 'preset-mercury-obsidian',
+        group: 'Presets',
+        label: 'Obsidian Ink',
+        hint: 'Mercury · ink fBM · center',
+        icon: Droplets,
+        action: () => onApplyMercuryPreset('obsidianInk'),
+      },
+      {
+        id: 'preset-mercury-gold',
+        group: 'Presets',
+        label: 'Molten Gold',
+        hint: 'Mercury · voronoi · bottom',
+        icon: Droplets,
+        action: () => onApplyMercuryPreset('moltenGold'),
+      },
+      {
+        id: 'preset-mercury-cobalt',
+        group: 'Presets',
+        label: 'Cobalt Glass',
+        hint: 'Mercury · metaballs · corners',
+        icon: Droplets,
+        action: () => onApplyMercuryPreset('cobaltGlass'),
       },
       {
         id: 'preset-solar',
         group: 'Presets',
         label: 'Solar Wave',
-        hint: '1 · warm · wave',
+        hint: 'DotWave · warm · wave',
         icon: Play,
-        action: () => onApplyPreset('solarWave'),
+        action: () => onApplyDotWavePreset('solarWave'),
       },
       {
         id: 'preset-prism',
         group: 'Presets',
         label: 'Prism Dissolve',
-        hint: '2 · prism · dissolve',
+        hint: 'DotWave · prism · dissolve',
         icon: Play,
-        action: () => onApplyPreset('prismDissolve'),
+        action: () => onApplyDotWavePreset('prismDissolve'),
       },
       {
         id: 'preset-aurora',
         group: 'Presets',
         label: 'Aurora Burst',
-        hint: '3 · aurora · center',
+        hint: 'DotWave · aurora · center',
         icon: Play,
-        action: () => onApplyPreset('auroraBurst'),
+        action: () => onApplyDotWavePreset('auroraBurst'),
       },
       {
         id: 'preset-mono',
         group: 'Presets',
         label: 'Mono Minimal',
-        hint: '4 · mono · top',
+        hint: 'DotWave · mono · top',
         icon: Play,
-        action: () => onApplyPreset('monoMinimal'),
+        action: () => onApplyDotWavePreset('monoMinimal'),
       },
       {
         id: 'ext-github',
@@ -130,9 +180,15 @@ export function CommandSearch({
         icon: ArrowUpRight,
         action: () => window.open(GITHUB_URL, '_blank', 'noopener,noreferrer'),
       },
-    ],
-    [onNavigate, onOpenCodeTab, onApplyPreset, pm]
-  );
+    ];
+  }, [
+    activeEffect,
+    onSelectEffect,
+    onOpenCodeTab,
+    onApplyDotWavePreset,
+    onApplyMercuryPreset,
+    pm,
+  ]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -182,7 +238,7 @@ export function CommandSearch({
       <DialogContent hideClose className="overflow-hidden p-0">
         <DialogTitle className="sr-only">Search lab.dentry.rocks</DialogTitle>
         <DialogDescription className="sr-only">
-          Jump to sections, apply presets, or view generated code.
+          Switch effects, jump to sections, apply presets, or view generated code.
         </DialogDescription>
 
         <div className="flex items-center gap-2.5 border-b border-border px-4 py-3">
@@ -206,7 +262,7 @@ export function CommandSearch({
                 executeItem(filtered[selectedIndex]);
               }
             }}
-            placeholder="Search sections, presets..."
+            placeholder="Search effects, sections, presets..."
             className="w-full bg-transparent text-[14px] text-foreground placeholder:text-subtle focus:outline-none"
           />
           <kbd className="rounded border border-border bg-card px-1.5 py-0.5 font-mono text-[11px] text-subtle">

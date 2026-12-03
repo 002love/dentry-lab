@@ -63,7 +63,9 @@ export function CodeBlock({
 }: CodeBlockProps) {
   const [html, setHtml] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [hasOverflow, setHasOverflow] = useState(false);
   const timerRef = useRef<number | null>(null);
+  const scrollWrapRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -85,6 +87,21 @@ export function CodeBlock({
     };
   }, []);
 
+  useEffect(() => {
+    const el = scrollWrapRef.current;
+    if (!el || compact) {
+      setHasOverflow(false);
+      return;
+    }
+    const check = () => {
+      setHasOverflow(el.scrollHeight > el.clientHeight + 2);
+    };
+    check();
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [html, code, compact]);
+
   const handleCopy = useCallback(async () => {
     const ok = await copyTextToClipboard(code);
     if (ok) {
@@ -103,15 +120,25 @@ export function CodeBlock({
           onClick={handleCopy}
           aria-label={copied ? 'Copied' : 'Copy code'}
           className={cn(
-            'inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors duration-150 hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 cursor-pointer',
+            'press inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 cursor-pointer',
             copied && 'text-foreground'
           )}
         >
-          {copied ? (
-            <Check className="size-3.5" strokeWidth={1.75} />
-          ) : (
-            <Copy className="size-3.5" strokeWidth={1.5} />
-          )}
+          <span className="icon-swap" aria-hidden="true">
+            <Copy
+              data-shown={copied ? 'false' : 'true'}
+              className="size-3.5"
+              strokeWidth={1.5}
+            />
+            <Check
+              data-shown={copied ? 'true' : 'false'}
+              className="size-3.5"
+              strokeWidth={1.75}
+            />
+          </span>
+          <span role="status" className="sr-only">
+            {copied ? 'Copied' : ''}
+          </span>
         </button>
       </TooltipTrigger>
       <TooltipContent>{copied ? 'Copied' : 'Copy'}</TooltipContent>
@@ -175,6 +202,7 @@ export function CodeBlock({
       ) : null}
 
       <div
+        ref={scrollWrapRef}
         id={codeContainerId}
         className={cn('shiki-wrap flex-1 overflow-auto', bodyClassName)}
       >
@@ -187,11 +215,13 @@ export function CodeBlock({
         )}
       </div>
 
-      {/* Subtle bottom gradient cue when content scrolls */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-gradient-to-t from-card/90 to-transparent"
-      />
+      {/* Subtle bottom gradient cue only when content actually scrolls */}
+      {hasOverflow ? (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-gradient-to-t from-card/90 to-transparent"
+        />
+      ) : null}
     </div>
   );
 }

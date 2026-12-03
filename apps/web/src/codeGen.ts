@@ -1,10 +1,20 @@
-import { DEFAULT_CONFIG, type DotWaveConfig, type WavePalette } from '@dentry/lab';
+import {
+  DEFAULT_CONFIG,
+  DEFAULT_MERCURY_CONFIG,
+  type DotWaveConfig,
+  type LiquidMercuryConfig,
+  type MercuryMaterial,
+  type WavePalette,
+} from '@dentry/lab';
 
 export type PaletteMode = 'auto' | WavePalette;
+export type MaterialMode = 'auto' | MercuryMaterial;
 export type CodeFormat = 'react' | 'vanilla';
 export type PackageManager = 'pnpm' | 'npm' | 'bun' | 'yarn';
 
-export const REGISTRY_ITEM_URL = 'https://lab.dentry.rocks/r/dotwave.json';
+export const REGISTRY_BASE_URL = 'https://lab.dentry.rocks/r';
+export const REGISTRY_ITEM_URL = `${REGISTRY_BASE_URL}/dotwave.json`;
+export const MERCURY_REGISTRY_ITEM_URL = `${REGISTRY_BASE_URL}/liquid-mercury.json`;
 export const GITHUB_REPO = '002love/dentry-lab';
 export const GITHUB_URL = `https://github.com/${GITHUB_REPO}`;
 
@@ -35,9 +45,158 @@ export const PALETTE_SWATCHES: Record<PaletteMode, { label: string; gradient: st
   },
 };
 
+/**
+ * Material swatches mirrored from packages/lab/src/effects/mercury/shader.ts.
+ */
+export const MERCURY_MATERIAL_SWATCHES: Record<
+  MaterialMode,
+  { label: string; gradient: string }
+> = {
+  auto: {
+    label: 'Auto (state-linked)',
+    gradient:
+      'linear-gradient(135deg, #262a33 0%, #e4eaf5 46%, #0c0c0e 48%, #0c0c0e 52%, #d19436 54%, #ffefc2 100%)',
+  },
+  mercury: {
+    label: 'Quicksilver',
+    gradient: 'linear-gradient(135deg, #16181f 0%, #6f798a 45%, #e5ecf7 78%, #ffffff 100%)',
+  },
+  obsidian: {
+    label: 'Obsidian Ink',
+    gradient: 'linear-gradient(135deg, #050507 0%, #161822 52%, #474d61 84%, #d6ddf0 100%)',
+  },
+  gold: {
+    label: 'Molten Gold',
+    gradient: 'linear-gradient(135deg, #2b1807 0%, #b87e29 44%, #f2ca77 78%, #fff3cf 100%)',
+  },
+  cobalt: {
+    label: 'Liquid Cobalt',
+    gradient: 'linear-gradient(135deg, #08122b 0%, #1d57c9 46%, #59b4ff 80%, #d8f4ff 100%)',
+  },
+};
+
+export const PALETTE_GLOW: Record<WavePalette, string> = {
+  warm: 'radial-gradient(ellipse 56% 52% at 50% 48%, rgba(247, 89, 31, 0.22) 0%, rgba(252, 219, 97, 0.08) 44%, transparent 74%)',
+  prism:
+    'radial-gradient(ellipse 56% 52% at 50% 48%, rgba(168, 56, 245, 0.22) 0%, rgba(46, 194, 250, 0.08) 44%, transparent 74%)',
+  aurora:
+    'radial-gradient(ellipse 56% 52% at 50% 48%, rgba(26, 219, 143, 0.2) 0%, rgba(46, 234, 230, 0.07) 44%, transparent 74%)',
+  mono: 'radial-gradient(ellipse 56% 52% at 50% 48%, rgba(214, 224, 245, 0.14) 0%, rgba(117, 133, 158, 0.05) 44%, transparent 74%)',
+};
+
+export const MERCURY_GLOW: Record<MercuryMaterial, string> = {
+  mercury:
+    'radial-gradient(ellipse 56% 52% at 50% 48%, rgba(214, 224, 245, 0.18) 0%, rgba(111, 121, 138, 0.07) 44%, transparent 74%)',
+  obsidian:
+    'radial-gradient(ellipse 56% 52% at 50% 48%, rgba(130, 144, 184, 0.16) 0%, rgba(45, 50, 72, 0.08) 44%, transparent 74%)',
+  gold: 'radial-gradient(ellipse 56% 52% at 50% 48%, rgba(242, 202, 119, 0.2) 0%, rgba(184, 126, 41, 0.08) 44%, transparent 74%)',
+  cobalt:
+    'radial-gradient(ellipse 56% 52% at 50% 48%, rgba(89, 180, 255, 0.22) 0%, rgba(29, 87, 201, 0.09) 44%, transparent 74%)',
+};
+
+export const STATIC_USAGE_SNIPPETS: Record<
+  'dotwave' | 'liquid-mercury',
+  { reactFilename: string; vanillaFilename: string; react: string; vanilla: string }
+> = {
+  dotwave: {
+    reactFilename: 'DeployCard.tsx',
+    vanillaFilename: 'deploy-card.ts',
+    react: `import { useState } from 'react';
+import { DotWave } from '@dentry/lab/react';
+
+export function DeployCard() {
+  const [step, setStep] = useState(0);
+  const live = step % 2 === 1;
+
+  return (
+    <DotWave
+      trigger={step}
+      palette={live ? 'warm' : 'prism'}
+      className="rounded-[26px] bg-[#1b1b1b] p-6"
+    >
+      <p className="text-sm text-neutral-400">{live ? 'Production' : 'Staging'}</p>
+      <p className="mt-1 font-mono text-3xl">{live ? '99.98%' : 'v2.4.0-rc'}</p>
+      <button
+        onClick={() => setStep((s) => s + 1)}
+        className="mt-6 rounded-full bg-white px-5 py-2.5 text-sm font-medium text-black"
+      >
+        {live ? 'Rollback' : 'Promote to Live'}
+      </button>
+    </DotWave>
+  );
+}`,
+    vanilla: `import { createDotWave } from '@dentry/lab';
+
+const card = document.querySelector<HTMLElement>('#deploy-card')!;
+const wave = createDotWave(card, {
+  palette: 'warm',
+  reveal: 'wave',
+  origin: 'bottom',
+});
+
+button.addEventListener('click', () => {
+  wave.trigger({
+    onSwap: () => {
+      title.textContent = 'Production';
+    },
+  });
+});`,
+  },
+  'liquid-mercury': {
+    reactFilename: 'PlanCard.tsx',
+    vanillaFilename: 'plan-card.ts',
+    react: `import { useState } from 'react';
+import { LiquidMercury } from '@dentry/lab/react';
+
+export function PlanCard() {
+  const [step, setStep] = useState(0);
+  const upgraded = step % 2 === 1;
+
+  return (
+    <LiquidMercury
+      trigger={step}
+      material={upgraded ? 'gold' : 'mercury'}
+      className="rounded-[26px] bg-[#1b1b1b] p-6"
+    >
+      <p className="text-sm text-neutral-400">{upgraded ? 'Scale plan' : 'Pro plan'}</p>
+      <p className="mt-1 font-mono text-3xl">{upgraded ? '$149' : '$49'}</p>
+      <button
+        onClick={() => setStep((s) => s + 1)}
+        className="mt-6 rounded-full bg-white px-5 py-2.5 text-sm font-medium text-black"
+      >
+        {upgraded ? 'Switch to Pro' : 'Upgrade to Scale'}
+      </button>
+    </LiquidMercury>
+  );
+}`,
+    vanilla: `import { createLiquidMercury } from '@dentry/lab';
+
+const card = document.querySelector<HTMLElement>('#plan-card')!;
+const mercury = createLiquidMercury(card, {
+  material: 'mercury',
+  mode: 'mercury',
+  origin: 'bottom',
+});
+
+button.addEventListener('click', () => {
+  mercury.trigger({
+    onSwap: () => {
+      price.textContent = '$149';
+    },
+  });
+});`,
+  },
+};
+
 export interface SnippetOptions {
   config: DotWaveConfig;
   paletteMode: PaletteMode;
+  affectButton: boolean;
+}
+
+export interface MercurySnippetOptions {
+  config: LiquidMercuryConfig;
+  materialMode: MaterialMode;
   affectButton: boolean;
 }
 
@@ -45,16 +204,20 @@ function fmtNum(n: number, decimals = 2): string {
   return Number(n.toFixed(decimals)).toString();
 }
 
-export function getShadcnAddCommand(pm: PackageManager): string {
+export function getShadcnAddCommand(
+  pm: PackageManager,
+  registrySlug: 'dotwave' | 'liquid-mercury' = 'dotwave'
+): string {
+  const url = `${REGISTRY_BASE_URL}/${registrySlug}.json`;
   switch (pm) {
     case 'pnpm':
-      return `pnpm dlx shadcn@latest add ${REGISTRY_ITEM_URL}`;
+      return `pnpm dlx shadcn@latest add ${url}`;
     case 'npm':
-      return `npx shadcn@latest add ${REGISTRY_ITEM_URL}`;
+      return `npx shadcn@latest add ${url}`;
     case 'bun':
-      return `bunx --bun shadcn@latest add ${REGISTRY_ITEM_URL}`;
+      return `bunx --bun shadcn@latest add ${url}`;
     case 'yarn':
-      return `yarn dlx shadcn@latest add ${REGISTRY_ITEM_URL}`;
+      return `yarn dlx shadcn@latest add ${url}`;
   }
 }
 
@@ -188,6 +351,128 @@ document.querySelector('#cta')!.addEventListener('click', () => {
 });`;
 }
 
+export function generateMercuryPropsSnippet({
+  config,
+  materialMode,
+  affectButton,
+}: MercurySnippetOptions): string {
+  const lines: string[] = [];
+
+  if (materialMode === 'auto') {
+    lines.push(`material={plan === 'scale' ? 'gold' : 'mercury'}`);
+  } else {
+    lines.push(`material="${materialMode}"`);
+  }
+
+  if (config.mode !== DEFAULT_MERCURY_CONFIG.mode) lines.push(`mode="${config.mode}"`);
+  if (config.origin !== DEFAULT_MERCURY_CONFIG.origin)
+    lines.push(`origin="${config.origin}"`);
+  if (config.durationMs !== DEFAULT_MERCURY_CONFIG.durationMs)
+    lines.push(`durationMs={${config.durationMs}}`);
+  if (Math.abs(config.viscosity - DEFAULT_MERCURY_CONFIG.viscosity) > 0.005)
+    lines.push(`viscosity={${fmtNum(config.viscosity)}}`);
+  if (Math.abs(config.refraction - DEFAULT_MERCURY_CONFIG.refraction) > 0.005)
+    lines.push(`refraction={${fmtNum(config.refraction)}}`);
+  if (Math.abs(config.specular - DEFAULT_MERCURY_CONFIG.specular) > 0.005)
+    lines.push(`specular={${fmtNum(config.specular)}}`);
+  if (Math.abs(config.scale - DEFAULT_MERCURY_CONFIG.scale) > 0.02)
+    lines.push(`scale={${fmtNum(config.scale)}}`);
+  if (config.breathe !== DEFAULT_MERCURY_CONFIG.breathe)
+    lines.push(`breathe={${config.breathe}}`);
+  if (!affectButton) lines.push('overlay={ctaButton}');
+
+  return `<LiquidMercury\n  trigger={plan}\n${lines.map((l) => `  ${l}`).join('\n')}\n>\n  {/* live billing modal */}\n</LiquidMercury>`;
+}
+
+export function generateMercuryReactSnippet({
+  config,
+  materialMode,
+  affectButton,
+}: MercurySnippetOptions): string {
+  const props: string[] = ['trigger={step}'];
+
+  if (materialMode === 'auto') {
+    props.push(
+      `material={step === 'paid' ? 'gold' : step === 'scale' ? 'mercury' : 'obsidian'}`
+    );
+  } else {
+    props.push(`material="${materialMode}"`);
+  }
+
+  props.push(`mode="${config.mode}"`);
+  props.push(`origin="${config.origin}"`);
+  props.push(`durationMs={${config.durationMs}}`);
+  props.push(`viscosity={${fmtNum(config.viscosity)}}`);
+  props.push(`refraction={${fmtNum(config.refraction)}}`);
+  props.push(`specular={${fmtNum(config.specular)}}`);
+  props.push(`scale={${fmtNum(config.scale)}}`);
+  props.push(`breathe={${config.breathe}}`);
+
+  if (!affectButton) {
+    props.push(
+      `overlay={\n        <button onClick={advance}>\n          {step === 'pro' ? 'Upgrade to Scale' : 'Pay $149.00 Now'}\n        </button>\n      }`
+    );
+  }
+
+  const propsBlock = props.map((p) => `      ${p}`).join('\n');
+
+  const innerCta = affectButton
+    ? `\n      <button onClick={advance}>\n        {step === 'pro' ? 'Upgrade to Scale' : 'Pay $149.00 Now'}\n      </button>`
+    : '';
+
+  return `import { useState } from 'react';
+import { LiquidMercury } from '@dentry/lab/react';
+
+export function BillingModal() {
+  const [step, setStep] = useState<'pro' | 'scale' | 'paid'>('pro');
+  const advance = () =>
+    setStep((s) => (s === 'pro' ? 'scale' : s === 'scale' ? 'paid' : 'pro'));
+
+  return (
+    <LiquidMercury
+${propsBlock}
+    >
+      <PlanSummary step={step} />${innerCta}
+    </LiquidMercury>
+  );
+}`;
+}
+
+export function generateMercuryVanillaSnippet({
+  config,
+  materialMode,
+}: MercurySnippetOptions): string {
+  const materialExpr =
+    materialMode === 'auto'
+      ? `step === 'pro' ? 'mercury' : 'gold'`
+      : `'${materialMode}'`;
+
+  return `import { createLiquidMercury } from '@dentry/lab';
+
+const mercury = createLiquidMercury({
+  card: document.querySelector('#checkout-modal')!,
+  content: document.querySelector('#checkout-content')!,
+  mode: '${config.mode}',
+  origin: '${config.origin}',
+  durationMs: ${config.durationMs},
+  viscosity: ${fmtNum(config.viscosity)},
+  refraction: ${fmtNum(config.refraction)},
+  specular: ${fmtNum(config.specular)},
+  scale: ${fmtNum(config.scale)},
+  breathe: ${config.breathe},
+});
+
+let step: 'pro' | 'scale' | 'paid' = 'pro';
+
+document.querySelector('#cta')!.addEventListener('click', () => {
+  const next = step === 'pro' ? 'scale' : step === 'scale' ? 'paid' : 'pro';
+  mercury.trigger(${materialExpr}, () => {
+    step = next;
+    renderCheckout(next);
+  });
+});`;
+}
+
 export interface ApiPropRow {
   prop: string;
   type: string;
@@ -270,6 +555,99 @@ export const DOTWAVE_API_PROPS: readonly ApiPropRow[] = [
     type: 'string | [number, number, number]',
     defaultValue: 'auto',
     description: 'Surface color for halftone mask and RGB overscan bleed (auto-detected if omitted).',
+  },
+  {
+    prop: 'borderRadius',
+    type: 'number',
+    defaultValue: 'auto',
+    description: 'Rounded box SDF corner radius in CSS px (auto-detected from computed style).',
+  },
+  {
+    prop: 'onSwap / onStats / onComplete',
+    type: 'callbacks',
+    defaultValue: '—',
+    description: 'Lifecycle hooks for midpoint DOM swap and per-frame FPS telemetry.',
+  },
+];
+
+export const MERCURY_API_PROPS: readonly ApiPropRow[] = [
+  {
+    prop: 'trigger',
+    type: 'unknown',
+    defaultValue: '—',
+    description:
+      'Changing this value starts a transition. Children swap invisibly at ~0.145 before the translucent liquid-glass droplet wave unveils the new state.',
+  },
+  {
+    prop: 'material',
+    type: "'mercury' | 'obsidian' | 'gold' | 'cobalt'",
+    defaultValue: "'mercury'",
+    description:
+      'Dark liquid-chrome and smoked optical glass material with razor-sharp Fresnel rim speculars.',
+  },
+  {
+    prop: 'mode',
+    type: "'metaballs' | 'ink' | 'voronoi'",
+    defaultValue: "'metaballs'",
+    description:
+      'Smooth Gaussian droplet field: coalescing metaballs, silky quintic fBM ink, or Gaussian Voronoi beads.',
+  },
+  {
+    prop: 'origin',
+    type: "'bottom' | 'center' | 'top' | 'corners'",
+    defaultValue: "'bottom'",
+    description: 'Directional sweep geometry for the droplet ribbon and convex glass refraction.',
+  },
+  {
+    prop: 'durationMs',
+    type: 'number',
+    defaultValue: '2200',
+    description: 'Total transition duration in milliseconds, including lingering rim micro-droplets.',
+  },
+  {
+    prop: 'viscosity',
+    type: 'number (0..1)',
+    defaultValue: '0.56',
+    description:
+      'Surface tension and droplet cohesion. Higher values thicken necks and bridge adjacent beads.',
+  },
+  {
+    prop: 'refraction',
+    type: 'number (0..2)',
+    defaultValue: '1.25',
+    description:
+      'Multi-droplet convex SVG feDisplacementMap lensing visible through the translucent glass wave (0 disables).',
+  },
+  {
+    prop: 'specular',
+    type: 'number (0.3..1.8)',
+    defaultValue: '1.15',
+    description: 'Studio softbox reflection brightness, wet meniscus glint, and Fresnel rim.',
+  },
+  {
+    prop: 'scale',
+    type: 'number (0.5..2.0)',
+    defaultValue: '1.0',
+    description: 'Spatial frequency of metaballs, ink plumes, or Voronoi cellular droplets.',
+  },
+  {
+    prop: 'breathe',
+    type: 'boolean',
+    defaultValue: 'true',
+    description: 'Subtle weighty scale compression as the liquid coalesces and clears.',
+  },
+  {
+    prop: 'overlay',
+    type: 'ReactNode',
+    defaultValue: 'undefined',
+    description:
+      'Optional slot rendered crisp above the WebGL liquid layer (swaps in sync at onSwap).',
+  },
+  {
+    prop: 'bgColor',
+    type: 'string | [number, number, number]',
+    defaultValue: 'auto',
+    description: 'Surface color for glass-lens overscan bleed and wet contact shadow tint.',
   },
   {
     prop: 'borderRadius',

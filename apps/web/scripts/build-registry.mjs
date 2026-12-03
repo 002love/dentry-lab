@@ -14,44 +14,56 @@ function stripJsExt(code) {
   return code.replace(/(from\s+['"]\.[^'"]+)\.js(['"])/g, '$1$2');
 }
 
-function rewriteReactImports(code) {
+function rewriteEffectImports(code) {
+  return stripJsExt(code).replaceAll('../../engine/index', '../engine/index');
+}
+
+function buildEngineFiles(slug) {
+  return ['color.ts', 'scheduler.ts', 'svg.ts', 'webgl.ts', 'index.ts'].map((name) => ({
+    path: `registry/${slug}/engine/${name}`,
+    target: `components/${slug}/engine/${name}`,
+    type: 'registry:lib',
+    content: stripJsExt(readLab(`engine/${name}`)),
+  }));
+}
+
+function buildEffectFiles(slug, srcFolder) {
+  return ['types.ts', 'shader.ts', 'svgFilter.ts', 'controller.ts', 'index.ts'].map((name) => ({
+    path: `registry/${slug}/effect/${name}`,
+    target: `components/${slug}/effect/${name}`,
+    type: 'registry:lib',
+    content: rewriteEffectImports(readLab(`effects/${srcFolder}/${name}`)),
+  }));
+}
+
+function rewriteDotWaveReactImports(code) {
   return stripJsExt(code)
     .replaceAll('../effects/dotwave/index', './effect/index')
     .replaceAll('../engine/index', './engine/index')
     .replaceAll('./DotWave', './dot-wave');
 }
 
-function rewriteEffectImports(code) {
-  return stripJsExt(code).replaceAll('../../engine/index', '../engine/index');
+function rewriteMercuryReactImports(code) {
+  return stripJsExt(code)
+    .replaceAll('../effects/mercury/index', './effect/index')
+    .replaceAll('../engine/index', './engine/index')
+    .replaceAll('./LiquidMercury', './liquid-mercury');
 }
 
-const files = [
-  // Engine primitives
-  ...['color.ts', 'scheduler.ts', 'svg.ts', 'webgl.ts', 'index.ts'].map((name) => ({
-    path: `registry/dotwave/engine/${name}`,
-    target: `components/dotwave/engine/${name}`,
-    type: 'registry:lib',
-    content: stripJsExt(readLab(`engine/${name}`)),
-  })),
-  // DotWave core effect
-  ...['types.ts', 'shader.ts', 'svgFilter.ts', 'controller.ts', 'index.ts'].map((name) => ({
-    path: `registry/dotwave/effect/${name}`,
-    target: `components/dotwave/effect/${name}`,
-    type: 'registry:lib',
-    content: rewriteEffectImports(readLab(`effects/dotwave/${name}`)),
-  })),
-  // React component & hook
+const dotwaveFiles = [
+  ...buildEngineFiles('dotwave'),
+  ...buildEffectFiles('dotwave', 'dotwave'),
   {
     path: 'registry/dotwave/dot-wave.tsx',
     target: 'components/dotwave/dot-wave.tsx',
     type: 'registry:ui',
-    content: rewriteReactImports(readLab('react/DotWave.tsx')),
+    content: rewriteDotWaveReactImports(readLab('react/DotWave.tsx')),
   },
   {
     path: 'registry/dotwave/use-dot-wave.ts',
     target: 'components/dotwave/use-dot-wave.ts',
     type: 'registry:hook',
-    content: rewriteReactImports(readLab('react/useDotWave.ts')),
+    content: rewriteDotWaveReactImports(readLab('react/useDotWave.ts')),
   },
 ];
 
@@ -66,28 +78,70 @@ const dotwaveItem = {
   dependencies: [],
   devDependencies: [],
   registryDependencies: [],
-  files,
+  files: dotwaveFiles,
   docs: 'Import { DotWave } from "@/components/dotwave/dot-wave" and pass a changing `trigger` prop to transition live children at the hidden midpoint.',
 };
+
+const mercuryFiles = [
+  ...buildEngineFiles('liquid-mercury'),
+  ...buildEffectFiles('liquid-mercury', 'mercury'),
+  {
+    path: 'registry/liquid-mercury/liquid-mercury.tsx',
+    target: 'components/liquid-mercury/liquid-mercury.tsx',
+    type: 'registry:ui',
+    content: rewriteMercuryReactImports(readLab('react/LiquidMercury.tsx')),
+  },
+  {
+    path: 'registry/liquid-mercury/use-liquid-mercury.ts',
+    target: 'components/liquid-mercury/use-liquid-mercury.ts',
+    type: 'registry:hook',
+    content: rewriteMercuryReactImports(readLab('react/useLiquidMercury.ts')),
+  },
+];
+
+const mercuryItem = {
+  $schema: 'https://ui.shadcn.com/schema/registry-item.json',
+  name: 'liquid-mercury',
+  type: 'registry:ui',
+  title: 'Liquid Mercury',
+  author: 'dentry-lab <https://lab.dentry.rocks>',
+  description:
+    'Zero-dependency WebGL2 liquid metal & sumi-ink dissolve (metaballs, domain-warped fBM, Voronoi) with synchronized convex SVG feDisplacementMap glass lensing over live DOM.',
+  dependencies: [],
+  devDependencies: [],
+  registryDependencies: [],
+  files: mercuryFiles,
+  docs: 'Import { LiquidMercury } from "@/components/liquid-mercury/liquid-mercury" and pass a changing `trigger` prop to melt and unveil live children beneath the liquid coalescence midpoint.',
+};
+
+const items = [dotwaveItem, mercuryItem];
 
 const registryManifest = {
   $schema: 'https://ui.shadcn.com/schema/registry.json',
   name: 'dentry-lab',
   homepage: 'https://lab.dentry.rocks',
-  items: [
-    {
-      name: dotwaveItem.name,
-      type: dotwaveItem.type,
-      title: dotwaveItem.title,
-      description: dotwaveItem.description,
-      dependencies: dotwaveItem.dependencies,
-      files: dotwaveItem.files.map(({ path, target, type }) => ({ path, target, type })),
-    },
-  ],
+  items: items.map((item) => ({
+    name: item.name,
+    type: item.type,
+    title: item.title,
+    description: item.description,
+    dependencies: item.dependencies,
+    files: item.files.map(({ path, target, type }) => ({ path, target, type })),
+  })),
 };
 
 mkdirSync(OUT_DIR, { recursive: true });
-writeFileSync(resolve(OUT_DIR, 'dotwave.json'), JSON.stringify(dotwaveItem, null, 2) + '\n');
-writeFileSync(resolve(OUT_DIR, 'registry.json'), JSON.stringify(registryManifest, null, 2) + '\n');
+for (const item of items) {
+  writeFileSync(
+    resolve(OUT_DIR, `${item.name}.json`),
+    JSON.stringify(item, null, 2) + '\n'
+  );
+}
+writeFileSync(
+  resolve(OUT_DIR, 'registry.json'),
+  JSON.stringify(registryManifest, null, 2) + '\n'
+);
 
-console.log(`[registry] Generated ${files.length} files into apps/web/public/r/dotwave.json`);
+console.log(
+  `[registry] Generated ${items.map((i) => `${i.name}.json (${i.files.length} files)`).join(', ')}`
+);
