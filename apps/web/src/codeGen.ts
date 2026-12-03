@@ -1,12 +1,39 @@
-import type { DotWaveConfig, WavePalette } from '@dentry/lab';
+import { DEFAULT_CONFIG, type DotWaveConfig, type WavePalette } from '@dentry/lab';
 
 export type PaletteMode = 'auto' | WavePalette;
-export type CodeFormat = 'react' | 'vanilla' | 'cli';
+export type CodeFormat = 'react' | 'vanilla';
 export type PackageManager = 'pnpm' | 'npm' | 'bun' | 'yarn';
 
 export const REGISTRY_ITEM_URL = 'https://lab.dentry.rocks/r/dotwave.json';
 export const GITHUB_REPO = '002love/dentry-lab';
 export const GITHUB_URL = `https://github.com/${GITHUB_REPO}`;
+
+/**
+ * Palette gradient stops mirrored from packages/lab/src/effects/dotwave/shader.ts.
+ */
+export const PALETTE_SWATCHES: Record<PaletteMode, { label: string; gradient: string }> = {
+  auto: {
+    label: 'Auto (state-linked)',
+    gradient:
+      'linear-gradient(135deg, #f7591f 0%, #fcdb61 48%, #0f0f0f 48%, #0f0f0f 52%, #a838f5 52%, #2ec2fa 100%)',
+  },
+  warm: {
+    label: 'Solar',
+    gradient: 'linear-gradient(135deg, #c21c30 0%, #f7591f 42%, #ffab2b 76%, #fcdb61 100%)',
+  },
+  prism: {
+    label: 'Prism',
+    gradient: 'linear-gradient(135deg, #331f85 0%, #a838f5 38%, #2ec2fa 74%, #f58f47 100%)',
+  },
+  aurora: {
+    label: 'Aurora',
+    gradient: 'linear-gradient(135deg, #0d5752 0%, #1adb8f 42%, #2eeae6 74%, #9efa75 100%)',
+  },
+  mono: {
+    label: 'Mono',
+    gradient: 'linear-gradient(135deg, #2e3340 0%, #75859e 46%, #d6e0f5 84%, #f5f7ff 100%)',
+  },
+};
 
 export interface SnippetOptions {
   config: DotWaveConfig;
@@ -44,6 +71,37 @@ export function getPackageInstallCommand(pm: PackageManager): string {
   }
 }
 
+export function generatePropsSnippet({
+  config,
+  paletteMode,
+  affectButton,
+}: SnippetOptions): string {
+  const lines: string[] = [];
+
+  if (paletteMode === 'auto') {
+    lines.push(`palette={env === 'production' ? 'warm' : 'prism'}`);
+  } else {
+    lines.push(`palette="${paletteMode}"`);
+  }
+
+  if (config.reveal !== DEFAULT_CONFIG.reveal) lines.push(`reveal="${config.reveal}"`);
+  if (config.origin !== DEFAULT_CONFIG.origin) lines.push(`origin="${config.origin}"`);
+  if (config.durationMs !== DEFAULT_CONFIG.durationMs)
+    lines.push(`durationMs={${config.durationMs}}`);
+  if (Math.abs(config.afterglow - DEFAULT_CONFIG.afterglow) > 0.005)
+    lines.push(`afterglow={${fmtNum(config.afterglow)}}`);
+  if (Math.abs(config.cellSize - DEFAULT_CONFIG.cellSize) > 0.04)
+    lines.push(`cellSize={${fmtNum(config.cellSize, 1)}}`);
+  if (Math.abs(config.distortion - DEFAULT_CONFIG.distortion) > 0.005)
+    lines.push(`distortion={${fmtNum(config.distortion)}}`);
+  if (Math.abs(config.intensity - DEFAULT_CONFIG.intensity) > 0.005)
+    lines.push(`intensity={${fmtNum(config.intensity)}}`);
+  if (config.breathe !== DEFAULT_CONFIG.breathe) lines.push(`breathe={${config.breathe}}`);
+  if (!affectButton) lines.push('overlay={ctaButton}');
+
+  return `<DotWave\n  trigger={env}\n${lines.map((l) => `  ${l}`).join('\n')}\n>\n  {/* live children */}\n</DotWave>`;
+}
+
 export function generateReactSnippet({
   config,
   paletteMode,
@@ -65,19 +123,17 @@ export function generateReactSnippet({
   props.push(`distortion={${fmtNum(config.distortion)}}`);
   props.push(`intensity={${fmtNum(config.intensity)}}`);
   props.push(`breathe={${config.breathe}}`);
-  props.push(`bgColor="#232327"`);
-  props.push(`borderRadius={26}`);
 
   if (!affectButton) {
     props.push(
-      `overlay={\n        <button onClick={toggle} className="cta">\n          {env === 'staging' ? 'Promote to Live' : 'Switch to Staging'}\n        </button>\n      }`
+      `overlay={\n        <button onClick={toggle}>\n          {env === 'staging' ? 'Promote to Live' : 'Switch to Staging'}\n        </button>\n      }`
     );
   }
 
   const propsBlock = props.map((p) => `      ${p}`).join('\n');
 
   const innerCta = affectButton
-    ? `\n      <button onClick={toggle} className="cta">\n        {env === 'staging' ? 'Promote to Live' : 'Switch to Staging'}\n      </button>`
+    ? `\n      <button onClick={toggle}>\n        {env === 'staging' ? 'Promote to Live' : 'Switch to Staging'}\n      </button>`
     : '';
 
   return `import { useState } from 'react';
@@ -90,7 +146,6 @@ export function DeployCard() {
   return (
     <DotWave
 ${propsBlock}
-      className="card"
     >
       <CardTelemetry env={env} />${innerCta}
     </DotWave>
@@ -112,8 +167,6 @@ export function generateVanillaSnippet({
 const wave = createDotWave({
   card: document.querySelector('#card')!,
   content: document.querySelector('#card-content')!,
-  bgColor: '#232327',
-  borderRadius: 26,
   reveal: '${config.reveal}',
   origin: '${config.origin}',
   durationMs: ${config.durationMs},

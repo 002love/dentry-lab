@@ -1,6 +1,6 @@
 import { Check, Copy } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { highlightCode, type SupportedLang } from '@/lib/shiki';
 import { cn } from '@/lib/utils';
 
@@ -36,22 +36,30 @@ export interface CodeBlockProps {
   code: string;
   lang: SupportedLang;
   filename?: string;
+  headerLeft?: ReactNode;
+  headerRight?: ReactNode;
   className?: string;
-  maxHeightClass?: string;
+  bodyClassName?: string;
   copyButtonId?: string;
   codeContainerId?: string;
   compact?: boolean;
+  borderless?: boolean;
+  hideHeader?: boolean;
 }
 
 export function CodeBlock({
   code,
   lang,
   filename,
+  headerLeft,
+  headerRight,
   className,
-  maxHeightClass = 'max-h-[420px]',
+  bodyClassName,
   copyButtonId,
   codeContainerId,
   compact = false,
+  borderless = false,
+  hideHeader = false,
 }: CodeBlockProps) {
   const [html, setHtml] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -82,38 +90,62 @@ export function CodeBlock({
     if (ok) {
       setCopied(true);
       if (timerRef.current !== null) window.clearTimeout(timerRef.current);
-      timerRef.current = window.setTimeout(() => setCopied(false), 1600);
+      timerRef.current = window.setTimeout(() => setCopied(false), 1500);
     }
   }, [code]);
+
+  const copyButton = (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <button
+          type="button"
+          id={copyButtonId}
+          onClick={handleCopy}
+          aria-label={copied ? 'Copied' : 'Copy code'}
+          className={cn(
+            'inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors duration-150 hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 cursor-pointer',
+            copied && 'text-foreground'
+          )}
+        >
+          {copied ? (
+            <Check className="size-3.5" strokeWidth={1.75} />
+          ) : (
+            <Copy className="size-3.5" strokeWidth={1.5} />
+          )}
+        </button>
+      </TooltipTrigger>
+      <TooltipContent>{copied ? 'Copied' : 'Copy'}</TooltipContent>
+    </Tooltip>
+  );
 
   if (compact) {
     return (
       <div
         className={cn(
-          'relative flex items-center justify-between gap-3 rounded-lg border border-border bg-[#0b0b0e] px-3.5 py-2.5',
+          'flex items-center justify-between gap-2 px-4 py-3',
+          !borderless && 'rounded-xl border border-border bg-card',
           className
         )}
       >
-        <div
-          id={codeContainerId}
-          className="min-w-0 flex-1 overflow-x-auto font-mono text-[12.5px] text-zinc-200 whitespace-nowrap"
-        >
-          {code}
+        <div className="scroll-fade-x flex min-w-0 flex-1 items-center gap-2.5 overflow-x-auto pr-5">
+          <span
+            aria-hidden="true"
+            className="select-none font-mono text-[13px] text-faint shrink-0"
+          >
+            $
+          </span>
+          <div
+            id={codeContainerId}
+            className="shiki-inline min-w-0 font-mono text-[13px] text-foreground whitespace-nowrap"
+          >
+            {html ? (
+              <div dangerouslySetInnerHTML={{ __html: html }} />
+            ) : (
+              <span>{code}</span>
+            )}
+          </div>
         </div>
-        <Button
-          type="button"
-          variant="ghost"
-          size="xs"
-          id={copyButtonId}
-          onClick={handleCopy}
-          className={cn(
-            'shrink-0 border border-border/80 bg-secondary/60',
-            copied && 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
-          )}
-        >
-          {copied ? <Check className="size-3" /> : <Copy className="size-3" />}
-          <span>{copied ? 'Copied' : 'Copy'}</span>
-        </Button>
+        {copyButton}
       </div>
     );
   }
@@ -121,43 +153,45 @@ export function CodeBlock({
   return (
     <div
       className={cn(
-        'overflow-hidden rounded-xl border border-border bg-[#0b0b0e]',
+        'relative flex flex-col overflow-hidden',
+        !borderless && 'rounded-xl border border-border bg-card',
         className
       )}
     >
-      <div className="flex items-center justify-between border-b border-border bg-[#0f0f13] px-3.5 py-2">
-        <div className="flex items-center gap-2">
-          <span className="font-mono text-[11.5px] text-muted-foreground">
-            {filename ?? lang}
-          </span>
+      {!hideHeader ? (
+        <div className="flex h-10 shrink-0 items-center justify-between gap-3 border-b border-border px-4">
+          <div className="flex items-center gap-3 min-w-0">
+            {headerLeft ?? (
+              <span className="font-mono text-[12px] text-subtle truncate">
+                {filename ?? lang}
+              </span>
+            )}
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            {headerRight}
+            {copyButton}
+          </div>
         </div>
-        <Button
-          type="button"
-          variant="secondary"
-          size="xs"
-          id={copyButtonId}
-          onClick={handleCopy}
-          className={cn(
-            copied && 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
-          )}
-        >
-          {copied ? <Check className="size-3" /> : <Copy className="size-3" />}
-          <span>{copied ? 'Copied' : 'Copy Code'}</span>
-        </Button>
-      </div>
+      ) : null}
 
       <div
         id={codeContainerId}
-        className={cn('shiki-wrap overflow-auto', maxHeightClass)}
+        className={cn('shiki-wrap flex-1 overflow-auto', bodyClassName)}
       >
         {html ? (
           <div dangerouslySetInnerHTML={{ __html: html }} />
         ) : (
-          <pre className="m-0 p-4 font-mono text-[12.5px] leading-relaxed text-zinc-300">
+          <pre className="m-0 px-5 py-5 font-mono text-[13px] leading-[1.62] text-foreground/90">
             <code>{code}</code>
           </pre>
         )}
       </div>
+
+      {/* Subtle bottom gradient cue when content scrolls */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-gradient-to-t from-card/90 to-transparent"
+      />
     </div>
   );
 }

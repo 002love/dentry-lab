@@ -13,7 +13,7 @@ function getHighlighter(): Promise<HighlighterCore> {
       import('shiki/langs/typescript.mjs'),
       import('shiki/langs/bash.mjs'),
       import('shiki/langs/json.mjs'),
-      import('shiki/themes/vitesse-dark.mjs'),
+      import('shiki/themes/vesper.mjs'),
     ]).then(
       ([
         { createHighlighterCore },
@@ -22,10 +22,10 @@ function getHighlighter(): Promise<HighlighterCore> {
         langTs,
         langBash,
         langJson,
-        themeVitesseDark,
+        themeVesper,
       ]) =>
         createHighlighterCore({
-          themes: [themeVitesseDark.default],
+          themes: [themeVesper.default],
           langs: [langTsx.default, langTs.default, langBash.default, langJson.default],
           engine: createJavaScriptRegexEngine(),
         })
@@ -38,6 +38,6 @@ export async function highlightCode(code: string, lang: SupportedLang): Promise<
   const highlighter = await getHighlighter();
   return highlighter.codeToHtml(code, {
     lang,
-    theme: 'vitesse-dark',
+    theme: 'vesper',
   });
 }

@@ -17,7 +17,7 @@ export interface CardStateData {
 export const CARD_STATES: Record<CardEnv, CardStateData> = {
   staging: {
     id: 'staging',
-    subtitle: 'Canary Build · eu-central',
+    subtitle: 'Canary · eu-central',
     metricValue: '14.2',
     metricUnit: 'ms p99',
     rows: [
@@ -35,18 +35,18 @@ export const CARD_STATES: Record<CardEnv, CardStateData> = {
           r="14.5"
           stroke="currentColor"
           strokeOpacity="0.22"
-          strokeWidth="1.5"
-          strokeDasharray="2.2 3.2"
+          strokeWidth="1.25"
+          strokeDasharray="2 3"
         />
-        <circle cx="18" cy="8" r="2.2" fill="currentColor" fillOpacity="0.72" />
-        <circle cx="18" cy="28" r="2.2" fill="currentColor" fillOpacity="0.72" />
-        <circle cx="8" cy="18" r="2.2" fill="currentColor" fillOpacity="0.72" />
-        <circle cx="28" cy="18" r="2.2" fill="currentColor" fillOpacity="0.72" />
-        <circle cx="12.5" cy="12.5" r="1.7" fill="currentColor" fillOpacity="0.45" />
-        <circle cx="23.5" cy="12.5" r="1.7" fill="currentColor" fillOpacity="0.45" />
-        <circle cx="12.5" cy="23.5" r="1.7" fill="currentColor" fillOpacity="0.45" />
-        <circle cx="23.5" cy="23.5" r="1.7" fill="currentColor" fillOpacity="0.45" />
-        <circle cx="18" cy="18" r="4.2" fill="currentColor" />
+        <circle cx="18" cy="8" r="2.1" fill="currentColor" fillOpacity="0.7" />
+        <circle cx="18" cy="28" r="2.1" fill="currentColor" fillOpacity="0.7" />
+        <circle cx="8" cy="18" r="2.1" fill="currentColor" fillOpacity="0.7" />
+        <circle cx="28" cy="18" r="2.1" fill="currentColor" fillOpacity="0.7" />
+        <circle cx="12.5" cy="12.5" r="1.5" fill="currentColor" fillOpacity="0.4" />
+        <circle cx="23.5" cy="12.5" r="1.5" fill="currentColor" fillOpacity="0.4" />
+        <circle cx="12.5" cy="23.5" r="1.5" fill="currentColor" fillOpacity="0.4" />
+        <circle cx="23.5" cy="23.5" r="1.5" fill="currentColor" fillOpacity="0.4" />
+        <circle cx="18" cy="18" r="3.8" fill="currentColor" />
       </svg>
     ),
   },
@@ -64,24 +64,64 @@ export const CARD_STATES: Record<CardEnv, CardStateData> = {
     defaultPalette: 'prism',
     emblem: (
       <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path
-          d="M18 4L21.5 14.5L32 18L21.5 21.5L18 32L14.5 21.5L4 18L14.5 14.5L18 4Z"
-          fill="currentColor"
+        <circle
+          cx="18"
+          cy="18"
+          r="14"
+          stroke="currentColor"
+          strokeOpacity="0.24"
+          strokeWidth="1.25"
         />
-        <circle cx="18" cy="18" r="3" fill="#232327" />
+        <circle
+          cx="18"
+          cy="18"
+          r="9"
+          stroke="currentColor"
+          strokeOpacity="0.6"
+          strokeWidth="1.5"
+        />
+        <circle cx="18" cy="18" r="3.5" fill="currentColor" />
+        <line
+          x1="18"
+          y1="2.5"
+          x2="18"
+          y2="7.5"
+          stroke="currentColor"
+          strokeOpacity="0.45"
+          strokeWidth="1.25"
+          strokeLinecap="round"
+        />
+        <line
+          x1="18"
+          y1="28.5"
+          x2="18"
+          y2="33.5"
+          stroke="currentColor"
+          strokeOpacity="0.45"
+          strokeWidth="1.25"
+          strokeLinecap="round"
+        />
+        <line
+          x1="2.5"
+          y1="18"
+          x2="7.5"
+          y2="18"
+          stroke="currentColor"
+          strokeOpacity="0.45"
+          strokeWidth="1.25"
+          strokeLinecap="round"
+        />
+        <line
+          x1="28.5"
+          y1="18"
+          x2="33.5"
+          y2="18"
+          stroke="currentColor"
+          strokeOpacity="0.45"
+          strokeWidth="1.25"
+          strokeLinecap="round"
+        />
       </svg>
     ),
   },
 };
-
-export interface LabEffectItem {
-  id: string;
-  index: string;
-  name: string;
-  status: 'live' | 'soon';
-}
-
-export const LAB_EFFECTS: readonly LabEffectItem[] = [
-  { id: 'dotwave', index: '01', name: 'DotWave', status: 'live' },
-  { id: 'upcoming', index: '02', name: 'Next soon', status: 'soon' },
-];

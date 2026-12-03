@@ -1,31 +1,38 @@
 @import "tailwindcss";
 
 @theme inline {
-  --color-background: #09090b;
-  --color-foreground: #f4f4f6;
-  --color-card: #111114;
-  --color-card-foreground: #f4f4f6;
-  --color-popover: #16161b;
-  --color-popover-foreground: #f4f4f6;
-  --color-primary: #f4f4f6;
-  --color-primary-foreground: #0c0c0f;
-  --color-secondary: #1c1c22;
-  --color-secondary-foreground: #e8e8ee;
-  --color-muted: #16161b;
-  --color-muted-foreground: #8b8b97;
-  --color-accent: #1e1e25;
-  --color-accent-foreground: #f4f4f6;
-  --color-border: rgba(255, 255, 255, 0.085);
-  --color-ring: rgba(255, 255, 255, 0.3);
+  --color-background: #0a0a0a;
+  --color-foreground: #ededed;
+  --color-card: #0f0f0f;
+  --color-card-foreground: #ededed;
+  --color-popover: #161616;
+  --color-popover-foreground: #ededed;
+  --color-primary: #ededed;
+  --color-primary-foreground: #0a0a0a;
+  --color-secondary: #1a1a1a;
+  --color-secondary-foreground: #ededed;
+  --color-muted: #141414;
+  --color-muted-foreground: #a1a1a1;
+  --color-subtle: #888888;
+  --color-faint: #6e6e6e;
+  --color-accent: #222222;
+  --color-accent-foreground: #ededed;
+  --color-border: rgba(255, 255, 255, 0.08);
+  --color-border-strong: rgba(255, 255, 255, 0.15);
+  --color-ring: rgba(255, 255, 255, 0.42);
 
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: 'JetBrains Mono', 'SF Mono', ui-monospace, Menlo, monospace;
+  --font-sans: 'Geist Variable', ui-sans-serif, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'Geist Mono Variable', ui-monospace, 'SF Mono', Menlo, monospace;
+
+  --ease-ui: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 @layer base {
   html {
     color-scheme: dark;
     scroll-behavior: smooth;
+    scrollbar-width: thin;
+    scrollbar-color: #343434 transparent;
   }
 
   body {
@@ -33,28 +40,43 @@
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-sans);
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
+
+  ::selection {
+    background: rgba(255, 186, 120, 0.25);
+    color: #ffffff;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+      transition-duration: 0.001ms !important;
+      animation-duration: 0.001ms !important;
+    }
+  }
 }
 
-/* Studio dot-grid backdrop for interactive effect stage */
-.stage-grid-bg {
-  background-color: #0d0d10;
-  background-image:
-    radial-gradient(620px 380px at 50% 42%, rgba(255, 255, 255, 0.045), transparent 72%),
-    radial-gradient(rgba(255, 255, 255, 0.085) 1px, transparent 1px);
-  background-size: 100% 100%, 20px 20px;
+/* Shiki syntax-highlighted code blocks */
+.shiki-wrap {
+  scrollbar-width: thin;
+  scrollbar-color: #3c3c3c transparent;
 }
 
-/* Shiki code output normalization */
 .shiki-wrap pre {
   margin: 0 !important;
-  padding: 16px 18px !important;
+  padding: 20px 22px 28px !important;
   background: transparent !important;
   font-family: var(--font-mono) !important;
-  font-size: 12.5px !important;
-  line-height: 1.65 !important;
+  font-size: 13px !important;
+  line-height: 1.62 !important;
   overflow-x: auto;
   tab-size: 2;
 }
@@ -63,18 +85,36 @@
   font-family: inherit;
 }
 
-/* ============================================================================
-   Iconic DotWave Demo Card (exact studio proportions: 332x406, 26px radius)
-   ============================================================================ */
+.shiki-inline pre {
+  margin: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  font-family: var(--font-mono) !important;
+  font-size: 13px !important;
+  line-height: 1.5 !important;
+  white-space: nowrap;
+}
+
+.shiki-inline code {
+  font-family: inherit;
+}
+
+/* Horizontal overflow fade for compact command lines on narrow screens */
+.scroll-fade-x {
+  mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent);
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent);
+}
+
+/* Demo card (332x406, 26px radius) */
 .dw-card {
-  width: 332px;
+  width: min(332px, 100%);
   height: 406px;
   border-radius: 26px;
-  background: #232327;
+  background: #1b1b1b;
   box-shadow:
-    0 0 0 1px rgba(255, 255, 255, 0.065),
-    0 24px 56px rgba(0, 0, 0, 0.58),
-    0 2px 12px rgba(0, 0, 0, 0.35);
+    0 0 0 1px rgba(255, 255, 255, 0.075),
+    0 28px 64px rgba(0, 0, 0, 0.65),
+    0 4px 16px rgba(0, 0, 0, 0.4);
 }
 
 .dw-card-inner {
@@ -114,10 +154,10 @@
   height: 48px;
   border: 0;
   border-radius: 999px;
-  background: #f3f3f5;
-  color: #151518;
+  background: #ededed;
+  color: #0e0e0e;
   font-family: inherit;
-  font-size: 14.5px;
+  font-size: 14px;
   font-weight: 600;
   letter-spacing: -0.015em;
   cursor: pointer;
@@ -125,17 +165,19 @@
   align-items: center;
   justify-content: center;
   transition:
-    background-color 140ms ease,
-    transform 120ms ease;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.25);
+    background-color 150ms cubic-bezier(0.23, 1, 0.32, 1),
+    transform 120ms cubic-bezier(0.23, 1, 0.32, 1);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.3);
 }
 
-.dw-cta:hover {
-  background: #ffffff;
+@media (hover: hover) {
+  .dw-cta:hover {
+    background: #ffffff;
+  }
 }
 
 .dw-cta:active {
-  transform: scale(0.985);
+  transform: scale(0.98);
 }
 
 .dw-cta:focus-visible {
@@ -153,21 +195,21 @@
   display: grid;
   place-items: center;
   margin-bottom: 14px;
-  color: #f2f2f5;
+  color: #ededed;
 }
 
 .card-emblem svg {
-  width: 38px;
-  height: 38px;
+  width: 36px;
+  height: 36px;
   display: block;
 }
 
 .card-subtitle {
   margin: 0 0 8px;
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 450;
   letter-spacing: -0.005em;
-  color: #8c8c96;
+  color: #9a9a9a;
 }
 
 .card-metric {
@@ -175,7 +217,7 @@
   align-items: baseline;
   justify-content: center;
   gap: 8px;
-  margin-bottom: 24px;
+  margin-bottom: 22px;
 }
 
 .metric-value {
@@ -185,22 +227,21 @@
   line-height: 1;
   letter-spacing: -0.04em;
   font-variant-numeric: tabular-nums;
-  color: #f2f2f5;
+  color: #ededed;
 }
 
 .metric-unit {
-  font-size: 14.5px;
-  font-weight: 500;
-  color: #8c8c96;
+  font-size: 14px;
+  font-weight: 450;
+  color: #9a9a9a;
   letter-spacing: -0.01em;
 }
 
 .card-panel {
   width: 100%;
-  background: #2b2b30;
-  border-radius: 16px;
-  padding: 4px 16px;
-  border: 1px solid #323238;
+  background: #232323;
+  border-radius: 14px;
+  padding: 2px 16px;
 }
 
 .panel-row {
@@ -209,22 +250,22 @@
   justify-content: space-between;
   gap: 12px;
   padding: 13px 0;
-  font-size: 13.5px;
+  font-size: 13px;
   line-height: 1.2;
 }
 
 .panel-row + .panel-row {
-  border-top: 1px solid #333339;
+  border-top: 1px solid rgba(255, 255, 255, 0.065);
 }
 
 .row-label {
-  color: #6c6c76;
+  color: #969696;
   font-weight: 450;
 }
 
 .row-value {
-  color: #f2f2f5;
-  font-weight: 550;
+  color: #ededed;
+  font-weight: 500;
   letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
 }

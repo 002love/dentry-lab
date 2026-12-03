@@ -1,13 +1,13 @@
-import { ChevronRight, Menu, Search, Star } from 'lucide-react';
+import { ArrowUpRight, Menu, Search, Star } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { GITHUB_REPO, GITHUB_URL } from '@/codeGen';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { BrandMark } from '@/components/BrandMark';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 
 interface SiteHeaderProps {
   onOpenMobileNav: () => void;
   onOpenSearch: () => void;
+  onNavigateHome: () => void;
 }
 
 function GitHubIcon({ className }: { className?: string }) {
@@ -30,11 +30,22 @@ function formatStars(count: number): string {
   return String(count);
 }
 
-export function SiteHeader({ onOpenMobileNav, onOpenSearch }: SiteHeaderProps) {
+function getSearchShortcutLabel(): string {
+  if (typeof navigator === 'undefined') return '⌘K';
+  const isApple = /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent);
+  return isApple ? '⌘K' : 'Ctrl K';
+}
+
+export function SiteHeader({
+  onOpenMobileNav,
+  onOpenSearch,
+  onNavigateHome,
+}: SiteHeaderProps) {
   const [stars, setStars] = useState<number | null>(null);
+  const shortcutLabel = getSearchShortcutLabel();
 
   useEffect(() => {
-    // Only hit GitHub API on deployed host (avoids console 404 while repo is private locally)
+    // Skip GitHub API on localhost to avoid console 404 while repo is private
     if (
       typeof window === 'undefined' ||
       window.location.hostname === 'localhost' ||
@@ -44,13 +55,17 @@ export function SiteHeader({ onOpenMobileNav, onOpenSearch }: SiteHeaderProps) {
     }
 
     const cacheKey = `gh-stars:${GITHUB_REPO}`;
-    const cached = sessionStorage.getItem(cacheKey);
-    if (cached !== null) {
-      const parsed = Number(cached);
-      if (Number.isFinite(parsed)) {
-        setStars(parsed);
-        return;
+    try {
+      const cached = sessionStorage.getItem(cacheKey);
+      if (cached !== null) {
+        const parsed = Number(cached);
+        if (Number.isFinite(parsed)) {
+          setStars(parsed);
+          return;
+        }
       }
+    } catch {
+      // Ignore storage restrictions
     }
 
     const controller = new AbortController();
@@ -62,7 +77,11 @@ export function SiteHeader({ onOpenMobileNav, onOpenSearch }: SiteHeaderProps) {
       .then((data: { stargazers_count?: number } | null) => {
         if (data && typeof data.stargazers_count === 'number') {
           setStars(data.stargazers_count);
-          sessionStorage.setItem(cacheKey, String(data.stargazers_count));
+          try {
+            sessionStorage.setItem(cacheKey, String(data.stargazers_count));
+          } catch {
+            // Ignore storage restrictions
+          }
         }
       })
       .catch(() => {
@@ -73,49 +92,57 @@ export function SiteHeader({ onOpenMobileNav, onOpenSearch }: SiteHeaderProps) {
   }, []);
 
   return (
-    <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b border-border bg-background/85 px-4 backdrop-blur-md lg:px-8">
-      <div className="flex items-center gap-2.5 min-w-0">
-        <Button
+    <header className="sticky top-0 z-30 flex h-12 w-full items-center justify-between border-b border-border bg-background px-4 lg:px-5">
+      <div className="flex items-center gap-3 min-w-0">
+        <button
           type="button"
-          variant="ghost"
-          size="icon"
           onClick={onOpenMobileNav}
           aria-label="Open navigation"
-          className="lg:hidden"
+          className="inline-flex size-8 -ml-1.5 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 lg:hidden cursor-pointer"
         >
-          <Menu className="size-4" />
-        </Button>
+          <Menu className="size-4" strokeWidth={1.5} />
+        </button>
 
-        <div className="flex items-center gap-1.5 text-xs text-muted-foreground truncate">
-          <span className="hidden sm:inline font-mono text-zinc-400">lab.dentry.rocks</span>
-          <ChevronRight className="hidden sm:inline size-3.5 text-zinc-600" />
-          <span>Transitions</span>
-          <ChevronRight className="size-3.5 text-zinc-600" />
-          <span className="font-medium text-foreground">DotWave</span>
-        </div>
+        <a
+          href="#overview"
+          onClick={(e) => {
+            e.preventDefault();
+            onNavigateHome();
+          }}
+          className="inline-flex items-center gap-2 text-foreground no-underline focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 rounded-sm"
+        >
+          <BrandMark className="size-3.5 text-foreground shrink-0" />
+          <span className="font-mono text-[13px] font-medium tracking-[-0.02em]">
+            dentry<span className="text-subtle">/</span>lab
+          </span>
+        </a>
+
+        <span className="hidden sm:inline font-mono text-[12px] text-subtle tabular-nums">
+          v0.1
+        </span>
       </div>
 
-      <div className="flex items-center gap-2">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          id="btn-command-search"
-          onClick={onOpenSearch}
-          className="hidden sm:inline-flex h-8 w-44 justify-between border-border bg-card/70 px-2.5 text-muted-foreground hover:text-foreground"
-        >
-          <span className="inline-flex items-center gap-1.5">
-            <Search className="size-3.5" />
-            <span>Search lab...</span>
-          </span>
-          <kbd className="rounded border border-border bg-background px-1.5 py-0.5 font-mono text-[10px] text-zinc-400">
-            ⌘K
-          </kbd>
-        </Button>
+      <div className="flex items-center gap-1.5">
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <button
+              type="button"
+              id="btn-command-search"
+              onClick={onOpenSearch}
+              aria-label={`Search lab (${shortcutLabel})`}
+              className="inline-flex h-8 items-center gap-2 rounded-md px-2 text-[13px] text-muted-foreground transition-colors duration-150 hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 cursor-pointer"
+            >
+              <Search className="size-3.5" strokeWidth={1.5} />
+              <span className="hidden sm:inline">Search</span>
+              <kbd className="hidden sm:inline-flex items-center rounded border border-border bg-card px-1.5 py-0.5 font-mono text-[11px] leading-none text-subtle">
+                {shortcutLabel}
+              </kbd>
+            </button>
+          </TooltipTrigger>
+          <TooltipContent>Search effects &amp; presets ({shortcutLabel})</TooltipContent>
+        </Tooltip>
 
-        <Badge variant="muted" className="hidden md:inline-flex font-mono text-[10.5px]">
-          MIT · 0 deps
-        </Badge>
+        <span className="h-3.5 w-px bg-border" aria-hidden="true" />
 
         <Tooltip>
           <TooltipTrigger asChild>
@@ -124,19 +151,26 @@ export function SiteHeader({ onOpenMobileNav, onOpenSearch }: SiteHeaderProps) {
               href={GITHUB_URL}
               target="_blank"
               rel="noreferrer"
-              className="group inline-flex h-8 items-center overflow-hidden rounded-lg border border-border bg-card/80 text-xs font-medium text-foreground transition-colors hover:border-white/20 hover:bg-secondary/70"
+              className="inline-flex h-8 items-center gap-2 rounded-md px-2 text-[13px] text-muted-foreground transition-colors duration-150 hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
             >
-              <span className="inline-flex items-center gap-1.5 px-2.5">
-                <GitHubIcon className="size-3.5 text-zinc-200" />
-                <span className="hidden sm:inline">GitHub</span>
-              </span>
-              <span className="inline-flex h-full items-center gap-1 border-l border-border bg-white/[0.03] px-2 font-mono text-[11px] text-zinc-300 group-hover:text-white">
-                <Star className="size-3 fill-amber-300/80 text-amber-300" />
-                <span id="github-stars">{stars !== null ? formatStars(stars) : 'Star'}</span>
-              </span>
+              <GitHubIcon className="size-3.5 text-foreground/90" />
+              {stars !== null ? (
+                <span className="inline-flex items-center gap-1 font-mono text-[12px] tabular-nums text-foreground/90">
+                  <Star className="size-3 text-subtle" strokeWidth={1.5} />
+                  <span id="github-stars">{formatStars(stars)}</span>
+                </span>
+              ) : (
+                <>
+                  <span className="hidden sm:inline text-foreground/90">GitHub</span>
+                  <span id="github-stars" className="sr-only">
+                    Star on GitHub
+                  </span>
+                  <ArrowUpRight className="size-3.5 text-subtle" strokeWidth={1.5} />
+                </>
+              )}
             </a>
           </TooltipTrigger>
-          <TooltipContent>Star {GITHUB_REPO} on GitHub</TooltipContent>
+          <TooltipContent>{GITHUB_REPO} on GitHub</TooltipContent>
         </Tooltip>
       </div>
     </header>
