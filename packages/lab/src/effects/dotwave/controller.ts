@@ -1,97 +1,72 @@
 import {
-  WaveCanvasRenderer,
-  type WaveOrigin,
+  clamp,
+  FpsTracker,
+  observeElementSize,
+  parseCssColorToRgb01,
+  prefersReducedMotion,
+  RafScheduler,
+  resolveElementBgColor,
+  resolveElementBorderRadius,
+  type Rgb01,
+} from '../../engine/index.js';
+import { WaveCanvasRenderer } from './shader.js';
+import { SvgWaveFilter } from './svgFilter.js';
+import {
+  DEFAULT_CONFIG,
+  type DotWaveCallbacks,
+  type DotWaveConfig,
+  type DotWaveOptions,
+  type FrameStats,
+  type TransitionPhase,
   type WavePalette,
-  type WaveRevealMode,
-} from './shader';
-import { SvgWaveFilter } from './svgFilter';
-
-export type TransitionPhase = 'idle' | 'dissolve' | 'wave' | 'afterglow';
-
-export interface FrameStats {
-  phase: TransitionPhase;
-  progress: number;
-  currentFps: number;
-  avgFps: number;
-  minFps: number;
-  p95FrameMs: number;
-  frameCount: number;
-  droppedFrames: number;
-}
-
-export interface DotWaveConfig {
-  /** Reveal choreography: 'dissolve' (classic 3-phase) or 'wave' (wave unveils new content) */
-  reveal: WaveRevealMode;
-  /** Wave launch origin */
-  origin: WaveOrigin;
-  /** Total duration in ms (including lingering edge particles) */
-  durationMs: number;
-  /** Lingering perimeter particle afterglow (0..1) */
-  afterglow: number;
-  /** Halftone dot pitch in CSS px */
-  cellSize: number;
-  /** RGB chromatic refraction strength multiplier (0 = disabled, 1 = default, up to 2) */
-  distortion: number;
-  /** Wave brightness & glow multiplier (0.4..1.6) */
-  intensity: number;
-  /** Subtle tactile breathing scale on the card */
-  breathe: boolean;
-}
-
-export interface DotWaveOptions extends Partial<DotWaveConfig> {
-  card: HTMLElement;
-  content: HTMLElement;
-  canvas: HTMLCanvasElement;
-  bgColor: [number, number, number];
-  borderRadius?: number;
-  onSwap?: () => void;
-  onStats?: (stats: FrameStats) => void;
-  onComplete?: (summary: FrameStats) => void;
-}
-
-export const DEFAULT_CONFIG: DotWaveConfig = {
-  reveal: 'wave',
-  origin: 'bottom',
-  durationMs: 2900,
-  afterglow: 0.78,
-  cellSize: 3.9,
-  distortion: 1.0,
-  intensity: 1.0,
-  breathe: true,
-};
+} from './types.js';
 
 function easeWaveSurge(t: number): number {
-  const c = Math.max(0, Math.min(1, t));
+  const c = clamp(t, 0, 1);
   const s = c * c * (3 - 2 * c);
   const expOut = 1 - Math.pow(1 - c, 2.35);
   return s + (expOut - s) * 0.58;
+}
+
+function createOverlayCanvas(card: HTMLElement): HTMLCanvasElement {
+  const canvas = document.createElement('canvas');
+  canvas.setAttribute('aria-hidden', 'true');
+  canvas.style.position = 'absolute';
+  canvas.style.inset = '0';
+  canvas.style.zIndex = '2';
+  canvas.style.width = '100%';
+  canvas.style.height = '100%';
+  canvas.style.pointerEvents = 'none';
+  canvas.style.opacity = '0';
+  card.appendChild(canvas);
+  return canvas;
 }
 
 export class DotWaveController {
   private card: HTMLElement;
   private content: HTMLElement;
   private canvas: HTMLCanvasElement;
-  private bgColor: [number, number, number];
+  private ownsCanvas: boolean;
+  private bgColor: Rgb01;
   private borderRadius: number;
+  private autoDetectBg: boolean;
+  private autoDetectRadius: boolean;
   private config: DotWaveConfig;
+  private defaultPalette: WavePalette;
   private onSwap?: () => void;
   private onStats?: (stats: FrameStats) => void;
   private onComplete?: (summary: FrameStats) => void;
 
   private renderer: WaveCanvasRenderer;
   private svgFilter: SvgWaveFilter;
-  private resizeObserver: ResizeObserver;
+  private scheduler: RafScheduler;
+  private fpsTracker: FpsTracker<TransitionPhase>;
+  private unobserveResize: () => void;
 
-  private rafId: number | null = null;
-  private running = false;
-  private startTime = 0;
-  private lastFrameTime = 0;
   private swapped = false;
   private filterApplied = false;
-  private activePalette: WavePalette = 'warm';
+  private activePalette: WavePalette;
   private reducedMotionOverride: boolean | null = null;
-
-  private frameDeltas: number[] = [];
   private lastStats: FrameStats = {
     phase: 'idle',
     progress: 0,
@@ -106,9 +81,28 @@ export class DotWaveController {
   constructor(options: DotWaveOptions) {
     this.card = options.card;
     this.content = options.content;
-    this.canvas = options.canvas;
-    this.bgColor = options.bgColor;
-    this.borderRadius = options.borderRadius ?? 26;
+    if (options.canvas) {
+      this.canvas = options.canvas;
+      this.ownsCanvas = false;
+    } else {
+      this.canvas = createOverlayCanvas(this.card);
+      this.ownsCanvas = true;
+    }
+
+    this.autoDetectBg = options.bgColor === undefined;
+    this.bgColor =
+      options.bgColor !== undefined
+        ? parseCssColorToRgb01(options.bgColor)
+        : resolveElementBgColor(this.content);
+
+    this.autoDetectRadius = options.borderRadius === undefined;
+    this.borderRadius =
+      options.borderRadius !== undefined
+        ? options.borderRadius
+        : resolveElementBorderRadius(this.card, 26);
+
+    this.defaultPalette = options.palette ?? 'warm';
+    this.activePalette = this.defaultPalette;
     this.onSwap = options.onSwap;
     this.onStats = options.onStats;
     this.onComplete = options.onComplete;
@@ -127,10 +121,11 @@ export class DotWaveController {
 
     this.renderer = new WaveCanvasRenderer(this.canvas);
     this.svgFilter = new SvgWaveFilter();
+    this.scheduler = new RafScheduler();
+    this.fpsTracker = new FpsTracker<TransitionPhase>();
 
     this.syncSize();
-    this.resizeObserver = new ResizeObserver(() => this.syncSize());
-    this.resizeObserver.observe(this.card);
+    this.unobserveResize = observeElementSize(this.card, () => this.syncSize());
   }
 
   public getConfig(): DotWaveConfig {
@@ -144,12 +139,38 @@ export class DotWaveController {
     }
   }
 
+  public setBgColor(color: string | Rgb01 | undefined): void {
+    if (color === undefined) {
+      this.autoDetectBg = true;
+      this.bgColor = resolveElementBgColor(this.content);
+    } else {
+      this.autoDetectBg = false;
+      this.bgColor = parseCssColorToRgb01(color);
+    }
+  }
+
+  public setBorderRadius(radius: number | undefined): void {
+    if (radius === undefined) {
+      this.autoDetectRadius = true;
+      this.borderRadius = resolveElementBorderRadius(this.card, 26);
+    } else {
+      this.autoDetectRadius = false;
+      this.borderRadius = radius;
+    }
+  }
+
+  public setCallbacks(callbacks: DotWaveCallbacks): void {
+    if ('onSwap' in callbacks) this.onSwap = callbacks.onSwap;
+    if ('onStats' in callbacks) this.onStats = callbacks.onStats;
+    if ('onComplete' in callbacks) this.onComplete = callbacks.onComplete;
+  }
+
   public isWebGLReady(): boolean {
     return this.renderer.isReady();
   }
 
   public isRunning(): boolean {
-    return this.running;
+    return this.scheduler.isRunning();
   }
 
   public setReducedMotionOverride(val: boolean | null): void {
@@ -160,9 +181,15 @@ export class DotWaveController {
     return { ...this.lastStats };
   }
 
-  private prefersReducedMotion(): boolean {
-    if (this.reducedMotionOverride !== null) return this.reducedMotionOverride;
-    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  public getSwapPoint(): number {
+    return this.config.reveal === 'wave' ? 0.095 : 0.105;
+  }
+
+  private getWaveBounds(): { start: number; end: number } {
+    const ag = clamp(this.config.afterglow, 0, 1);
+    const start = this.config.reveal === 'wave' ? 0.105 : 0.16;
+    const end = 0.92 + (0.48 - 0.92) * ag;
+    return { start, end };
   }
 
   private syncSize(): void {
@@ -174,6 +201,12 @@ export class DotWaveController {
       contentRect.width || rect.width,
       contentRect.height || rect.height
     );
+    if (this.autoDetectBg) {
+      this.bgColor = resolveElementBgColor(this.content);
+    }
+    if (this.autoDetectRadius) {
+      this.borderRadius = resolveElementBorderRadius(this.card, 26);
+    }
   }
 
   private enableFilter(): void {
@@ -188,23 +221,12 @@ export class DotWaveController {
     this.filterApplied = false;
   }
 
-  private getSwapPoint(): number {
-    return this.config.reveal === 'wave' ? 0.095 : 0.105;
-  }
-
-  private getWaveBounds(): { start: number; end: number } {
-    const ag = Math.max(0, Math.min(1, this.config.afterglow));
-    const start = this.config.reveal === 'wave' ? 0.105 : 0.16;
-    const end = 0.92 + (0.48 - 0.92) * ag;
-    return { start, end };
-  }
-
-  public trigger(palette: WavePalette, onSwap?: () => void): void {
+  public trigger(palette: WavePalette = this.defaultPalette, onSwap?: () => void): void {
     if (onSwap) {
       this.onSwap = onSwap;
     }
 
-    if (this.prefersReducedMotion()) {
+    if (prefersReducedMotion(this.reducedMotionOverride)) {
       this.cancel();
       this.onSwap?.();
       this.lastStats = {
@@ -217,31 +239,49 @@ export class DotWaveController {
         frameCount: 1,
         droppedFrames: 0,
       };
+      this.onStats?.(this.lastStats);
       this.onComplete?.(this.lastStats);
       return;
     }
 
-    if (this.rafId !== null) {
-      cancelAnimationFrame(this.rafId);
-      this.rafId = null;
-    }
-
+    this.scheduler.stop();
     this.syncSize();
     this.activePalette = palette;
-    this.running = true;
     this.swapped = false;
-    this.frameDeltas = [];
-    this.startTime = performance.now();
-    this.lastFrameTime = this.startTime;
+    this.fpsTracker.reset();
     this.canvas.style.opacity = '1';
 
-    this.tick(this.startTime);
+    this.scheduler.start(({ elapsedMs, deltaMs }) => {
+      if (elapsedMs > 0) {
+        this.fpsTracker.record(deltaMs);
+      }
+
+      const p = clamp(elapsedMs / Math.max(1, this.config.durationMs), 0, 1);
+
+      if (!this.swapped && p >= this.getSwapPoint()) {
+        this.swapped = true;
+        this.onSwap?.();
+      }
+
+      this.applyFrame(p, elapsedMs / 1000 + 1.2);
+
+      const stats = this.fpsTracker.snapshot(this.computePhase(p), p, deltaMs || 16.67);
+      this.lastStats = stats;
+      this.onStats?.(stats);
+
+      if (p < 1) {
+        return true;
+      }
+
+      this.finish();
+      return false;
+    });
   }
 
-  public renderAt(progress: number, palette: WavePalette): void {
+  public renderAt(progress: number, palette: WavePalette = this.activePalette): void {
     this.cancel();
     this.syncSize();
-    const p = Math.max(0, Math.min(1, progress));
+    const p = clamp(progress, 0, 1);
     this.activePalette = palette;
     this.canvas.style.opacity = p > 0 && p < 1 ? '1' : '0';
     this.applyFrame(p, p * (this.config.durationMs / 1000) + 1.2);
@@ -300,11 +340,11 @@ export class DotWaveController {
       this.config.distortion > 0.01 && p >= filterStart && p <= filterEnd;
 
     if (filterActive) {
-      const waveT = Math.max(0, Math.min(1, (p - waveStart) / waveSpan));
+      const waveT = clamp((p - waveStart) / waveSpan, 0, 1);
       const waveEase = easeWaveSurge(waveT);
       const envIn = Math.min(1, (p - filterStart) / 0.055);
       const envOut = Math.min(1, (filterEnd - p) / 0.08);
-      const intensity = Math.max(0, Math.min(1, envIn * envOut)) * this.config.distortion;
+      const intensity = clamp(envIn * envOut, 0, 1) * this.config.distortion;
 
       this.enableFilter();
       this.svgFilter.update(waveEase, intensity, timeSec, this.config.origin);
@@ -313,75 +353,7 @@ export class DotWaveController {
     }
   }
 
-  private computeStats(p: number, currentDeltaMs: number): FrameStats {
-    const deltas = this.frameDeltas;
-    const count = deltas.length;
-    if (count === 0) {
-      return {
-        phase: this.computePhase(p),
-        progress: p,
-        currentFps: 60,
-        avgFps: 60,
-        minFps: 60,
-        p95FrameMs: 16.7,
-        frameCount: 0,
-        droppedFrames: 0,
-      };
-    }
-
-    const totalMs = deltas.reduce((a, b) => a + b, 0);
-    const avgMs = totalMs / count;
-    const maxMs = Math.max(...deltas);
-    const sorted = [...deltas].sort((a, b) => a - b);
-    const p95Ms = sorted[Math.min(count - 1, Math.floor(count * 0.95))];
-    const droppedFrames = deltas.filter((d) => d > 25).length;
-
-    return {
-      phase: this.computePhase(p),
-      progress: p,
-      currentFps: currentDeltaMs > 0 ? Math.min(144, 1000 / currentDeltaMs) : 60,
-      avgFps: avgMs > 0 ? 1000 / avgMs : 60,
-      minFps: maxMs > 0 ? 1000 / maxMs : 60,
-      p95FrameMs: p95Ms,
-      frameCount: count,
-      droppedFrames,
-    };
-  }
-
-  private tick = (now: number): void => {
-    if (!this.running) return;
-
-    const elapsed = now - this.startTime;
-    const dt = now - this.lastFrameTime;
-    this.lastFrameTime = now;
-
-    if (elapsed > 0 && dt > 0 && dt < 500) {
-      this.frameDeltas.push(dt);
-    }
-
-    const p = Math.min(1, elapsed / this.config.durationMs);
-
-    if (!this.swapped && p >= this.getSwapPoint()) {
-      this.swapped = true;
-      this.onSwap?.();
-    }
-
-    this.applyFrame(p, elapsed / 1000 + 1.2);
-
-    const stats = this.computeStats(p, dt || 16.67);
-    this.lastStats = stats;
-    this.onStats?.(stats);
-
-    if (p < 1) {
-      this.rafId = requestAnimationFrame(this.tick);
-    } else {
-      this.finish();
-    }
-  };
-
   private finish(): void {
-    this.running = false;
-    this.rafId = null;
     this.disableFilter();
     this.card.style.transform = '';
     this.content.style.opacity = '';
@@ -399,11 +371,7 @@ export class DotWaveController {
   }
 
   public cancel(): void {
-    if (this.rafId !== null) {
-      cancelAnimationFrame(this.rafId);
-      this.rafId = null;
-    }
-    this.running = false;
+    this.scheduler.stop();
     this.disableFilter();
     this.card.style.transform = '';
     this.content.style.opacity = '';
@@ -413,8 +381,18 @@ export class DotWaveController {
 
   public destroy(): void {
     this.cancel();
-    this.resizeObserver.disconnect();
+    this.unobserveResize();
     this.renderer.destroy();
     this.svgFilter.destroy();
+    if (this.ownsCanvas) {
+      this.canvas.remove();
+    }
   }
+}
+
+/**
+ * Framework-agnostic factory for creating a DotWave transition controller.
+ */
+export function createDotWave(options: DotWaveOptions): DotWaveController {
+  return new DotWaveController(options);
 }

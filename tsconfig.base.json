@@ -4,10 +4,9 @@
     "module": "ESNext",
     "moduleResolution": "bundler",
     "strict": true,
-    "noEmit": true,
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "skipLibCheck": true,
-    "isolatedModules": true
-  },
-  "include": ["src"]
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true
+  }
 }

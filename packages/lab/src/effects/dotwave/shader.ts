@@ -1,6 +1,5 @@
-export type WavePalette = 'warm' | 'prism' | 'aurora' | 'mono';
-export type WaveRevealMode = 'dissolve' | 'wave';
-export type WaveOrigin = 'bottom' | 'center' | 'top';
+import { FullscreenQuadRenderer, type Rgb01 } from '../../engine/index.js';
+import type { WaveOrigin, WavePalette, WaveRevealMode } from './types.js';
 
 export interface ShaderState {
   /** Overall normalized transition progress 0..1 */
@@ -14,7 +13,7 @@ export interface ShaderState {
   /** Wave launch origin */
   origin: WaveOrigin;
   /** Card background color [r, g, b] in 0..1 */
-  bgColor: [number, number, number];
+  bgColor: Rgb01;
   /** Card border-radius in CSS px */
   borderRadius: number;
   /** Halftone dot cell pitch in CSS px */
@@ -38,17 +37,20 @@ const ORIGIN_INDEX: Record<WaveOrigin, number> = {
   top: 2,
 };
 
-const VERT_SRC = `#version 300 es
-precision highp float;
-const vec2 POS[3] = vec2[3](
-  vec2(-1.0, -1.0),
-  vec2( 3.0, -1.0),
-  vec2(-1.0,  3.0)
-);
-void main() {
-  gl_Position = vec4(POS[gl_VertexID], 0.0, 1.0);
-}
-`;
+const UNIFORM_NAMES = [
+  'uResolution',
+  'uDpr',
+  'uProgress',
+  'uTime',
+  'uPalette',
+  'uRevealMode',
+  'uOrigin',
+  'uBgColor',
+  'uRadius',
+  'uCellSize',
+  'uAfterglow',
+  'uIntensity',
+] as const;
 
 const FRAG_SRC = `#version 300 es
 precision highp float;
@@ -429,161 +431,51 @@ void main() {
 `;
 
 export class WaveCanvasRenderer {
-  private canvas: HTMLCanvasElement;
-  private gl: WebGL2RenderingContext | null = null;
-  private program: WebGLProgram | null = null;
-  private vao: WebGLVertexArrayObject | null = null;
-  private uniforms: Record<string, WebGLUniformLocation | null> = {};
-  private cssWidth = 0;
-  private cssHeight = 0;
-  private dpr = 1;
+  private quad: FullscreenQuadRenderer;
 
   constructor(canvas: HTMLCanvasElement) {
-    this.canvas = canvas;
-    this.initWebGL();
-  }
-
-  private initWebGL(): void {
-    const gl = this.canvas.getContext('webgl2', {
-      alpha: true,
-      antialias: false,
-      depth: false,
-      stencil: false,
-      premultipliedAlpha: true,
-      powerPreference: 'high-performance',
+    this.quad = new FullscreenQuadRenderer(canvas, {
+      fragmentSource: FRAG_SRC,
+      uniforms: UNIFORM_NAMES,
+      label: 'dotwave',
     });
-
-    if (!gl) {
-      console.warn('[dotwave] WebGL2 unavailable; falling back to no-op canvas.');
-      return;
-    }
-
-    const vs = this.compile(gl, gl.VERTEX_SHADER, VERT_SRC);
-    const fs = this.compile(gl, gl.FRAGMENT_SHADER, FRAG_SRC);
-    if (!vs || !fs) return;
-
-    const prog = gl.createProgram();
-    if (!prog) return;
-    gl.attachShader(prog, vs);
-    gl.attachShader(prog, fs);
-    gl.linkProgram(prog);
-
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
-      console.error('[dotwave] Shader link failed:', gl.getProgramInfoLog(prog));
-      gl.deleteProgram(prog);
-      return;
-    }
-
-    gl.deleteShader(vs);
-    gl.deleteShader(fs);
-
-    this.gl = gl;
-    this.program = prog;
-    this.vao = gl.createVertexArray();
-
-    const names = [
-      'uResolution',
-      'uDpr',
-      'uProgress',
-      'uTime',
-      'uPalette',
-      'uRevealMode',
-      'uOrigin',
-      'uBgColor',
-      'uRadius',
-      'uCellSize',
-      'uAfterglow',
-      'uIntensity',
-    ];
-    for (const name of names) {
-      this.uniforms[name] = gl.getUniformLocation(prog, name);
-    }
-
-    gl.disable(gl.DEPTH_TEST);
-    gl.disable(gl.BLEND);
-  }
-
-  private compile(gl: WebGL2RenderingContext, type: number, src: string): WebGLShader | null {
-    const shader = gl.createShader(type);
-    if (!shader) return null;
-    gl.shaderSource(shader, src);
-    gl.compileShader(shader);
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-      console.error('[dotwave] Shader compile error:', gl.getShaderInfoLog(shader));
-      gl.deleteShader(shader);
-      return null;
-    }
-    return shader;
   }
 
   public isReady(): boolean {
-    return this.gl !== null && this.program !== null;
+    return this.quad.isReady();
   }
 
-  public resize(width: number, height: number, dpr = window.devicePixelRatio || 1): void {
-    const clampedDpr = Math.min(Math.max(dpr, 1), 2);
-    if (
-      Math.abs(width - this.cssWidth) < 0.5 &&
-      Math.abs(height - this.cssHeight) < 0.5 &&
-      Math.abs(clampedDpr - this.dpr) < 0.01
-    ) {
-      return;
-    }
-
-    this.cssWidth = width;
-    this.cssHeight = height;
-    this.dpr = clampedDpr;
-
-    const pxW = Math.max(1, Math.round(width * clampedDpr));
-    const pxH = Math.max(1, Math.round(height * clampedDpr));
-    this.canvas.width = pxW;
-    this.canvas.height = pxH;
-    this.gl?.viewport(0, 0, pxW, pxH);
+  public resize(width: number, height: number, dpr?: number): void {
+    this.quad.resize(width, height, dpr);
   }
 
   public clear(): void {
-    const gl = this.gl;
-    if (!gl) return;
-    gl.clearColor(0, 0, 0, 0);
-    gl.clear(gl.COLOR_BUFFER_BIT);
+    this.quad.clear();
   }
 
   public render(state: ShaderState): void {
-    const gl = this.gl;
-    const prog = this.program;
-    if (!gl || !prog) return;
-
-    gl.useProgram(prog);
-    gl.bindVertexArray(this.vao);
-
-    gl.uniform2f(this.uniforms.uResolution, this.canvas.width, this.canvas.height);
-    gl.uniform1f(this.uniforms.uDpr, this.dpr);
-    gl.uniform1f(this.uniforms.uProgress, state.progress);
-    gl.uniform1f(this.uniforms.uTime, state.time);
-    gl.uniform1f(this.uniforms.uPalette, PALETTE_INDEX[state.palette]);
-    gl.uniform1f(this.uniforms.uRevealMode, state.reveal === 'wave' ? 1.0 : 0.0);
-    gl.uniform1f(this.uniforms.uOrigin, ORIGIN_INDEX[state.origin]);
-    gl.uniform3f(
-      this.uniforms.uBgColor,
-      state.bgColor[0],
-      state.bgColor[1],
-      state.bgColor[2]
-    );
-    gl.uniform1f(this.uniforms.uRadius, state.borderRadius);
-    gl.uniform1f(this.uniforms.uCellSize, state.cellSize);
-    gl.uniform1f(this.uniforms.uAfterglow, state.afterglow);
-    gl.uniform1f(this.uniforms.uIntensity, state.intensity);
-
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    this.quad.draw(({ gl, uniforms, width, height, dpr }) => {
+      gl.uniform2f(uniforms.uResolution, width, height);
+      gl.uniform1f(uniforms.uDpr, dpr);
+      gl.uniform1f(uniforms.uProgress, state.progress);
+      gl.uniform1f(uniforms.uTime, state.time);
+      gl.uniform1f(uniforms.uPalette, PALETTE_INDEX[state.palette]);
+      gl.uniform1f(uniforms.uRevealMode, state.reveal === 'wave' ? 1.0 : 0.0);
+      gl.uniform1f(uniforms.uOrigin, ORIGIN_INDEX[state.origin]);
+      gl.uniform3f(
+        uniforms.uBgColor,
+        state.bgColor[0],
+        state.bgColor[1],
+        state.bgColor[2]
+      );
+      gl.uniform1f(uniforms.uRadius, state.borderRadius);
+      gl.uniform1f(uniforms.uCellSize, state.cellSize);
+      gl.uniform1f(uniforms.uAfterglow, state.afterglow);
+      gl.uniform1f(uniforms.uIntensity, state.intensity);
+    });
   }
 
   public destroy(): void {
-    const gl = this.gl;
-    if (!gl) return;
-    if (this.vao) gl.deleteVertexArray(this.vao);
-    if (this.program) gl.deleteProgram(this.program);
-    this.gl = null;
-    this.program = null;
-    this.vao = null;
+    this.quad.destroy();
   }
 }

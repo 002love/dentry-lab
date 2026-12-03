@@ -1,5 +1,14 @@
-const SVG_NS = 'http://www.w3.org/2000/svg';
-const XLINK_NS = 'http://www.w3.org/1999/xlink';
+import {
+  createColorMatrix,
+  createDisplacementMap,
+  createHiddenSvgFilterHost,
+  createSvgElement,
+  XLINK_NS,
+  type SvgFilterHost,
+} from '../../engine/index.js';
+import type { WaveOrigin } from './types.js';
+
+let cachedArcDisplacementDataUrl: string | null = null;
 
 /**
  * Generates a compact 64x80 procedural PNG displacement map representing a curved
@@ -8,7 +17,9 @@ const XLINK_NS = 'http://www.w3.org/1999/xlink';
  * - G channel: vertical chromatic prism split along the dome arc (128 = 0, 255 = max)
  * - A channel: feathered wave-band mask (0 outside -> composited over rgb(128,128,128) = exact zero)
  */
-function createArcWaveDisplacementDataUrl(width = 64, height = 80): string {
+function getArcWaveDisplacementDataUrl(width = 64, height = 80): string {
+  if (cachedArcDisplacementDataUrl) return cachedArcDisplacementDataUrl;
+
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
@@ -58,12 +69,13 @@ function createArcWaveDisplacementDataUrl(width = 64, height = 80): string {
   }
 
   ctx.putImageData(img, 0, 0);
-  return canvas.toDataURL('image/png');
+  cachedArcDisplacementDataUrl = canvas.toDataURL('image/png');
+  return cachedArcDisplacementDataUrl;
 }
 
 export class SvgWaveFilter {
   public readonly id: string;
-  private svg: SVGSVGElement;
+  private host: SvgFilterHost;
   private feImage: SVGFEImageElement;
   private feOffset: SVGFEOffsetElement;
   private dispR: SVGFEDisplacementMapElement;
@@ -73,87 +85,66 @@ export class SvgWaveFilter {
 
   constructor(id = `dw-rgb-filter-${Math.random().toString(36).slice(2, 8)}`) {
     this.id = id;
-
-    const svg = document.createElementNS(SVG_NS, 'svg');
-    svg.setAttribute('width', '0');
-    svg.setAttribute('height', '0');
-    svg.setAttribute('aria-hidden', 'true');
-    svg.style.position = 'absolute';
-    svg.style.width = '0';
-    svg.style.height = '0';
-    svg.style.pointerEvents = 'none';
-    svg.style.overflow = 'hidden';
-
-    const defs = document.createElementNS(SVG_NS, 'defs');
-    const filter = document.createElementNS(SVG_NS, 'filter');
-    filter.setAttribute('id', this.id);
-    filter.setAttribute('x', '0%');
-    filter.setAttribute('y', '0%');
-    filter.setAttribute('width', '100%');
-    filter.setAttribute('height', '100%');
-    filter.setAttribute('color-interpolation-filters', 'sRGB');
+    this.host = createHiddenSvgFilterHost(id);
 
     // Neutral gray (128,128,128) = zero displacement outside the moving wave band
-    const feFlood = document.createElementNS(SVG_NS, 'feFlood');
-    feFlood.setAttribute('flood-color', 'rgb(128,128,128)');
-    feFlood.setAttribute('flood-opacity', '1');
-    feFlood.setAttribute('result', 'neutral');
+    const feFlood = createSvgElement('feFlood', {
+      'flood-color': 'rgb(128,128,128)',
+      'flood-opacity': '1',
+      result: 'neutral',
+    });
 
-    const dataUrl = createArcWaveDisplacementDataUrl(64, 80);
-    const feImage = document.createElementNS(SVG_NS, 'feImage');
-    feImage.setAttribute('href', dataUrl);
+    const dataUrl = getArcWaveDisplacementDataUrl(64, 80);
+    const feImage = createSvgElement('feImage', {
+      href: dataUrl,
+      x: '0',
+      y: '0',
+      width: String(this.width),
+      height: String(Math.round(this.height * 0.72)),
+      preserveAspectRatio: 'none',
+      result: 'waveImg',
+    });
     feImage.setAttributeNS(XLINK_NS, 'xlink:href', dataUrl);
-    feImage.setAttribute('x', '0');
-    feImage.setAttribute('y', '0');
-    feImage.setAttribute('width', String(this.width));
-    feImage.setAttribute('height', String(Math.round(this.height * 0.72)));
-    feImage.setAttribute('preserveAspectRatio', 'none');
-    feImage.setAttribute('result', 'waveImg');
 
-    const feOffset = document.createElementNS(SVG_NS, 'feOffset');
-    feOffset.setAttribute('in', 'waveImg');
-    feOffset.setAttribute('dx', '0');
-    feOffset.setAttribute('dy', String(this.height));
-    feOffset.setAttribute('result', 'waveShifted');
+    const feOffset = createSvgElement('feOffset', {
+      in: 'waveImg',
+      dx: '0',
+      dy: String(this.height),
+      result: 'waveShifted',
+    });
 
-    const feCompMap = document.createElementNS(SVG_NS, 'feComposite');
-    feCompMap.setAttribute('in', 'waveShifted');
-    feCompMap.setAttribute('in2', 'neutral');
-    feCompMap.setAttribute('operator', 'over');
-    feCompMap.setAttribute('result', 'dispMap');
+    const feCompMap = createSvgElement('feComposite', {
+      in: 'waveShifted',
+      in2: 'neutral',
+      operator: 'over',
+      result: 'dispMap',
+    });
 
     // Isolate R, G, B channels (alpha = 1 everywhere from solid opaque content background)
-    const matR = this.makeColorMatrix(
-      '1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0',
-      'srcR'
-    );
-    const matG = this.makeColorMatrix(
-      '0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0',
-      'srcG'
-    );
-    const matB = this.makeColorMatrix(
-      '0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0',
-      'srcB'
-    );
+    const matR = createColorMatrix('1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0', 'srcR');
+    const matG = createColorMatrix('0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0', 'srcG');
+    const matB = createColorMatrix('0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0', 'srcB');
 
     // Anchor G (no 3rd displacement pass -> 33% faster in Firefox & tighter rainbow core!)
     // Displace R (+scale) and B (-scale) with opposite chromatic prism shear
-    const dispR = this.makeDisp('srcR', 'dispR');
-    const dispB = this.makeDisp('srcB', 'dispB');
+    const dispR = createDisplacementMap('srcR', 'dispMap', 'dispR', 'R', 'G', 0);
+    const dispB = createDisplacementMap('srcB', 'dispMap', 'dispB', 'R', 'G', 0);
 
-    const blendRG = document.createElementNS(SVG_NS, 'feBlend');
-    blendRG.setAttribute('in', 'dispR');
-    blendRG.setAttribute('in2', 'srcG');
-    blendRG.setAttribute('mode', 'screen');
-    blendRG.setAttribute('result', 'rg');
+    const blendRG = createSvgElement('feBlend', {
+      in: 'dispR',
+      in2: 'srcG',
+      mode: 'screen',
+      result: 'rg',
+    });
 
-    const blendRGB = document.createElementNS(SVG_NS, 'feBlend');
-    blendRGB.setAttribute('in', 'rg');
-    blendRGB.setAttribute('in2', 'dispB');
-    blendRGB.setAttribute('mode', 'screen');
-    blendRGB.setAttribute('result', 'rgb');
+    const blendRGB = createSvgElement('feBlend', {
+      in: 'rg',
+      in2: 'dispB',
+      mode: 'screen',
+      result: 'rgb',
+    });
 
-    filter.append(
+    this.host.filter.append(
       feFlood,
       feImage,
       feOffset,
@@ -166,35 +157,11 @@ export class SvgWaveFilter {
       blendRG,
       blendRGB
     );
-    defs.appendChild(filter);
-    svg.appendChild(defs);
-    document.body.appendChild(svg);
 
-    this.svg = svg;
     this.feImage = feImage;
     this.feOffset = feOffset;
     this.dispR = dispR;
     this.dispB = dispB;
-  }
-
-  private makeColorMatrix(values: string, result: string): SVGFEColorMatrixElement {
-    const el = document.createElementNS(SVG_NS, 'feColorMatrix');
-    el.setAttribute('in', 'SourceGraphic');
-    el.setAttribute('type', 'matrix');
-    el.setAttribute('values', values);
-    el.setAttribute('result', result);
-    return el;
-  }
-
-  private makeDisp(input: string, result: string): SVGFEDisplacementMapElement {
-    const el = document.createElementNS(SVG_NS, 'feDisplacementMap');
-    el.setAttribute('in', input);
-    el.setAttribute('in2', 'dispMap');
-    el.setAttribute('xChannelSelector', 'R');
-    el.setAttribute('yChannelSelector', 'G');
-    el.setAttribute('scale', '0');
-    el.setAttribute('result', result);
-    return el;
   }
 
   public setSize(width: number, height: number): void {
@@ -216,7 +183,7 @@ export class SvgWaveFilter {
     waveEase: number,
     intensity: number,
     timeSec = 0,
-    origin: 'bottom' | 'center' | 'top' = 'bottom'
+    origin: WaveOrigin = 'bottom'
   ): void {
     let dy: number;
     if (origin === 'bottom') {
@@ -242,6 +209,6 @@ export class SvgWaveFilter {
   }
 
   public destroy(): void {
-    this.svg.remove();
+    this.host.destroy();
   }
 }
