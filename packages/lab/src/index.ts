@@ -1,4 +1,5 @@
 export * from './effects/dotwave/index.js';
+export * from './effects/mercury/index.js';
 export {
   clamp,
   createColorMatrix,

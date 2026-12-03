@@ -45,7 +45,6 @@ export function SiteHeader({
   const shortcutLabel = getSearchShortcutLabel();
 
   useEffect(() => {
-    // Skip GitHub API on localhost to avoid console 404 while repo is private
     if (
       typeof window === 'undefined' ||
       window.location.hostname === 'localhost' ||
@@ -92,13 +91,13 @@ export function SiteHeader({
   }, []);
 
   return (
-    <header className="sticky top-0 z-30 flex h-12 w-full items-center justify-between border-b border-border bg-background px-4 lg:px-5">
+    <header className="sticky top-0 z-30 flex h-12 w-full items-center justify-between border-b border-border bg-background/85 px-4 backdrop-blur-md lg:px-5">
       <div className="flex items-center gap-3 min-w-0">
         <button
           type="button"
           onClick={onOpenMobileNav}
           aria-label="Open navigation"
-          className="inline-flex size-8 -ml-1.5 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 lg:hidden cursor-pointer"
+          className="press inline-flex size-8 -ml-1.5 items-center justify-center rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 lg:hidden cursor-pointer"
         >
           <Menu className="size-4" strokeWidth={1.5} />
         </button>
@@ -130,7 +129,7 @@ export function SiteHeader({
               id="btn-command-search"
               onClick={onOpenSearch}
               aria-label={`Search lab (${shortcutLabel})`}
-              className="inline-flex h-8 items-center gap-2 rounded-md px-2 text-[13px] text-muted-foreground transition-colors duration-150 hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 cursor-pointer"
+              className="press inline-flex h-8 items-center gap-2 rounded-md px-2 text-[13px] text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 cursor-pointer"
             >
               <Search className="size-3.5" strokeWidth={1.5} />
               <span className="hidden sm:inline">Search</span>
@@ -151,7 +150,7 @@ export function SiteHeader({
               href={GITHUB_URL}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex h-8 items-center gap-2 rounded-md px-2 text-[13px] text-muted-foreground transition-colors duration-150 hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
+              className="press inline-flex h-8 items-center gap-2 rounded-md px-2 text-[13px] text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
             >
               <GitHubIcon className="size-3.5 text-foreground/90" />
               {stars !== null ? (

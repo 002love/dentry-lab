@@ -71,6 +71,75 @@
           "type": "registry:hook"
         }
       ]
+    },
+    {
+      "name": "liquid-mercury",
+      "type": "registry:ui",
+      "title": "Liquid Mercury",
+      "description": "Zero-dependency WebGL2 liquid metal & sumi-ink dissolve (metaballs, domain-warped fBM, Voronoi) with synchronized convex SVG feDisplacementMap glass lensing over live DOM.",
+      "dependencies": [],
+      "files": [
+        {
+          "path": "registry/liquid-mercury/engine/color.ts",
+          "target": "components/liquid-mercury/engine/color.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/liquid-mercury/engine/scheduler.ts",
+          "target": "components/liquid-mercury/engine/scheduler.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/liquid-mercury/engine/svg.ts",
+          "target": "components/liquid-mercury/engine/svg.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/liquid-mercury/engine/webgl.ts",
+          "target": "components/liquid-mercury/engine/webgl.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/liquid-mercury/engine/index.ts",
+          "target": "components/liquid-mercury/engine/index.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/liquid-mercury/effect/types.ts",
+          "target": "components/liquid-mercury/effect/types.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/liquid-mercury/effect/shader.ts",
+          "target": "components/liquid-mercury/effect/shader.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/liquid-mercury/effect/svgFilter.ts",
+          "target": "components/liquid-mercury/effect/svgFilter.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/liquid-mercury/effect/controller.ts",
+          "target": "components/liquid-mercury/effect/controller.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/liquid-mercury/effect/index.ts",
+          "target": "components/liquid-mercury/effect/index.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/liquid-mercury/liquid-mercury.tsx",
+          "target": "components/liquid-mercury/liquid-mercury.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/liquid-mercury/use-liquid-mercury.ts",
+          "target": "components/liquid-mercury/use-liquid-mercury.ts",
+          "type": "registry:hook"
+        }
+      ]
     }
   ]
 }
