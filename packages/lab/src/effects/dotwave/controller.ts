@@ -1,7 +1,9 @@
 import {
   clamp,
   FpsTracker,
+  observeDocumentVisibility,
   observeElementSize,
+  observeElementVisibility,
   parseCssColorToRgb01,
   prefersReducedMotion,
   RafScheduler,
@@ -62,7 +64,12 @@ export class DotWaveController {
   private scheduler: RafScheduler;
   private fpsTracker: FpsTracker<TransitionPhase>;
   private unobserveResize: () => void;
+  private unobserveVisibility: () => void;
+  private unobserveDocumentVisibility: () => void;
 
+  private isInViewport = true;
+  private isDocumentVisible = typeof document !== 'undefined' ? !document.hidden : true;
+  private isContextLost = false;
   private swapped = false;
   private filterApplied = false;
   private activePalette: WavePalette;
@@ -119,13 +126,39 @@ export class DotWaveController {
       ...(options.breathe !== undefined ? { breathe: options.breathe } : {}),
     };
 
-    this.renderer = new WaveCanvasRenderer(this.canvas);
+    this.renderer = new WaveCanvasRenderer(this.canvas, {
+      onContextLost: () => {
+        this.isContextLost = true;
+        this.syncPauseState();
+      },
+      onContextRestored: () => {
+        this.isContextLost = false;
+        this.syncPauseState();
+      },
+    });
     this.svgFilter = new SvgWaveFilter();
     this.scheduler = new RafScheduler();
     this.fpsTracker = new FpsTracker<TransitionPhase>();
 
     this.syncSize();
     this.unobserveResize = observeElementSize(this.card, () => this.syncSize());
+    this.unobserveVisibility = observeElementVisibility(this.card, (visible) => {
+      this.isInViewport = visible;
+      this.syncPauseState();
+    });
+    this.unobserveDocumentVisibility = observeDocumentVisibility((visible) => {
+      this.isDocumentVisible = visible;
+      this.syncPauseState();
+    });
+  }
+
+  private syncPauseState(): void {
+    if (!this.scheduler.isRunning()) return;
+    if (!this.isInViewport || !this.isDocumentVisible || this.isContextLost) {
+      this.scheduler.pause();
+    } else {
+      this.scheduler.resume();
+    }
   }
 
   public getConfig(): DotWaveConfig {
@@ -195,7 +228,8 @@ export class DotWaveController {
   private syncSize(): void {
     const rect = this.card.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return;
-    this.renderer.resize(rect.width, rect.height, window.devicePixelRatio || 1);
+    const dpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1;
+    this.renderer.resize(rect.width, rect.height, dpr);
     const contentRect = this.content.getBoundingClientRect();
     this.svgFilter.setSize(
       contentRect.width || rect.width,
@@ -226,7 +260,7 @@ export class DotWaveController {
       this.onSwap = onSwap;
     }
 
-    if (prefersReducedMotion(this.reducedMotionOverride)) {
+    if (prefersReducedMotion(this.reducedMotionOverride) || !this.renderer.ensureReady()) {
       this.cancel();
       this.onSwap?.();
       this.lastStats = {
@@ -276,6 +310,7 @@ export class DotWaveController {
       this.finish();
       return false;
     });
+    this.syncPauseState();
   }
 
   public renderAt(progress: number, palette: WavePalette = this.activePalette): void {
@@ -382,6 +417,8 @@ export class DotWaveController {
   public destroy(): void {
     this.cancel();
     this.unobserveResize();
+    this.unobserveVisibility();
+    this.unobserveDocumentVisibility();
     this.renderer.destroy();
     this.svgFilter.destroy();
     if (this.ownsCanvas) {

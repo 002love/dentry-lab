@@ -5,12 +5,12 @@
   "type": "module",
   "license": "MIT",
   "scripts": {
-    "dev": "pnpm --filter @dentry/lab-web dev",
-    "build": "pnpm --filter @dentry/lab build && pnpm --filter @dentry/lab-web build",
-    "build:lab": "pnpm --filter @dentry/lab build",
-    "build:web": "pnpm --filter @dentry/lab-web build",
+    "dev": "pnpm --filter @dentryrocks/lab-web dev",
+    "build": "pnpm --filter @dentryrocks/lab build && pnpm --filter @dentryrocks/lab-web build",
+    "build:lab": "pnpm --filter @dentryrocks/lab build",
+    "build:web": "pnpm --filter @dentryrocks/lab-web build",
     "typecheck": "pnpm -r typecheck",
-    "preview": "pnpm --filter @dentry/lab-web preview"
+    "preview": "pnpm --filter @dentryrocks/lab-web preview"
   },
   "devDependencies": {
     "typescript": "^5.8.3"

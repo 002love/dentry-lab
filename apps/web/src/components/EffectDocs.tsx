@@ -49,8 +49,11 @@ export function EffectDocs({
             Installation
           </h2>
           <p className="text-[14px] leading-[22px] text-muted-foreground">
-            Copy the self-contained source straight into your repo via the shadcn
-            registry, or install the package directly.
+            Add a thin React wrapper via the shadcn registry (installs{' '}
+            <code className="rounded-[5px] border border-border bg-muted px-1 py-px font-mono text-[12.5px] text-foreground">
+              @dentryrocks/lab
+            </code>
+            ), or install the package directly.
           </p>
         </div>
 
@@ -174,7 +177,7 @@ export function EffectDocs({
             </code>{' '}
             from{' '}
             <code className="rounded-[5px] border border-border bg-muted px-1 py-px font-mono text-[12.5px] text-foreground">
-              @dentry/lab/react
+              @dentryrocks/lab/react
             </code>
             . Every visual option is mirrored in{' '}
             <code className="rounded-[5px] border border-border bg-muted px-1 py-px font-mono text-[12.5px] text-foreground">
@@ -267,7 +270,7 @@ export function EffectDocs({
 
       {/* Page footer */}
       <footer className="border-t border-border pt-6 flex flex-wrap items-center justify-between gap-3 text-[13px] text-subtle">
-        <span>MIT License · @dentry/lab 0.1.0</span>
+        <span>MIT License · @dentryrocks/lab 0.1.0</span>
         <div className="flex items-center gap-4">
           <a
             href={registryPath}

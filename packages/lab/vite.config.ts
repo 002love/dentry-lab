@@ -6,6 +6,8 @@ export default defineConfig({
     lib: {
       entry: {
         index: fileURLToPath(new URL('src/index.ts', import.meta.url)),
+        'dotwave/index': fileURLToPath(new URL('src/effects/dotwave/index.ts', import.meta.url)),
+        'mercury/index': fileURLToPath(new URL('src/effects/mercury/index.ts', import.meta.url)),
         'react/index': fileURLToPath(new URL('src/react/index.ts', import.meta.url)),
       },
       formats: ['es'],
@@ -15,11 +17,21 @@ export default defineConfig({
     emptyOutDir: true,
     sourcemap: true,
     target: 'es2022',
-    minify: false,
+    minify: 'esbuild',
     rollupOptions: {
       external: ['react', 'react/jsx-runtime', 'react/jsx-dev-runtime'],
+      onwarn(warning, warn) {
+        if (warning.code === 'MODULE_LEVEL_DIRECTIVE') return;
+        warn(warning);
+      },
       output: {
         chunkFileNames: 'chunks/[name]-[hash].js',
+        banner(chunk) {
+          if (chunk.name === 'react/index') {
+            return '"use client";';
+          }
+          return '';
+        },
       },
     },
   },

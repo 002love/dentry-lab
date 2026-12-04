@@ -1,71 +1,81 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const LAB_SRC = resolve(__dirname, '../../../packages/lab/src');
 const OUT_DIR = resolve(__dirname, '../public/r');
 
-function readLab(relPath) {
-  return readFileSync(resolve(LAB_SRC, relPath), 'utf8');
-}
+const DOTWAVE_WRAPPER = `'use client';
 
-function stripJsExt(code) {
-  return code.replace(/(from\s+['"]\.[^'"]+)\.js(['"])/g, '$1$2');
-}
+import { forwardRef } from 'react';
+import {
+  DotWave as DotWavePrimitive,
+  type DotWaveHandle,
+  type DotWaveProps,
+} from '@dentryrocks/lab/react';
 
-function rewriteEffectImports(code) {
-  return stripJsExt(code).replaceAll('../../engine/index', '../engine/index');
-}
+export {
+  DEFAULT_DOTWAVE_CONFIG,
+  DOTWAVE_ORIGINS,
+  DOTWAVE_PALETTES,
+  DOTWAVE_PRESETS,
+  DOTWAVE_REVEAL_MODES,
+  useDotWave,
+  type DotWaveConfig,
+  type DotWaveHandle,
+  type DotWavePreset,
+  type DotWavePresetName,
+  type DotWaveProps,
+  type DotWaveTriggerOptions,
+  type FrameStats,
+  type TransitionPhase,
+  type UseDotWaveResult,
+  type WaveOrigin,
+  type WavePalette,
+  type WaveRevealMode,
+} from '@dentryrocks/lab/react';
 
-function buildEngineFiles(slug) {
-  return ['color.ts', 'scheduler.ts', 'svg.ts', 'webgl.ts', 'index.ts'].map((name) => ({
-    path: `registry/${slug}/engine/${name}`,
-    target: `components/${slug}/engine/${name}`,
-    type: 'registry:lib',
-    content: stripJsExt(readLab(`engine/${name}`)),
-  }));
-}
+export const DotWave = forwardRef<DotWaveHandle, DotWaveProps>(function DotWave(props, ref) {
+  return <DotWavePrimitive ref={ref} {...props} />;
+});
+`;
 
-function buildEffectFiles(slug, srcFolder) {
-  return ['types.ts', 'shader.ts', 'svgFilter.ts', 'controller.ts', 'index.ts'].map((name) => ({
-    path: `registry/${slug}/effect/${name}`,
-    target: `components/${slug}/effect/${name}`,
-    type: 'registry:lib',
-    content: rewriteEffectImports(readLab(`effects/${srcFolder}/${name}`)),
-  }));
-}
+const LIQUID_MERCURY_WRAPPER = `'use client';
 
-function rewriteDotWaveReactImports(code) {
-  return stripJsExt(code)
-    .replaceAll('../effects/dotwave/index', './effect/index')
-    .replaceAll('../engine/index', './engine/index')
-    .replaceAll('./DotWave', './dot-wave');
-}
+import { forwardRef } from 'react';
+import {
+  LiquidMercury as LiquidMercuryPrimitive,
+  type LiquidMercuryHandle,
+  type LiquidMercuryProps,
+} from '@dentryrocks/lab/react';
 
-function rewriteMercuryReactImports(code) {
-  return stripJsExt(code)
-    .replaceAll('../effects/mercury/index', './effect/index')
-    .replaceAll('../engine/index', './engine/index')
-    .replaceAll('./LiquidMercury', './liquid-mercury');
-}
+export {
+  DEFAULT_MERCURY_CONFIG,
+  LIQUID_MERCURY_PRESETS,
+  MERCURY_MATERIALS,
+  MERCURY_MODES,
+  MERCURY_ORIGINS,
+  useLiquidMercury,
+  type LiquidMercuryConfig,
+  type LiquidMercuryHandle,
+  type LiquidMercuryPreset,
+  type LiquidMercuryPresetName,
+  type LiquidMercuryProps,
+  type LiquidMercuryTriggerOptions,
+  type MercuryFrameStats,
+  type MercuryMaterial,
+  type MercuryMode,
+  type MercuryOrigin,
+  type MercuryPhase,
+  type UseLiquidMercuryResult,
+} from '@dentryrocks/lab/react';
 
-const dotwaveFiles = [
-  ...buildEngineFiles('dotwave'),
-  ...buildEffectFiles('dotwave', 'dotwave'),
-  {
-    path: 'registry/dotwave/dot-wave.tsx',
-    target: 'components/dotwave/dot-wave.tsx',
-    type: 'registry:ui',
-    content: rewriteDotWaveReactImports(readLab('react/DotWave.tsx')),
-  },
-  {
-    path: 'registry/dotwave/use-dot-wave.ts',
-    target: 'components/dotwave/use-dot-wave.ts',
-    type: 'registry:hook',
-    content: rewriteDotWaveReactImports(readLab('react/useDotWave.ts')),
-  },
-];
+export const LiquidMercury = forwardRef<LiquidMercuryHandle, LiquidMercuryProps>(
+  function LiquidMercury(props, ref) {
+    return <LiquidMercuryPrimitive ref={ref} {...props} />;
+  }
+);
+`;
 
 const dotwaveItem = {
   $schema: 'https://ui.shadcn.com/schema/registry-item.json',
@@ -75,29 +85,19 @@ const dotwaveItem = {
   author: 'dentry-lab <https://lab.dentry.rocks>',
   description:
     'Zero-dependency WebGL2 halftone wave and procedural SVG RGB-refraction transition for live DOM elements. No html2canvas or DOM snapshots.',
-  dependencies: [],
+  dependencies: ['@dentryrocks/lab'],
   devDependencies: [],
   registryDependencies: [],
-  files: dotwaveFiles,
-  docs: 'Import { DotWave } from "@/components/dotwave/dot-wave" and pass a changing `trigger` prop to transition live children at the hidden midpoint.',
+  files: [
+    {
+      path: 'registry/dotwave/dot-wave.tsx',
+      target: 'components/ui/dot-wave.tsx',
+      type: 'registry:ui',
+      content: DOTWAVE_WRAPPER,
+    },
+  ],
+  docs: 'Import { DotWave } from "@/components/ui/dot-wave" and pass a changing `trigger` prop to transition live children at the hidden midpoint.',
 };
-
-const mercuryFiles = [
-  ...buildEngineFiles('liquid-mercury'),
-  ...buildEffectFiles('liquid-mercury', 'mercury'),
-  {
-    path: 'registry/liquid-mercury/liquid-mercury.tsx',
-    target: 'components/liquid-mercury/liquid-mercury.tsx',
-    type: 'registry:ui',
-    content: rewriteMercuryReactImports(readLab('react/LiquidMercury.tsx')),
-  },
-  {
-    path: 'registry/liquid-mercury/use-liquid-mercury.ts',
-    target: 'components/liquid-mercury/use-liquid-mercury.ts',
-    type: 'registry:hook',
-    content: rewriteMercuryReactImports(readLab('react/useLiquidMercury.ts')),
-  },
-];
 
 const mercuryItem = {
   $schema: 'https://ui.shadcn.com/schema/registry-item.json',
@@ -107,11 +107,18 @@ const mercuryItem = {
   author: 'dentry-lab <https://lab.dentry.rocks>',
   description:
     'Zero-dependency WebGL2 liquid metal & sumi-ink dissolve (metaballs, domain-warped fBM, Voronoi) with synchronized convex SVG feDisplacementMap glass lensing over live DOM.',
-  dependencies: [],
+  dependencies: ['@dentryrocks/lab'],
   devDependencies: [],
   registryDependencies: [],
-  files: mercuryFiles,
-  docs: 'Import { LiquidMercury } from "@/components/liquid-mercury/liquid-mercury" and pass a changing `trigger` prop to melt and unveil live children beneath the liquid coalescence midpoint.',
+  files: [
+    {
+      path: 'registry/liquid-mercury/liquid-mercury.tsx',
+      target: 'components/ui/liquid-mercury.tsx',
+      type: 'registry:ui',
+      content: LIQUID_MERCURY_WRAPPER,
+    },
+  ],
+  docs: 'Import { LiquidMercury } from "@/components/ui/liquid-mercury" and pass a changing `trigger` prop to melt and unveil live children beneath the liquid coalescence midpoint.',
 };
 
 const items = [dotwaveItem, mercuryItem];
@@ -143,5 +150,5 @@ writeFileSync(
 );
 
 console.log(
-  `[registry] Generated ${items.map((i) => `${i.name}.json (${i.files.length} files)`).join(', ')}`
+  `[registry] Generated ${items.map((i) => `${i.name}.json (${i.files.length} file)`).join(', ')}`
 );

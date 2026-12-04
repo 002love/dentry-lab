@@ -1,3 +1,5 @@
+'use client';
+
 import { useCallback, useMemo, useRef, type RefObject } from 'react';
 import type { FrameStats, WavePalette } from '../effects/dotwave/index.js';
 import type { DotWaveHandle, DotWaveTriggerOptions } from './DotWave.js';

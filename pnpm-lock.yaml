@@ -14,7 +14,7 @@ importers:
 
   apps/web:
     dependencies:
-      '@dentry/lab':
+      '@dentryrocks/lab':
         specifier: workspace:*
         version: link:../../packages/lab
       '@fontsource-variable/geist':

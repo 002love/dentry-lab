@@ -1,13 +1,40 @@
-# @dentry/lab
+# @dentryrocks/lab
 
-Zero-dependency UI effects and shader transitions for [lab.dentry.rocks](https://lab.dentry.rocks).
+Zero-dependency WebGL2 shader and procedural SVG transitions for live DOM elements. Interactive playground at [lab.dentry.rocks](https://lab.dentry.rocks).
 
 ## Features
 
-- **0 runtime dependencies** (`react` is an optional peer dependency)
-- **Live DOM + WebGL2 + Procedural SVG Filter** — no HTML-in-Canvas and no DOM snapshots
-- **Framework-agnostic core** (`@dentry/lab`) and **thin React wrapper** (`@dentry/lab/react`)
-- **Accessible by default** — honors `prefers-reduced-motion`
+- **0 runtime dependencies** (`react >= 18` is an optional peer dependency)
+- **Live DOM + WebGL2 + Procedural SVG Filter** — no `html2canvas` and no DOM snapshots
+- **Next.js App Router / RSC ready** — `@dentryrocks/lab/react` ships with `"use client"` preserved in `dist/`
+- **Shared lazy WebGL2 context pool** — mounting 20+ cards on a page allocates 0 contexts until triggered and shares 1 WebGL2 context across all instances
+- **Lifecycle & visibility hygiene** — auto-pauses on `document.hidden` (`visibilitychange`) and offscreen elements (`IntersectionObserver`), recovers from `webglcontextlost` / `webglcontextrestored`
+- **Accessible & resilient** — honors `prefers-reduced-motion`, safe for SSR imports, and falls back to an immediate clean DOM swap when WebGL2 is unavailable
+
+## Installation
+
+```bash
+pnpm add @dentryrocks/lab
+# or: npm install @dentryrocks/lab
+```
+
+Or add a thin React wrapper directly to `components/ui/` via the shadcn CLI (installs `@dentryrocks/lab`):
+
+```bash
+pnpm dlx shadcn@latest add https://lab.dentry.rocks/r/dotwave.json
+pnpm dlx shadcn@latest add https://lab.dentry.rocks/r/liquid-mercury.json
+```
+
+## Entry Points & Bundle Size
+
+All entry points are ESM with `"sideEffects": false` for full tree-shaking. Sizes below include required shared engine chunks (minified + gzip level 9):
+
+| Entry Point | Exports | Minified | Gzipped |
+| --- | --- | ---: | ---: |
+| `@dentryrocks/lab/dotwave` | DotWave controller, shader, SVG filter, presets | 43.71 kB | **13.12 kB** |
+| `@dentryrocks/lab/mercury` | LiquidMercury controller, shader, SVG filter, presets | 52.93 kB | **16.16 kB** |
+| `@dentryrocks/lab` | Full framework-agnostic core (both effects + engine) | 84.74 kB | **25.45 kB** |
+| `@dentryrocks/lab/react` | `"use client"` React components & hooks (both effects; tree-shakeable) | 96.12 kB | **27.55 kB** |
 
 ## Usage (React)
 
@@ -15,7 +42,7 @@ Zero-dependency UI effects and shader transitions for [lab.dentry.rocks](https:/
 
 ```tsx
 import { useState } from 'react';
-import { DotWave } from '@dentry/lab/react';
+import { DotWave, DOTWAVE_PRESETS } from '@dentryrocks/lab/react';
 
 export function Card() {
   const [env, setEnv] = useState<'staging' | 'production'>('staging');
@@ -23,9 +50,8 @@ export function Card() {
   return (
     <DotWave
       trigger={env}
+      {...DOTWAVE_PRESETS.quickSwitch}
       palette={env === 'production' ? 'warm' : 'prism'}
-      reveal="wave"
-      origin="bottom"
       bgColor="#232327"
       borderRadius={26}
     >
@@ -42,7 +68,7 @@ export function Card() {
 
 ```tsx
 import { useState } from 'react';
-import { LiquidMercury } from '@dentry/lab/react';
+import { LiquidMercury, LIQUID_MERCURY_PRESETS } from '@dentryrocks/lab/react';
 
 export function BillingModal() {
   const [plan, setPlan] = useState<'pro' | 'scale'>('pro');
@@ -50,9 +76,8 @@ export function BillingModal() {
   return (
     <LiquidMercury
       trigger={plan}
+      {...LIQUID_MERCURY_PRESETS.quickMelt}
       material={plan === 'scale' ? 'gold' : 'mercury'}
-      mode="metaballs"
-      origin="bottom"
       bgColor="#1b1b1b"
       borderRadius={26}
     >
@@ -64,14 +89,19 @@ export function BillingModal() {
 }
 ```
 
+For imperative control (`trigger`, `renderAt`, `cancel`, `getStats`), use `useDotWave()` or `useLiquidMercury()` with a `ref`.
+
 ## Usage (Vanilla JS/TS)
 
+Import only the effect you need via subpath exports:
+
 ```ts
-import { createDotWave, createLiquidMercury } from '@dentry/lab';
+import { createDotWave, DOTWAVE_PRESETS } from '@dentryrocks/lab/dotwave';
 
 const wave = createDotWave({
   card: document.querySelector('#card')!,
   content: document.querySelector('#card-content')!,
+  ...DOTWAVE_PRESETS.quickSwitch,
   bgColor: '#232327',
   borderRadius: 26,
 });
@@ -79,11 +109,15 @@ const wave = createDotWave({
 wave.trigger('warm', () => {
   // Swap DOM content at the hidden midpoint
 });
+```
+
+```ts
+import { createLiquidMercury, LIQUID_MERCURY_PRESETS } from '@dentryrocks/lab/mercury';
 
 const mercury = createLiquidMercury({
   card: document.querySelector('#modal')!,
   content: document.querySelector('#modal-content')!,
-  mode: 'metaballs',
+  ...LIQUID_MERCURY_PRESETS.quickMelt,
   bgColor: '#1b1b1b',
   borderRadius: 26,
 });
@@ -92,6 +126,20 @@ mercury.trigger('mercury', () => {
   // Swap DOM content beneath full liquid coalescence
 });
 ```
+
+## Presets
+
+Both effects include showcase presets (2.1–2.9s) and fast product-UI presets (0.9–0.95s):
+
+- **`DOTWAVE_PRESETS`**: `quickSwitch` (900ms), `monoMinimal` (2100ms), `auroraBurst` (2500ms), `prismDissolve` (2600ms), `solarWave` (2900ms)
+- **`LIQUID_MERCURY_PRESETS`**: `quickMelt` (950ms), `cobaltGlass` (2150ms), `quicksilver` (2200ms), `obsidianInk` (2300ms), `moltenGold` (2350ms)
+
+## Limitations & Fallbacks
+
+- **WebGL2 unavailable:** If the browser or environment does not support WebGL2 (e.g., disabled GPU, legacy WebView, headless mode), `trigger()` skips shader rendering and immediately performs a clean DOM swap (`onSwap` + `onComplete`) without throwing.
+- **Reduced motion:** When `prefers-reduced-motion: reduce` is active (unless overridden via `setReducedMotionOverride(false)`), transitions complete immediately with a direct DOM swap.
+- **Context loss & background tabs:** Active transitions pause automatically on `webglcontextlost`, `document.hidden`, or when scrolled out of the viewport, and resume cleanly when restored/visible.
+- **SSR:** All modules are safe to import in Node/SSR environments (no top-level `window` or `document` access).
 
 ## License
 

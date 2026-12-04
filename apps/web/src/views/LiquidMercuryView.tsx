@@ -9,7 +9,7 @@ import {
   type MercuryMaterial,
   type MercuryMode,
   type MercuryOrigin,
-} from '@dentry/lab/react';
+} from '@dentryrocks/lab/react';
 import { Check, Copy, Play, RotateCcw } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MERCURY_STATES, type BillingStateId } from '@/cardStates';

@@ -27,7 +27,10 @@ export {
 export {
   FULLSCREEN_TRIANGLE_VERT,
   FullscreenQuadRenderer,
+  isWebGL2Supported,
+  observeDocumentVisibility,
   observeElementSize,
+  observeElementVisibility,
   type FullscreenQuadDrawContext,
   type FullscreenQuadOptions,
 } from './webgl.js';

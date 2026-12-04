@@ -678,12 +678,21 @@ void main() {
 export class MercuryCanvasRenderer {
   private quad: FullscreenQuadRenderer;
 
-  constructor(canvas: HTMLCanvasElement) {
+  constructor(
+    canvas: HTMLCanvasElement,
+    hooks?: { onContextLost?: () => void; onContextRestored?: () => void }
+  ) {
     this.quad = new FullscreenQuadRenderer(canvas, {
       fragmentSource: FRAG_SRC,
       uniforms: UNIFORM_NAMES,
       label: 'liquid-mercury',
+      onContextLost: hooks?.onContextLost,
+      onContextRestored: hooks?.onContextRestored,
     });
+  }
+
+  public ensureReady(): boolean {
+    return this.quad.ensureReady();
   }
 
   public isReady(): boolean {

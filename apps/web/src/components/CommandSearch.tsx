@@ -1,4 +1,4 @@
-import type { DotWavePresetName, LiquidMercuryPresetName } from '@dentry/lab';
+import type { DotWavePresetName, LiquidMercuryPresetName } from '@dentryrocks/lab';
 import { ArrowUpRight, Code2, Droplets, Layers, Play, Search, Terminal } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import type { EffectId } from '@/cardStates';

@@ -5,7 +5,7 @@ import {
   type LiquidMercuryConfig,
   type MercuryMaterial,
   type WavePalette,
-} from '@dentry/lab';
+} from '@dentryrocks/lab';
 
 export type PaletteMode = 'auto' | WavePalette;
 export type MaterialMode = 'auto' | MercuryMaterial;
@@ -102,7 +102,7 @@ export const STATIC_USAGE_SNIPPETS: Record<
     reactFilename: 'DeployCard.tsx',
     vanillaFilename: 'deploy-card.ts',
     react: `import { useState } from 'react';
-import { DotWave } from '@dentry/lab/react';
+import { DotWave } from '@dentryrocks/lab/react';
 
 export function DeployCard() {
   const [step, setStep] = useState(0);
@@ -125,7 +125,7 @@ export function DeployCard() {
     </DotWave>
   );
 }`,
-    vanilla: `import { createDotWave } from '@dentry/lab';
+    vanilla: `import { createDotWave } from '@dentryrocks/lab';
 
 const card = document.querySelector<HTMLElement>('#deploy-card')!;
 const wave = createDotWave(card, {
@@ -146,7 +146,7 @@ button.addEventListener('click', () => {
     reactFilename: 'PlanCard.tsx',
     vanillaFilename: 'plan-card.ts',
     react: `import { useState } from 'react';
-import { LiquidMercury } from '@dentry/lab/react';
+import { LiquidMercury } from '@dentryrocks/lab/react';
 
 export function PlanCard() {
   const [step, setStep] = useState(0);
@@ -169,7 +169,7 @@ export function PlanCard() {
     </LiquidMercury>
   );
 }`,
-    vanilla: `import { createLiquidMercury } from '@dentry/lab';
+    vanilla: `import { createLiquidMercury } from '@dentryrocks/lab';
 
 const card = document.querySelector<HTMLElement>('#plan-card')!;
 const mercury = createLiquidMercury(card, {
@@ -224,13 +224,13 @@ export function getShadcnAddCommand(
 export function getPackageInstallCommand(pm: PackageManager): string {
   switch (pm) {
     case 'pnpm':
-      return 'pnpm add @dentry/lab';
+      return 'pnpm add @dentryrocks/lab';
     case 'npm':
-      return 'npm install @dentry/lab';
+      return 'npm install @dentryrocks/lab';
     case 'bun':
-      return 'bun add @dentry/lab';
+      return 'bun add @dentryrocks/lab';
     case 'yarn':
-      return 'yarn add @dentry/lab';
+      return 'yarn add @dentryrocks/lab';
   }
 }
 
@@ -300,7 +300,7 @@ export function generateReactSnippet({
     : '';
 
   return `import { useState } from 'react';
-import { DotWave } from '@dentry/lab/react';
+import { DotWave } from '@dentryrocks/lab/react';
 
 export function DeployCard() {
   const [env, setEnv] = useState<'staging' | 'production'>('staging');
@@ -325,7 +325,7 @@ export function generateVanillaSnippet({
       ? `state === 'staging' ? 'warm' : 'prism'`
       : `'${paletteMode}'`;
 
-  return `import { createDotWave } from '@dentry/lab';
+  return `import { createDotWave } from '@dentryrocks/lab';
 
 const wave = createDotWave({
   card: document.querySelector('#card')!,
@@ -421,7 +421,7 @@ export function generateMercuryReactSnippet({
     : '';
 
   return `import { useState } from 'react';
-import { LiquidMercury } from '@dentry/lab/react';
+import { LiquidMercury } from '@dentryrocks/lab/react';
 
 export function BillingModal() {
   const [step, setStep] = useState<'pro' | 'scale' | 'paid'>('pro');
@@ -447,7 +447,7 @@ export function generateMercuryVanillaSnippet({
       ? `step === 'pro' ? 'mercury' : 'gold'`
       : `'${materialMode}'`;
 
-  return `import { createLiquidMercury } from '@dentry/lab';
+  return `import { createLiquidMercury } from '@dentryrocks/lab';
 
 const mercury = createLiquidMercury({
   card: document.querySelector('#checkout-modal')!,

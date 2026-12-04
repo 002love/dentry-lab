@@ -127,6 +127,17 @@ export const DOTWAVE_PRESETS = {
     intensity: 0.9,
     breathe: true,
   },
+  quickSwitch: {
+    palette: 'mono',
+    reveal: 'wave',
+    origin: 'bottom',
+    durationMs: 900,
+    afterglow: 0.25,
+    cellSize: 3.4,
+    distortion: 0.55,
+    intensity: 0.95,
+    breathe: true,
+  },
 } as const satisfies Record<string, DotWavePreset>;
 
 export type DotWavePresetName = keyof typeof DOTWAVE_PRESETS;

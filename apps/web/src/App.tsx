@@ -1,4 +1,4 @@
-import type { DotWavePresetName, LiquidMercuryPresetName } from '@dentry/lab/react';
+import type { DotWavePresetName, LiquidMercuryPresetName } from '@dentryrocks/lab/react';
 import { useCallback, useEffect, useState } from 'react';
 import type { EffectId } from '@/cardStates';
 import type { PackageManager } from '@/codeGen';

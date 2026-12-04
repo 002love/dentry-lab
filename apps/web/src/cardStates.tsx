@@ -1,4 +1,4 @@
-import type { MercuryMaterial, WavePalette } from '@dentry/lab';
+import type { MercuryMaterial, WavePalette } from '@dentryrocks/lab';
 import type { ReactNode } from 'react';
 
 export type EffectId = 'dotwave' | 'mercury';

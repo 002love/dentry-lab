@@ -135,7 +135,7 @@ function SidebarNav({
       </nav>
 
       <div className="border-t border-border px-4 py-3 text-[12px] text-subtle">
-        <span className="font-mono">@dentry/lab</span>
+        <span className="font-mono">@dentryrocks/lab</span>
       </div>
     </div>
   );

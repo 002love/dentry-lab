@@ -8,67 +8,14 @@
       "type": "registry:ui",
       "title": "DotWave",
       "description": "Zero-dependency WebGL2 halftone wave and procedural SVG RGB-refraction transition for live DOM elements. No html2canvas or DOM snapshots.",
-      "dependencies": [],
+      "dependencies": [
+        "@dentryrocks/lab"
+      ],
       "files": [
         {
-          "path": "registry/dotwave/engine/color.ts",
-          "target": "components/dotwave/engine/color.ts",
-          "type": "registry:lib"
-        },
-        {
-          "path": "registry/dotwave/engine/scheduler.ts",
-          "target": "components/dotwave/engine/scheduler.ts",
-          "type": "registry:lib"
-        },
-        {
-          "path": "registry/dotwave/engine/svg.ts",
-          "target": "components/dotwave/engine/svg.ts",
-          "type": "registry:lib"
-        },
-        {
-          "path": "registry/dotwave/engine/webgl.ts",
-          "target": "components/dotwave/engine/webgl.ts",
-          "type": "registry:lib"
-        },
-        {
-          "path": "registry/dotwave/engine/index.ts",
-          "target": "components/dotwave/engine/index.ts",
-          "type": "registry:lib"
-        },
-        {
-          "path": "registry/dotwave/effect/types.ts",
-          "target": "components/dotwave/effect/types.ts",
-          "type": "registry:lib"
-        },
-        {
-          "path": "registry/dotwave/effect/shader.ts",
-          "target": "components/dotwave/effect/shader.ts",
-          "type": "registry:lib"
-        },
-        {
-          "path": "registry/dotwave/effect/svgFilter.ts",
-          "target": "components/dotwave/effect/svgFilter.ts",
-          "type": "registry:lib"
-        },
-        {
-          "path": "registry/dotwave/effect/controller.ts",
-          "target": "components/dotwave/effect/controller.ts",
-          "type": "registry:lib"
-        },
-        {
-          "path": "registry/dotwave/effect/index.ts",
-          "target": "components/dotwave/effect/index.ts",
-          "type": "registry:lib"
-        },
-        {
           "path": "registry/dotwave/dot-wave.tsx",
-          "target": "components/dotwave/dot-wave.tsx",
+          "target": "components/ui/dot-wave.tsx",
           "type": "registry:ui"
-        },
-        {
-          "path": "registry/dotwave/use-dot-wave.ts",
-          "target": "components/dotwave/use-dot-wave.ts",
-          "type": "registry:hook"
         }
       ]
     },
@@ -77,67 +24,14 @@
       "type": "registry:ui",
       "title": "Liquid Mercury",
       "description": "Zero-dependency WebGL2 liquid metal & sumi-ink dissolve (metaballs, domain-warped fBM, Voronoi) with synchronized convex SVG feDisplacementMap glass lensing over live DOM.",
-      "dependencies": [],
+      "dependencies": [
+        "@dentryrocks/lab"
+      ],
       "files": [
         {
-          "path": "registry/liquid-mercury/engine/color.ts",
-          "target": "components/liquid-mercury/engine/color.ts",
-          "type": "registry:lib"
-        },
-        {
-          "path": "registry/liquid-mercury/engine/scheduler.ts",
-          "target": "components/liquid-mercury/engine/scheduler.ts",
-          "type": "registry:lib"
-        },
-        {
-          "path": "registry/liquid-mercury/engine/svg.ts",
-          "target": "components/liquid-mercury/engine/svg.ts",
-          "type": "registry:lib"
-        },
-        {
-          "path": "registry/liquid-mercury/engine/webgl.ts",
-          "target": "components/liquid-mercury/engine/webgl.ts",
-          "type": "registry:lib"
-        },
-        {
-          "path": "registry/liquid-mercury/engine/index.ts",
-          "target": "components/liquid-mercury/engine/index.ts",
-          "type": "registry:lib"
-        },
-        {
-          "path": "registry/liquid-mercury/effect/types.ts",
-          "target": "components/liquid-mercury/effect/types.ts",
-          "type": "registry:lib"
-        },
-        {
-          "path": "registry/liquid-mercury/effect/shader.ts",
-          "target": "components/liquid-mercury/effect/shader.ts",
-          "type": "registry:lib"
-        },
-        {
-          "path": "registry/liquid-mercury/effect/svgFilter.ts",
-          "target": "components/liquid-mercury/effect/svgFilter.ts",
-          "type": "registry:lib"
-        },
-        {
-          "path": "registry/liquid-mercury/effect/controller.ts",
-          "target": "components/liquid-mercury/effect/controller.ts",
-          "type": "registry:lib"
-        },
-        {
-          "path": "registry/liquid-mercury/effect/index.ts",
-          "target": "components/liquid-mercury/effect/index.ts",
-          "type": "registry:lib"
-        },
-        {
           "path": "registry/liquid-mercury/liquid-mercury.tsx",
-          "target": "components/liquid-mercury/liquid-mercury.tsx",
+          "target": "components/ui/liquid-mercury.tsx",
           "type": "registry:ui"
-        },
-        {
-          "path": "registry/liquid-mercury/use-liquid-mercury.ts",
-          "target": "components/liquid-mercury/use-liquid-mercury.ts",
-          "type": "registry:hook"
         }
       ]
     }

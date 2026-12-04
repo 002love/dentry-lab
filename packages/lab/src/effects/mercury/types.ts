@@ -129,6 +129,17 @@ export const LIQUID_MERCURY_PRESETS = {
     scale: 1.1,
     breathe: true,
   },
+  quickMelt: {
+    material: 'mercury',
+    mode: 'metaballs',
+    origin: 'bottom',
+    durationMs: 950,
+    viscosity: 0.52,
+    refraction: 0.9,
+    specular: 1.1,
+    scale: 1.0,
+    breathe: true,
+  },
 } as const satisfies Record<string, LiquidMercuryPreset>;
 
 export type LiquidMercuryPresetName = keyof typeof LIQUID_MERCURY_PRESETS;

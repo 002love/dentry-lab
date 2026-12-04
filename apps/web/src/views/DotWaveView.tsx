@@ -9,7 +9,7 @@ import {
   type WaveOrigin,
   type WavePalette,
   type WaveRevealMode,
-} from '@dentry/lab/react';
+} from '@dentryrocks/lab/react';
 import { Check, Copy, Play, RotateCcw } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CARD_STATES, type CardEnv } from '@/cardStates';

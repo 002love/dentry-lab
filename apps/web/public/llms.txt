@@ -1,0 +1,65 @@
+# @dentryrocks/lab
+
+> Zero-dependency WebGL2 shader and procedural SVG transitions for live DOM elements (no html2canvas, no DOM snapshots). Works with React (Next.js App Router / RSC ready) and Vanilla TypeScript.
+
+- Playground: https://lab.dentry.rocks
+- Package: `@dentryrocks/lab` (MIT, 0 runtime dependencies, optional `react >= 18` peer dependency)
+- Effects: `DotWave` (halftone wave + RGB chromatic refraction), `LiquidMercury` (metaballs / ink / Voronoi liquid metal + convex glass droplet lensing)
+
+## Install
+
+```bash
+pnpm add @dentryrocks/lab
+```
+
+Or via shadcn CLI (installs `@dentryrocks/lab` and adds a thin wrapper in `components/ui/`):
+
+```bash
+pnpm dlx shadcn@latest add https://lab.dentry.rocks/r/dotwave.json
+pnpm dlx shadcn@latest add https://lab.dentry.rocks/r/liquid-mercury.json
+```
+
+## Entry Points
+
+- `@dentryrocks/lab` — full framework-agnostic core (DotWave, LiquidMercury, WebGL2 & SVG engine)
+- `@dentryrocks/lab/dotwave` — DotWave controller & presets only
+- `@dentryrocks/lab/mercury` — LiquidMercury controller & presets only
+- `@dentryrocks/lab/react` — `"use client"` React components (`DotWave`, `LiquidMercury`) and hooks (`useDotWave`, `useLiquidMercury`)
+
+## Quick Examples
+
+### React — DotWave
+
+```tsx
+import { DotWave } from '@dentryrocks/lab/react';
+
+export function Card({ step, children }: { step: number; children: React.ReactNode }) {
+  return <DotWave trigger={step} palette="warm" durationMs={900}>{children}</DotWave>;
+}
+```
+
+### React — LiquidMercury
+
+```tsx
+import { LiquidMercury } from '@dentryrocks/lab/react';
+
+export function Modal({ plan, children }: { plan: string; children: React.ReactNode }) {
+  return <LiquidMercury trigger={plan} material="mercury" durationMs={950}>{children}</LiquidMercury>;
+}
+```
+
+### Vanilla TS
+
+```ts
+import { createDotWave } from '@dentryrocks/lab/dotwave';
+
+const wave = createDotWave({ card, content, durationMs: 900 });
+wave.trigger('warm', () => { /* swap DOM at hidden midpoint */ });
+```
+
+## Production Notes
+
+- Shared lazy WebGL2 context pool: mounting 20+ cards on a page uses 0 contexts until triggered and at most 1 shared WebGL2 context overall.
+- Auto-pauses animations on `document.hidden` (`visibilitychange`) and when scrolled out of the viewport (`IntersectionObserver`).
+- Handles `webglcontextlost` / `webglcontextrestored`, honors `prefers-reduced-motion`, and falls back to an immediate clean DOM swap when WebGL2 is unavailable.
+- Fast product presets: `DOTWAVE_PRESETS.quickSwitch` (900ms) and `LIQUID_MERCURY_PRESETS.quickMelt` (950ms).

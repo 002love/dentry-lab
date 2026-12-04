@@ -12,13 +12,25 @@ export default defineConfig({
         replacement: fileURLToPath(new URL('./src', import.meta.url)),
       },
       {
-        find: /^@dentry\/lab\/react$/,
+        find: /^@dentryrocks\/lab\/react$/,
         replacement: fileURLToPath(
           new URL('../../packages/lab/src/react/index.ts', import.meta.url),
         ),
       },
       {
-        find: /^@dentry\/lab$/,
+        find: /^@dentryrocks\/lab\/dotwave$/,
+        replacement: fileURLToPath(
+          new URL('../../packages/lab/src/effects/dotwave/index.ts', import.meta.url),
+        ),
+      },
+      {
+        find: /^@dentryrocks\/lab\/mercury$/,
+        replacement: fileURLToPath(
+          new URL('../../packages/lab/src/effects/mercury/index.ts', import.meta.url),
+        ),
+      },
+      {
+        find: /^@dentryrocks\/lab$/,
         replacement: fileURLToPath(new URL('../../packages/lab/src/index.ts', import.meta.url)),
       },
     ],

@@ -1,3 +1,5 @@
+'use client';
+
 import { useCallback, useMemo, useRef, type RefObject } from 'react';
 import type {
   MercuryFrameStats,
