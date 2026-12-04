@@ -5,7 +5,9 @@
     "noEmit": true,
     "baseUrl": ".",
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "@dentry/lab": ["../../packages/lab/src/index.ts"],
+      "@dentry/lab/react": ["../../packages/lab/src/react/index.ts"]
     }
   },
   "include": ["src"]
