@@ -2,6 +2,8 @@ import { ArrowUpRight, Link2 } from 'lucide-react';
 import { useState } from 'react';
 import {
   GITHUB_URL,
+  LAB_VERSION,
+  NPM_PACKAGE,
   STATIC_USAGE_SNIPPETS,
   getPackageInstallCommand,
   getShadcnAddCommand,
@@ -270,7 +272,9 @@ export function EffectDocs({
 
       {/* Page footer */}
       <footer className="border-t border-border pt-6 flex flex-wrap items-center justify-between gap-3 text-[13px] text-subtle">
-        <span>MIT License · @dentryrocks/lab 0.1.0</span>
+        <span>
+          MIT License · {NPM_PACKAGE} {LAB_VERSION}
+        </span>
         <div className="flex items-center gap-4">
           <a
             href={registryPath}

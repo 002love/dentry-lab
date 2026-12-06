@@ -17,6 +17,9 @@ export const REGISTRY_ITEM_URL = `${REGISTRY_BASE_URL}/dotwave.json`;
 export const MERCURY_REGISTRY_ITEM_URL = `${REGISTRY_BASE_URL}/liquid-mercury.json`;
 export const GITHUB_REPO = '002love/dentry-lab';
 export const GITHUB_URL = `https://github.com/${GITHUB_REPO}`;
+export const NPM_PACKAGE = '@dentryrocks/lab';
+export const NPM_URL = `https://www.npmjs.com/package/${NPM_PACKAGE}`;
+export const LAB_VERSION = __LAB_VERSION__;
 
 /**
  * Palette gradient stops mirrored from packages/lab/src/effects/dotwave/shader.ts.
