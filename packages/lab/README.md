@@ -1,5 +1,9 @@
 # @dentryrocks/lab
 
+[![npm version](https://img.shields.io/npm/v/@dentryrocks/lab?style=flat-square&color=111111)](https://www.npmjs.com/package/@dentryrocks/lab)
+[![license](https://img.shields.io/npm/l/@dentryrocks/lab?style=flat-square&color=111111)](https://github.com/002love/dentry-lab/blob/main/LICENSE)
+[![Socket Badge](https://socket.dev/api/badge/npm/package/@dentryrocks/lab)](https://socket.dev/npm/package/@dentryrocks/lab)
+
 Zero-dependency WebGL2 shader and procedural SVG transitions for live DOM elements. Interactive playground at [lab.dentry.rocks](https://lab.dentry.rocks).
 
 ## Features

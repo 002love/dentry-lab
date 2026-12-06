@@ -17,7 +17,7 @@ export default defineConfig({
     emptyOutDir: true,
     sourcemap: true,
     target: 'es2022',
-    minify: 'esbuild',
+    minify: false,
     rollupOptions: {
       external: ['react', 'react/jsx-runtime', 'react/jsx-dev-runtime'],
       onwarn(warning, warn) {
