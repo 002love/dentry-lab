@@ -2,7 +2,6 @@ import { ArrowUpRight, Link2 } from 'lucide-react';
 import { useState } from 'react';
 import {
   GITHUB_URL,
-  LAB_VERSION,
   NPM_PACKAGE,
   STATIC_USAGE_SNIPPETS,
   getPackageInstallCommand,
@@ -14,6 +13,7 @@ import {
 import { CodeBlock } from '@/components/CodeBlock';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useLabVersion } from '@/lib/useLabVersion';
 
 const PACKAGE_MANAGERS: readonly PackageManager[] = ['pnpm', 'npm', 'bun', 'yarn'];
 
@@ -38,6 +38,7 @@ export function EffectDocs({
   pm,
   onPmChange,
 }: EffectDocsProps) {
+  const version = useLabVersion();
   const [usageFormat, setUsageFormat] = useState<CodeFormat>('react');
   const registryPath = `/r/${registrySlug}.json`;
   const usageSnippet = STATIC_USAGE_SNIPPETS[registrySlug];
@@ -273,7 +274,7 @@ export function EffectDocs({
       {/* Page footer */}
       <footer className="border-t border-border pt-6 flex flex-wrap items-center justify-between gap-3 text-[13px] text-subtle">
         <span>
-          MIT License · {NPM_PACKAGE} {LAB_VERSION}
+          MIT License · {NPM_PACKAGE} {version}
         </span>
         <div className="flex items-center gap-4">
           <a
