@@ -77,6 +77,41 @@ export const LiquidMercury = forwardRef<LiquidMercuryHandle, LiquidMercuryProps>
 );
 `;
 
+const EMBER_BURN_WRAPPER = `'use client';
+
+import { forwardRef } from 'react';
+import {
+  EmberBurn as EmberBurnPrimitive,
+  type EmberBurnHandle,
+  type EmberBurnProps,
+} from '@dentryrocks/lab/react';
+
+export {
+  DEFAULT_EMBER_CONFIG,
+  EMBER_BURN_PRESETS,
+  EMBER_ORIGINS,
+  EMBER_PALETTES,
+  useEmberBurn,
+  type EmberBurnConfig,
+  type EmberBurnHandle,
+  type EmberBurnPreset,
+  type EmberBurnPresetName,
+  type EmberBurnProps,
+  type EmberBurnTriggerOptions,
+  type EmberFrameStats,
+  type EmberOrigin,
+  type EmberPalette,
+  type EmberPhase,
+  type UseEmberBurnResult,
+} from '@dentryrocks/lab/react';
+
+export const EmberBurn = forwardRef<EmberBurnHandle, EmberBurnProps>(
+  function EmberBurn(props, ref) {
+    return <EmberBurnPrimitive ref={ref} {...props} />;
+  }
+);
+`;
+
 const dotwaveItem = {
   $schema: 'https://ui.shadcn.com/schema/registry-item.json',
   name: 'dotwave',
@@ -121,7 +156,29 @@ const mercuryItem = {
   docs: 'Import { LiquidMercury } from "@/components/ui/liquid-mercury" and pass a changing `trigger` prop to melt and unveil live children beneath the liquid coalescence midpoint.',
 };
 
-const items = [dotwaveItem, mercuryItem];
+const emberItem = {
+  $schema: 'https://ui.shadcn.com/schema/registry-item.json',
+  name: 'ember-burn',
+  type: 'registry:ui',
+  title: 'Ember Burn',
+  author: 'dentry-lab <https://lab.dentry.rocks>',
+  description:
+    'Zero-dependency WebGL2 smoldering carbon burn front with razor-thin incandescent filament, patchy cooling rim embers, procedural GPU micro-sparks, and SVG convective heat haze over live DOM.',
+  dependencies: ['@dentryrocks/lab'],
+  devDependencies: [],
+  registryDependencies: [],
+  files: [
+    {
+      path: 'registry/ember-burn/ember-burn.tsx',
+      target: 'components/ui/ember-burn.tsx',
+      type: 'registry:ui',
+      content: EMBER_BURN_WRAPPER,
+    },
+  ],
+  docs: 'Import { EmberBurn } from "@/components/ui/ember-burn" and pass a changing `trigger` prop to smolder and unveil live children beneath the dark charcoal swap.',
+};
+
+const items = [dotwaveItem, mercuryItem, emberItem];
 
 const registryManifest = {
   $schema: 'https://ui.shadcn.com/schema/registry.json',

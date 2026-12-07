@@ -39,6 +39,16 @@ const EFFECTS: readonly EffectEntry[] = [
       { id: 'api-reference', label: 'API Reference' },
     ],
   },
+  {
+    id: 'ember',
+    name: 'Ember Burn',
+    anchors: [
+      { id: 'playground', label: 'Playground' },
+      { id: 'installation', label: 'Installation' },
+      { id: 'usage', label: 'Usage' },
+      { id: 'api-reference', label: 'API Reference' },
+    ],
+  },
 ];
 
 function SidebarNav({

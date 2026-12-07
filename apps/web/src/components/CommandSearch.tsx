@@ -1,9 +1,23 @@
-import type { DotWavePresetName, LiquidMercuryPresetName } from '@dentryrocks/lab';
-import { ArrowUpRight, Code2, Droplets, Layers, Play, Search, Terminal } from 'lucide-react';
+import type {
+  DotWavePresetName,
+  EmberBurnPresetName,
+  LiquidMercuryPresetName,
+} from '@dentryrocks/lab';
+import {
+  ArrowUpRight,
+  Code2,
+  Droplets,
+  Flame,
+  Layers,
+  Play,
+  Search,
+  Terminal,
+} from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import type { EffectId } from '@/cardStates';
 import {
   DOTWAVE_API_PROPS,
+  EMBER_API_PROPS,
   GITHUB_REPO,
   GITHUB_URL,
   MERCURY_API_PROPS,
@@ -26,6 +40,7 @@ interface CommandSearchProps {
   onOpenCodeTab: () => void;
   onApplyDotWavePreset: (preset: DotWavePresetName) => void;
   onApplyMercuryPreset: (preset: LiquidMercuryPresetName) => void;
+  onApplyEmberPreset: (preset: EmberBurnPresetName) => void;
   pm: PackageManager;
 }
 
@@ -46,15 +61,25 @@ export function CommandSearch({
   onOpenCodeTab,
   onApplyDotWavePreset,
   onApplyMercuryPreset,
+  onApplyEmberPreset,
   pm,
 }: CommandSearchProps) {
   const [query, setQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
 
   const items = useMemo<CommandItem[]>(() => {
-    const activeSlug = activeEffect === 'mercury' ? 'liquid-mercury' : 'dotwave';
+    const activeSlug =
+      activeEffect === 'mercury'
+        ? 'liquid-mercury'
+        : activeEffect === 'ember'
+          ? 'ember-burn'
+          : 'dotwave';
     const activePropsCount =
-      activeEffect === 'mercury' ? MERCURY_API_PROPS.length : DOTWAVE_API_PROPS.length;
+      activeEffect === 'mercury'
+        ? MERCURY_API_PROPS.length
+        : activeEffect === 'ember'
+          ? EMBER_API_PROPS.length
+          : DOTWAVE_API_PROPS.length;
 
     return [
       {
@@ -72,6 +97,14 @@ export function CommandSearch({
         hint: 'Metaballs · Ink fBM · Voronoi',
         icon: Droplets,
         action: () => onSelectEffect('mercury', 'overview'),
+      },
+      {
+        id: 'effect-ember',
+        group: 'Effects',
+        label: 'Ember Burn',
+        hint: 'Smolder front · GPU sparks · Heat haze',
+        icon: Flame,
+        action: () => onSelectEffect('ember', 'overview'),
       },
       {
         id: 'nav-playground',
@@ -107,6 +140,38 @@ export function CommandSearch({
         hint: `${activePropsCount} props`,
         icon: Code2,
         action: () => onSelectEffect(activeEffect, 'api-reference'),
+      },
+      {
+        id: 'preset-ember-carbon',
+        group: 'Presets',
+        label: 'Carbon Ember',
+        hint: 'Ember · bottom · amber',
+        icon: Flame,
+        action: () => onApplyEmberPreset('carbonEmber'),
+      },
+      {
+        id: 'preset-ember-plasma',
+        group: 'Presets',
+        label: 'Arc Weld',
+        hint: 'Ember · corner · plasma',
+        icon: Flame,
+        action: () => onApplyEmberPreset('arcWeld'),
+      },
+      {
+        id: 'preset-ember-violet',
+        group: 'Presets',
+        label: 'Arcane Ash',
+        hint: 'Ember · center · violet',
+        icon: Flame,
+        action: () => onApplyEmberPreset('arcaneAsh'),
+      },
+      {
+        id: 'preset-ember-ash',
+        group: 'Presets',
+        label: 'Silver Cinder',
+        hint: 'Ember · top · ash',
+        icon: Flame,
+        action: () => onApplyEmberPreset('silverCinder'),
       },
       {
         id: 'preset-mercury-quicksilver',
@@ -187,6 +252,7 @@ export function CommandSearch({
     onOpenCodeTab,
     onApplyDotWavePreset,
     onApplyMercuryPreset,
+    onApplyEmberPreset,
     pm,
   ]);
 
