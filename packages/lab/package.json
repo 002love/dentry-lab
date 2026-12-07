@@ -26,6 +26,10 @@
       "types": "./dist/effects/dotwave/index.d.ts",
       "import": "./dist/dotwave/index.js"
     },
+    "./ember": {
+      "types": "./dist/effects/ember/index.d.ts",
+      "import": "./dist/ember/index.js"
+    },
     "./mercury": {
       "types": "./dist/effects/mercury/index.d.ts",
       "import": "./dist/mercury/index.js"

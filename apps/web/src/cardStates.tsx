@@ -1,7 +1,7 @@
-import type { MercuryMaterial, WavePalette } from '@dentryrocks/lab';
+import type { EmberPalette, MercuryMaterial, WavePalette } from '@dentryrocks/lab';
 import type { ReactNode } from 'react';
 
-export type EffectId = 'dotwave' | 'mercury';
+export type EffectId = 'dotwave' | 'mercury' | 'ember';
 
 export type CardEnv = 'staging' | 'production';
 
@@ -240,6 +240,134 @@ export const MERCURY_STATES: Record<BillingStateId, BillingCardStateData> = {
           r="9.5"
           fill="currentColor"
           fillOpacity="0.1"
+        />
+        <path
+          d="M13.2 18.2L16.5 21.4L23.1 14.6"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    ),
+  },
+};
+
+export type VaultStateId = 'active' | 'archived' | 'purged';
+
+export interface VaultCardStateData {
+  id: VaultStateId;
+  nextId: VaultStateId;
+  subtitle: string;
+  metricValue: string;
+  metricUnit: string;
+  rows: readonly [string, string][];
+  cta: string;
+  defaultPalette: EmberPalette;
+  emblem: ReactNode;
+}
+
+export const EMBER_STATES: Record<VaultStateId, VaultCardStateData> = {
+  active: {
+    id: 'active',
+    nextId: 'archived',
+    subtitle: 'API Secret · Live',
+    metricValue: 'sk_9f4',
+    metricUnit: 'active key',
+    rows: [
+      ['Scope', 'Production · write'],
+      ['Last used', '12s ago · 142 req/m'],
+      ['Rotation', 'Manual · 14d window'],
+    ],
+    cta: 'Archive & Seal',
+    defaultPalette: 'ember',
+    emblem: (
+      <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle
+          cx="18"
+          cy="18"
+          r="13.5"
+          stroke="currentColor"
+          strokeOpacity="0.24"
+          strokeWidth="1.25"
+        />
+        <path
+          d="M18 9.5C20.5 13 23.5 15.2 23.5 19.2C23.5 22.3 21 24.8 18 24.8C15 24.8 12.5 22.3 12.5 19.2C12.5 15.2 15.5 13 18 9.5Z"
+          stroke="currentColor"
+          strokeOpacity="0.72"
+          strokeWidth="1.4"
+          strokeLinejoin="round"
+        />
+        <circle cx="18" cy="19.6" r="2.2" fill="currentColor" />
+      </svg>
+    ),
+  },
+  archived: {
+    id: 'archived',
+    nextId: 'purged',
+    subtitle: 'Vault Snapshot · Sealed',
+    metricValue: '4.8',
+    metricUnit: 'GB cold archive',
+    rows: [
+      ['Retention', '30 days · AES-256'],
+      ['Digest', 'sha256:7e1b9a'],
+      ['Access', 'Read-only · locked'],
+    ],
+    cta: 'Purge Permanently',
+    defaultPalette: 'violet',
+    emblem: (
+      <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect
+          x="7"
+          y="10"
+          width="22"
+          height="17"
+          rx="4"
+          stroke="currentColor"
+          strokeOpacity="0.3"
+          strokeWidth="1.25"
+        />
+        <path
+          d="M11 10V8.5C11 7.1 12.1 6 13.5 6H22.5C23.9 6 25 7.1 25 8.5V10"
+          stroke="currentColor"
+          strokeOpacity="0.55"
+          strokeWidth="1.25"
+        />
+        <line
+          x1="14"
+          y1="18.5"
+          x2="22"
+          y2="18.5"
+          stroke="currentColor"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+        />
+      </svg>
+    ),
+  },
+  purged: {
+    id: 'purged',
+    nextId: 'active',
+    subtitle: 'Purge Confirmed',
+    metricValue: '0',
+    metricUnit: 'bytes remaining',
+    rows: [
+      ['Shred pass', 'Zero-fill · verified'],
+      ['Audit log', '#EVT-8841 · signed'],
+      ['Workspace', 'Clean · ready'],
+    ],
+    cta: 'Provision Fresh Key',
+    defaultPalette: 'plasma',
+    emblem: (
+      <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle
+          cx="18"
+          cy="18"
+          r="13.5"
+          stroke="currentColor"
+          strokeOpacity="0.28"
+          strokeWidth="1.25"
+          strokeDasharray="3 3"
         />
         <path
           d="M13.2 18.2L16.5 21.4L23.1 14.6"

@@ -4,7 +4,7 @@
 
 - Playground: https://lab.dentry.rocks
 - Package: `@dentryrocks/lab` (MIT, 0 runtime dependencies, optional `react >= 18` peer dependency)
-- Effects: `DotWave` (halftone wave + RGB chromatic refraction), `LiquidMercury` (metaballs / ink / Voronoi liquid metal + convex glass droplet lensing)
+- Effects: `DotWave` (halftone wave + RGB chromatic refraction), `LiquidMercury` (metaballs / ink / Voronoi liquid metal + convex glass droplet lensing), `EmberBurn` (smoldering carbon burn front + procedural GPU sparks + SVG convective heat haze)
 
 ## Install
 
@@ -17,14 +17,16 @@ Or via shadcn CLI (installs `@dentryrocks/lab` and adds a thin wrapper in `compo
 ```bash
 pnpm dlx shadcn@latest add https://lab.dentry.rocks/r/dotwave.json
 pnpm dlx shadcn@latest add https://lab.dentry.rocks/r/liquid-mercury.json
+pnpm dlx shadcn@latest add https://lab.dentry.rocks/r/ember-burn.json
 ```
 
 ## Entry Points
 
-- `@dentryrocks/lab` — full framework-agnostic core (DotWave, LiquidMercury, WebGL2 & SVG engine)
+- `@dentryrocks/lab` — full framework-agnostic core (DotWave, LiquidMercury, EmberBurn, WebGL2 & SVG engine)
 - `@dentryrocks/lab/dotwave` — DotWave controller & presets only
 - `@dentryrocks/lab/mercury` — LiquidMercury controller & presets only
-- `@dentryrocks/lab/react` — `"use client"` React components (`DotWave`, `LiquidMercury`) and hooks (`useDotWave`, `useLiquidMercury`)
+- `@dentryrocks/lab/ember` — EmberBurn controller & presets only
+- `@dentryrocks/lab/react` — `"use client"` React components (`DotWave`, `LiquidMercury`, `EmberBurn`) and hooks (`useDotWave`, `useLiquidMercury`, `useEmberBurn`)
 
 ## Quick Examples
 
@@ -62,4 +64,4 @@ wave.trigger('warm', () => { /* swap DOM at hidden midpoint */ });
 - Shared lazy WebGL2 context pool: mounting 20+ cards on a page uses 0 contexts until triggered and at most 1 shared WebGL2 context overall.
 - Auto-pauses animations on `document.hidden` (`visibilitychange`) and when scrolled out of the viewport (`IntersectionObserver`).
 - Handles `webglcontextlost` / `webglcontextrestored`, honors `prefers-reduced-motion`, and falls back to an immediate clean DOM swap when WebGL2 is unavailable.
-- Fast product presets: `DOTWAVE_PRESETS.quickSwitch` (900ms) and `LIQUID_MERCURY_PRESETS.quickMelt` (950ms).
+- Fast product presets: `DOTWAVE_PRESETS.quickSwitch` (900ms), `LIQUID_MERCURY_PRESETS.quickMelt` (950ms), and `EMBER_BURN_PRESETS.quickScorch` (950ms).

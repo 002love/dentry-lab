@@ -8,6 +8,7 @@ import {
   type ApiPropRow,
   type CodeFormat,
   type PackageManager,
+  type RegistrySlug,
 } from '@/codeGen';
 import { CodeBlock } from '@/components/CodeBlock';
 import { SegmentedControl } from '@/components/SegmentedControl';
@@ -16,7 +17,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 const PACKAGE_MANAGERS: readonly PackageManager[] = ['pnpm', 'npm', 'bun', 'yarn'];
 
 interface EffectDocsProps {
-  registrySlug: 'dotwave' | 'liquid-mercury';
+  registrySlug: RegistrySlug;
   componentTag: string;
   factoryName: string;
   apiProps: readonly ApiPropRow[];
