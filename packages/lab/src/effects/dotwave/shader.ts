@@ -199,31 +199,46 @@ void main() {
   float waveT = clamp((p - waveStartP) / waveSpan, 0.0, 1.0);
   float waveEase = easeWaveSurge(waveT);
 
+  float minDim = min(cssSize.x, cssSize.y);
+  float effRadius = clamp(uRadius, 0.0, minDim * 0.5);
+
   vec2 domeOrigin;
-  float maxWaveR;
   vec2 relScale = vec2(1.06, 1.0);
   vec2 ignitionUv;
+  float minMaxWaveR;
+  float waveClearance;
 
   if (uOrigin < 0.5) {
     // Bottom-center dome rising upward
     domeOrigin = vec2(cssSize.x * 0.5, -cssSize.y * 0.10);
-    maxWaveR = 1.62;
+    minMaxWaveR = 1.62;
+    waveClearance = 0.46;
     ignitionUv = vec2(0.5, 0.02);
   } else if (uOrigin < 1.5) {
     // Center radial shockwave
     domeOrigin = cssSize * 0.5;
     relScale = vec2(1.0, 1.0);
-    maxWaveR = 1.02;
+    minMaxWaveR = 1.02;
+    waveClearance = 0.44;
     ignitionUv = vec2(0.5, 0.5);
   } else {
     // Top-center dome cascading downward
     domeOrigin = vec2(cssSize.x * 0.5, cssSize.y * 1.10);
-    maxWaveR = 1.62;
+    minMaxWaveR = 1.62;
+    waveClearance = 0.46;
     ignitionUv = vec2(0.5, 0.98);
   }
 
-  vec2 rel = (cellCenter - domeOrigin) / cssSize.y;
-  rel *= relScale;
+  // Keep circular dome geometry on portrait/square cards, and smoothly expand
+  // the horizontal span on wide elements (pills, inputs, banners) so the wave
+  // sweeps organically across 100% of the width without clipping at the sides.
+  vec2 normSpan = vec2(max(cssSize.y, cssSize.x * 0.85), cssSize.y);
+  vec2 cornerTop = ((vec2(0.0, cssSize.y) - domeOrigin) / normSpan) * relScale;
+  vec2 cornerBot = ((vec2(0.0, 0.0) - domeOrigin) / normSpan) * relScale;
+  float maxCornerR = max(length(cornerTop), length(cornerBot));
+  float maxWaveR = max(minMaxWaveR, maxCornerR + waveClearance);
+
+  vec2 rel = ((cellCenter - domeOrigin) / normSpan) * relScale;
   float domeAngle = atan(rel.y, rel.x);
 
   float organicRipple =
@@ -317,12 +332,15 @@ void main() {
   // =========================================================================
   // PHASE 3: Configurable lingering magical perimeter particles
   // =========================================================================
-  float edgeDist = -sdRoundedBox(cellCenter - cssSize * 0.5, cssSize * 0.5, uRadius);
-  float edgeNorm = clamp(edgeDist / 44.0, 0.0, 1.0);
+  float edgeDist = -sdRoundedBox(cellCenter - cssSize * 0.5, cssSize * 0.5, effRadius);
+  float edgeNorm = clamp(edgeDist / min(44.0, max(12.0, minDim * 0.45)), 0.0, 1.0);
 
   float borderWaveVar =
     0.5 + 0.5 * sin(uv.x * 5.2 - uv.y * 4.4 + uTime * 0.95 + cos(uv.y * 3.2 + uTime * 0.6));
-  float borderBandWidth = (22.0 + 22.0 * borderWaveVar) * mix(0.55, 1.15, ag);
+  float borderBandWidth = min(
+    (22.0 + 22.0 * borderWaveVar) * mix(0.55, 1.15, ag),
+    minDim * 0.46
+  );
 
   float behindWave = smoothstep(0.07, -0.15, dWave);
   float borderFadeIn = smoothstep(waveStartP + 0.05, waveStartP + 0.15, p);
@@ -331,7 +349,7 @@ void main() {
   float afterglowSpan = max(0.05, 1.0 - afterglowStart);
   float afterglowT = clamp((p - afterglowStart) / afterglowSpan, 0.0, 1.0);
 
-  float dynamicBandWidth = mix(borderBandWidth, 11.0, pow(afterglowT, 0.9));
+  float dynamicBandWidth = mix(borderBandWidth, min(11.0, minDim * 0.24), pow(afterglowT, 0.9));
   float borderProfile = 1.0 - smoothstep(0.0, dynamicBandWidth, max(edgeDist, 0.0));
   borderProfile = pow(clamp(borderProfile, 0.0, 1.0), 1.55);
 
@@ -367,7 +385,7 @@ void main() {
     agPresence;
 
   float rimSparkles =
-    (1.0 - smoothstep(0.0, 22.0, max(edgeDist, 0.0))) *
+    (1.0 - smoothstep(0.0, min(22.0, minDim * 0.38), max(edgeDist, 0.0))) *
     behindWave *
     borderFadeIn *
     dyingGlint *
@@ -422,7 +440,7 @@ void main() {
     outA = newA;
   }
 
-  float cardSdf = sdRoundedBox(px - cssSize * 0.5, cssSize * 0.5, uRadius);
+  float cardSdf = sdRoundedBox(px - cssSize * 0.5, cssSize * 0.5, effRadius);
   float cardClip = 1.0 - smoothstep(-0.75, 0.75, cardSdf);
   outA *= cardClip;
 
