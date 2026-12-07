@@ -1,0 +1,22 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "ember-burn",
+  "type": "registry:ui",
+  "title": "Ember Burn",
+  "author": "dentry-lab <https://lab.dentry.rocks>",
+  "description": "Zero-dependency WebGL2 smoldering carbon burn front with razor-thin incandescent filament, patchy cooling rim embers, procedural GPU micro-sparks, and SVG convective heat haze over live DOM.",
+  "dependencies": [
+    "@dentryrocks/lab"
+  ],
+  "devDependencies": [],
+  "registryDependencies": [],
+  "files": [
+    {
+      "path": "registry/ember-burn/ember-burn.tsx",
+      "target": "components/ui/ember-burn.tsx",
+      "type": "registry:ui",
+      "content": "'use client';\n\nimport { forwardRef } from 'react';\nimport {\n  EmberBurn as EmberBurnPrimitive,\n  type EmberBurnHandle,\n  type EmberBurnProps,\n} from '@dentryrocks/lab/react';\n\nexport {\n  DEFAULT_EMBER_CONFIG,\n  EMBER_BURN_PRESETS,\n  EMBER_ORIGINS,\n  EMBER_PALETTES,\n  useEmberBurn,\n  type EmberBurnConfig,\n  type EmberBurnHandle,\n  type EmberBurnPreset,\n  type EmberBurnPresetName,\n  type EmberBurnProps,\n  type EmberBurnTriggerOptions,\n  type EmberFrameStats,\n  type EmberOrigin,\n  type EmberPalette,\n  type EmberPhase,\n  type UseEmberBurnResult,\n} from '@dentryrocks/lab/react';\n\nexport const EmberBurn = forwardRef<EmberBurnHandle, EmberBurnProps>(\n  function EmberBurn(props, ref) {\n    return <EmberBurnPrimitive ref={ref} {...props} />;\n  }\n);\n"
+    }
+  ],
+  "docs": "Import { EmberBurn } from \"@/components/ui/ember-burn\" and pass a changing `trigger` prop to smolder and unveil live children beneath the dark charcoal swap."
+}

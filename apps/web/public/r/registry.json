@@ -34,6 +34,22 @@
           "type": "registry:ui"
         }
       ]
+    },
+    {
+      "name": "ember-burn",
+      "type": "registry:ui",
+      "title": "Ember Burn",
+      "description": "Zero-dependency WebGL2 smoldering carbon burn front with razor-thin incandescent filament, patchy cooling rim embers, procedural GPU micro-sparks, and SVG convective heat haze over live DOM.",
+      "dependencies": [
+        "@dentryrocks/lab"
+      ],
+      "files": [
+        {
+          "path": "registry/ember-burn/ember-burn.tsx",
+          "target": "components/ui/ember-burn.tsx",
+          "type": "registry:ui"
+        }
+      ]
     }
   ]
 }

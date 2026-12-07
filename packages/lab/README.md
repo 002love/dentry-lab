@@ -27,6 +27,7 @@ Or add a thin React wrapper directly to `components/ui/` via the shadcn CLI (ins
 ```bash
 pnpm dlx shadcn@latest add https://lab.dentry.rocks/r/dotwave.json
 pnpm dlx shadcn@latest add https://lab.dentry.rocks/r/liquid-mercury.json
+pnpm dlx shadcn@latest add https://lab.dentry.rocks/r/ember-burn.json
 ```
 
 ## Entry Points & Bundle Size
@@ -137,6 +138,7 @@ Both effects include showcase presets (2.1–2.9s) and fast product-UI presets (
 
 - **`DOTWAVE_PRESETS`**: `quickSwitch` (900ms), `monoMinimal` (2100ms), `auroraBurst` (2500ms), `prismDissolve` (2600ms), `solarWave` (2900ms)
 - **`LIQUID_MERCURY_PRESETS`**: `quickMelt` (950ms), `cobaltGlass` (2150ms), `quicksilver` (2200ms), `obsidianInk` (2300ms), `moltenGold` (2350ms)
+- **`EMBER_BURN_PRESETS`**: `quickScorch` (950ms), `silverCinder` (2400ms), `arcWeld` (2450ms), `carbonEmber` (2600ms), `arcaneAsh` (2650ms)
 
 ## Limitations & Fallbacks
 

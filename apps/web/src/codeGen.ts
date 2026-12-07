@@ -1,7 +1,10 @@
 import {
   DEFAULT_CONFIG,
+  DEFAULT_EMBER_CONFIG,
   DEFAULT_MERCURY_CONFIG,
   type DotWaveConfig,
+  type EmberBurnConfig,
+  type EmberPalette,
   type LiquidMercuryConfig,
   type MercuryMaterial,
   type WavePalette,
@@ -9,12 +12,15 @@ import {
 
 export type PaletteMode = 'auto' | WavePalette;
 export type MaterialMode = 'auto' | MercuryMaterial;
+export type EmberPaletteMode = 'auto' | EmberPalette;
 export type CodeFormat = 'react' | 'vanilla';
 export type PackageManager = 'pnpm' | 'npm' | 'bun' | 'yarn';
+export type RegistrySlug = 'dotwave' | 'liquid-mercury' | 'ember-burn';
 
 export const REGISTRY_BASE_URL = 'https://lab.dentry.rocks/r';
 export const REGISTRY_ITEM_URL = `${REGISTRY_BASE_URL}/dotwave.json`;
 export const MERCURY_REGISTRY_ITEM_URL = `${REGISTRY_BASE_URL}/liquid-mercury.json`;
+export const EMBER_REGISTRY_ITEM_URL = `${REGISTRY_BASE_URL}/ember-burn.json`;
 export const GITHUB_REPO = '002love/dentry-lab';
 export const GITHUB_URL = `https://github.com/${GITHUB_REPO}`;
 
@@ -75,6 +81,36 @@ export const MERCURY_MATERIAL_SWATCHES: Record<
   },
 };
 
+/**
+ * Ember palette swatches mirrored from packages/lab/src/effects/ember/shader.ts.
+ */
+export const EMBER_PALETTE_SWATCHES: Record<
+  EmberPaletteMode,
+  { label: string; gradient: string }
+> = {
+  auto: {
+    label: 'Auto (state-linked)',
+    gradient:
+      'linear-gradient(135deg, #2a0a06 0%, #ff7a18 46%, #0c0c0e 48%, #0c0c0e 52%, #1652d8 54%, #7ee2ff 100%)',
+  },
+  ember: {
+    label: 'Ember',
+    gradient: 'linear-gradient(135deg, #1a0604 0%, #b91c1c 40%, #ff7a18 76%, #ffefc4 100%)',
+  },
+  plasma: {
+    label: 'Plasma',
+    gradient: 'linear-gradient(135deg, #07122c 0%, #1652d8 42%, #38c4ff 76%, #d8f4ff 100%)',
+  },
+  violet: {
+    label: 'Violet',
+    gradient: 'linear-gradient(135deg, #1b0526 0%, #8b1ec4 42%, #f048a8 76%, #fde2f8 100%)',
+  },
+  ash: {
+    label: 'Ash',
+    gradient: 'linear-gradient(135deg, #111216 0%, #5e6675 45%, #b5bfd1 78%, #ebeff7 100%)',
+  },
+};
+
 export const PALETTE_GLOW: Record<WavePalette, string> = {
   warm: 'radial-gradient(ellipse 56% 52% at 50% 48%, rgba(247, 89, 31, 0.22) 0%, rgba(252, 219, 97, 0.08) 44%, transparent 74%)',
   prism:
@@ -94,8 +130,19 @@ export const MERCURY_GLOW: Record<MercuryMaterial, string> = {
     'radial-gradient(ellipse 56% 52% at 50% 48%, rgba(89, 180, 255, 0.22) 0%, rgba(29, 87, 201, 0.09) 44%, transparent 74%)',
 };
 
+export const EMBER_GLOW: Record<EmberPalette, string> = {
+  ember:
+    'radial-gradient(ellipse 56% 52% at 50% 48%, rgba(255, 122, 24, 0.22) 0%, rgba(185, 28, 28, 0.09) 44%, transparent 74%)',
+  plasma:
+    'radial-gradient(ellipse 56% 52% at 50% 48%, rgba(56, 196, 255, 0.22) 0%, rgba(22, 82, 216, 0.09) 44%, transparent 74%)',
+  violet:
+    'radial-gradient(ellipse 56% 52% at 50% 48%, rgba(240, 72, 168, 0.20) 0%, rgba(139, 30, 196, 0.09) 44%, transparent 74%)',
+  ash:
+    'radial-gradient(ellipse 56% 52% at 50% 48%, rgba(181, 191, 209, 0.14) 0%, rgba(94, 102, 117, 0.06) 44%, transparent 74%)',
+};
+
 export const STATIC_USAGE_SNIPPETS: Record<
-  'dotwave' | 'liquid-mercury',
+  RegistrySlug,
   { reactFilename: string; vanillaFilename: string; react: string; vanilla: string }
 > = {
   dotwave: {
@@ -186,6 +233,48 @@ button.addEventListener('click', () => {
   });
 });`,
   },
+  'ember-burn': {
+    reactFilename: 'VaultCard.tsx',
+    vanillaFilename: 'vault-card.ts',
+    react: `import { useState } from 'react';
+import { EmberBurn } from '@dentryrocks/lab/react';
+
+export function VaultCard() {
+  const [step, setStep] = useState(0);
+  const purged = step % 2 === 1;
+
+  return (
+    <EmberBurn
+      trigger={step}
+      palette={purged ? 'ember' : 'plasma'}
+      className="rounded-[26px] bg-[#1b1b1b] p-6"
+    >
+      <p className="text-sm text-neutral-400">{purged ? 'Purge Confirmed' : 'API Secret · Live'}</p>
+      <p className="mt-1 font-mono text-3xl">{purged ? '0 bytes' : 'sk_9f4'}</p>
+      <button
+        onClick={() => setStep((s) => s + 1)}
+        className="mt-6 rounded-full bg-white px-5 py-2.5 text-sm font-medium text-black"
+      >
+        {purged ? 'Provision Fresh Key' : 'Revoke & Burn'}
+      </button>
+    </EmberBurn>
+  );
+}`,
+    vanilla: `import { createEmberBurn } from '@dentryrocks/lab/ember';
+
+const burn = createEmberBurn({
+  card: document.querySelector('#vault-card')!,
+  content: document.querySelector('#vault-content')!,
+  palette: 'ember',
+  origin: 'bottom',
+});
+
+button.addEventListener('click', () => {
+  burn.trigger('ember', () => {
+    statusEl.textContent = 'Purge Confirmed';
+  });
+});`,
+  },
 };
 
 export interface SnippetOptions {
@@ -200,13 +289,19 @@ export interface MercurySnippetOptions {
   affectButton: boolean;
 }
 
+export interface EmberSnippetOptions {
+  config: EmberBurnConfig;
+  paletteMode: EmberPaletteMode;
+  affectButton: boolean;
+}
+
 function fmtNum(n: number, decimals = 2): string {
   return Number(n.toFixed(decimals)).toString();
 }
 
 export function getShadcnAddCommand(
   pm: PackageManager,
-  registrySlug: 'dotwave' | 'liquid-mercury' = 'dotwave'
+  registrySlug: RegistrySlug = 'dotwave'
 ): string {
   const url = `${REGISTRY_BASE_URL}/${registrySlug}.json`;
   switch (pm) {
@@ -473,6 +568,124 @@ document.querySelector('#cta')!.addEventListener('click', () => {
 });`;
 }
 
+export function generateEmberPropsSnippet({
+  config,
+  paletteMode,
+  affectButton,
+}: EmberSnippetOptions): string {
+  const lines: string[] = [];
+
+  if (paletteMode === 'auto') {
+    lines.push(`palette={step === 'purged' ? 'plasma' : step === 'archived' ? 'violet' : 'ember'}`);
+  } else {
+    lines.push(`palette="${paletteMode}"`);
+  }
+
+  if (config.origin !== DEFAULT_EMBER_CONFIG.origin) lines.push(`origin="${config.origin}"`);
+  if (config.durationMs !== DEFAULT_EMBER_CONFIG.durationMs)
+    lines.push(`durationMs={${config.durationMs}}`);
+  if (Math.abs(config.sparks - DEFAULT_EMBER_CONFIG.sparks) > 0.005)
+    lines.push(`sparks={${fmtNum(config.sparks)}}`);
+  if (Math.abs(config.roughness - DEFAULT_EMBER_CONFIG.roughness) > 0.005)
+    lines.push(`roughness={${fmtNum(config.roughness)}}`);
+  if (Math.abs(config.heatHaze - DEFAULT_EMBER_CONFIG.heatHaze) > 0.005)
+    lines.push(`heatHaze={${fmtNum(config.heatHaze)}}`);
+  if (Math.abs(config.glow - DEFAULT_EMBER_CONFIG.glow) > 0.005)
+    lines.push(`glow={${fmtNum(config.glow)}}`);
+  if (config.breathe !== DEFAULT_EMBER_CONFIG.breathe)
+    lines.push(`breathe={${config.breathe}}`);
+  if (!affectButton) lines.push('overlay={ctaButton}');
+
+  return `<EmberBurn\n  trigger={step}\n${lines.map((l) => `  ${l}`).join('\n')}\n>\n  {/* live vault card */}\n</EmberBurn>`;
+}
+
+export function generateEmberReactSnippet({
+  config,
+  paletteMode,
+  affectButton,
+}: EmberSnippetOptions): string {
+  const props: string[] = ['trigger={step}'];
+
+  if (paletteMode === 'auto') {
+    props.push(
+      `palette={step === 'purged' ? 'plasma' : step === 'archived' ? 'violet' : 'ember'}`
+    );
+  } else {
+    props.push(`palette="${paletteMode}"`);
+  }
+
+  props.push(`origin="${config.origin}"`);
+  props.push(`durationMs={${config.durationMs}}`);
+  props.push(`sparks={${fmtNum(config.sparks)}}`);
+  props.push(`roughness={${fmtNum(config.roughness)}}`);
+  props.push(`heatHaze={${fmtNum(config.heatHaze)}}`);
+  props.push(`glow={${fmtNum(config.glow)}}`);
+  props.push(`breathe={${config.breathe}}`);
+
+  if (!affectButton) {
+    props.push(
+      `overlay={\n        <button onClick={advance}>\n          {step === 'active' ? 'Archive & Seal' : step === 'archived' ? 'Purge Permanently' : 'Provision Fresh Key'}\n        </button>\n      }`
+    );
+  }
+
+  const propsBlock = props.map((p) => `      ${p}`).join('\n');
+
+  const innerCta = affectButton
+    ? `\n      <button onClick={advance}>\n        {step === 'active' ? 'Archive & Seal' : step === 'archived' ? 'Purge Permanently' : 'Provision Fresh Key'}\n      </button>`
+    : '';
+
+  return `import { useState } from 'react';
+import { EmberBurn } from '@dentryrocks/lab/react';
+
+export function VaultCard() {
+  const [step, setStep] = useState<'active' | 'archived' | 'purged'>('active');
+  const advance = () =>
+    setStep((s) => (s === 'active' ? 'archived' : s === 'archived' ? 'purged' : 'active'));
+
+  return (
+    <EmberBurn
+${propsBlock}
+    >
+      <VaultSummary step={step} />${innerCta}
+    </EmberBurn>
+  );
+}`;
+}
+
+export function generateEmberVanillaSnippet({
+  config,
+  paletteMode,
+}: EmberSnippetOptions): string {
+  const paletteExpr =
+    paletteMode === 'auto'
+      ? `step === 'active' ? 'ember' : step === 'archived' ? 'violet' : 'plasma'`
+      : `'${paletteMode}'`;
+
+  return `import { createEmberBurn } from '@dentryrocks/lab/ember';
+
+const burn = createEmberBurn({
+  card: document.querySelector('#vault-card')!,
+  content: document.querySelector('#vault-content')!,
+  origin: '${config.origin}',
+  durationMs: ${config.durationMs},
+  sparks: ${fmtNum(config.sparks)},
+  roughness: ${fmtNum(config.roughness)},
+  heatHaze: ${fmtNum(config.heatHaze)},
+  glow: ${fmtNum(config.glow)},
+  breathe: ${config.breathe},
+});
+
+let step: 'active' | 'archived' | 'purged' = 'active';
+
+document.querySelector('#cta')!.addEventListener('click', () => {
+  const next = step === 'active' ? 'archived' : step === 'archived' ? 'purged' : 'active';
+  burn.trigger(${paletteExpr}, () => {
+    step = next;
+    renderVault(next);
+  });
+});`;
+}
+
 export interface ApiPropRow {
   prop: string;
   type: string;
@@ -654,6 +867,100 @@ export const MERCURY_API_PROPS: readonly ApiPropRow[] = [
     type: 'number',
     defaultValue: 'auto',
     description: 'Rounded box SDF corner radius in CSS px (auto-detected from computed style).',
+  },
+  {
+    prop: 'onSwap / onStats / onComplete',
+    type: 'callbacks',
+    defaultValue: '—',
+    description: 'Lifecycle hooks for midpoint DOM swap and per-frame FPS telemetry.',
+  },
+];
+
+export const EMBER_API_PROPS: readonly ApiPropRow[] = [
+  {
+    prop: 'trigger',
+    type: 'unknown',
+    defaultValue: '—',
+    description:
+      'Changing this value starts a smoldering burn transition. Children swap invisibly at ~0.14 beneath the dark carbon char before the incandescent front unveils the new state.',
+  },
+  {
+    prop: 'palette',
+    type: "'ember' | 'plasma' | 'violet' | 'ash'",
+    defaultValue: "'ember'",
+    description:
+      'Restrained high-contrast ember color ramp: classic amber carbon, electric arc plasma, arcane violet, or monochrome silver ash.',
+  },
+  {
+    prop: 'origin',
+    type: "'bottom' | 'corner' | 'center' | 'top'",
+    defaultValue: "'bottom'",
+    description: 'Ignition geometry for the organic fBM burn front and synchronized heat haze.',
+  },
+  {
+    prop: 'durationMs',
+    type: 'number',
+    defaultValue: '2600',
+    description:
+      'Total transition duration in milliseconds, including patchy cooling rim embers and rising micro-sparks.',
+  },
+  {
+    prop: 'sparks',
+    type: 'number (0..1)',
+    defaultValue: '0.82',
+    description:
+      'Density and lingering lifetime of the 2-layer procedural rising micro-sparks and perimeter coals.',
+  },
+  {
+    prop: 'roughness',
+    type: 'number (0..1)',
+    defaultValue: '0.62',
+    description:
+      'Organic jaggedness of the 3-octave upward-drifting fBM burn contour.',
+  },
+  {
+    prop: 'heatHaze',
+    type: 'number (0..2)',
+    defaultValue: '1.0',
+    description:
+      'Convective SVG feDisplacementMap thermal mirage shimmering live typography along the hot edge (0 disables).',
+  },
+  {
+    prop: 'glow',
+    type: 'number (0.4..1.8)',
+    defaultValue: '1.05',
+    description: 'Incandescent filament luminance, ember halo, and spark brightness multiplier.',
+  },
+  {
+    prop: 'breathe',
+    type: 'boolean',
+    defaultValue: 'true',
+    description: 'Subtle tactile container inhale (~0.988 scale) during ignition before the front surges.',
+  },
+  {
+    prop: 'originPoint',
+    type: '[number, number] | null',
+    defaultValue: 'null',
+    description: 'Optional normalized WebGL UV point [x, y] to ignite radially from a specific click coordinate.',
+  },
+  {
+    prop: 'overlay',
+    type: 'ReactNode',
+    defaultValue: 'undefined',
+    description:
+      'Optional slot rendered crisp above the WebGL ember layer (swaps in sync at onSwap).',
+  },
+  {
+    prop: 'bgColor',
+    type: 'string | [number, number, number]',
+    defaultValue: 'auto',
+    description: 'Surface color for heat-haze overscan bleed and dark matte charcoal veil base.',
+  },
+  {
+    prop: 'borderRadius',
+    type: 'number',
+    defaultValue: 'auto',
+    description: 'Rounded box SDF corner radius in CSS px for the cooling perimeter ember rim.',
   },
   {
     prop: 'onSwap / onStats / onComplete',

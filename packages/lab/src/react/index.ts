@@ -8,6 +8,13 @@ export {
 } from './DotWave.js';
 export { useDotWave, type UseDotWaveResult } from './useDotWave.js';
 export {
+  EmberBurn,
+  type EmberBurnHandle,
+  type EmberBurnProps,
+  type EmberBurnTriggerOptions,
+} from './EmberBurn.js';
+export { useEmberBurn, type UseEmberBurnResult } from './useEmberBurn.js';
+export {
   LiquidMercury,
   type LiquidMercuryHandle,
   type LiquidMercuryProps,
@@ -17,6 +24,19 @@ export {
   useLiquidMercury,
   type UseLiquidMercuryResult,
 } from './useLiquidMercury.js';
+export {
+  DEFAULT_EMBER_CONFIG,
+  EMBER_BURN_PRESETS,
+  EMBER_ORIGINS,
+  EMBER_PALETTES,
+  type EmberBurnConfig,
+  type EmberBurnPreset,
+  type EmberBurnPresetName,
+  type EmberFrameStats,
+  type EmberOrigin,
+  type EmberPalette,
+  type EmberPhase,
+} from '../effects/ember/index.js';
 export {
   DEFAULT_CONFIG,
   DEFAULT_DOTWAVE_CONFIG,

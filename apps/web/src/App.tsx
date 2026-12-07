@@ -1,4 +1,8 @@
-import type { DotWavePresetName, LiquidMercuryPresetName } from '@dentryrocks/lab/react';
+import type {
+  DotWavePresetName,
+  EmberBurnPresetName,
+  LiquidMercuryPresetName,
+} from '@dentryrocks/lab/react';
 import { useCallback, useEffect, useState } from 'react';
 import type { EffectId } from '@/cardStates';
 import type { PackageManager } from '@/codeGen';
@@ -7,6 +11,7 @@ import { SiteHeader } from '@/components/SiteHeader';
 import { SiteSidebar } from '@/components/SiteSidebar';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { DotWaveView } from '@/views/DotWaveView';
+import { EmberBurnView } from '@/views/EmberBurnView';
 import { LiquidMercuryView } from '@/views/LiquidMercuryView';
 
 const PACKAGE_MANAGERS: readonly PackageManager[] = ['pnpm', 'npm', 'bun', 'yarn'];
@@ -31,6 +36,9 @@ function readInitialEffect(): EffectId {
   if (effect === 'mercury' || effect === 'liquid-mercury') {
     return 'mercury';
   }
+  if (effect === 'ember' || effect === 'ember-burn') {
+    return 'ember';
+  }
   return 'dotwave';
 }
 
@@ -47,6 +55,8 @@ export function App() {
     useState<DotWavePresetName | null>(null);
   const [pendingMercuryPreset, setPendingMercuryPreset] =
     useState<LiquidMercuryPresetName | null>(null);
+  const [pendingEmberPreset, setPendingEmberPreset] =
+    useState<EmberBurnPresetName | null>(null);
 
   useEffect(() => {
     try {
@@ -188,8 +198,19 @@ export function App() {
     [activeEffect, handleSelectEffect]
   );
 
+  const handleApplyEmberPreset = useCallback(
+    (preset: EmberBurnPresetName) => {
+      if (activeEffect !== 'ember') {
+        handleSelectEffect('ember', 'playground');
+      }
+      setPendingEmberPreset(preset);
+    },
+    [activeEffect, handleSelectEffect]
+  );
+
   const consumeDotWavePreset = useCallback(() => setPendingDotWavePreset(null), []);
   const consumeMercuryPreset = useCallback(() => setPendingMercuryPreset(null), []);
+  const consumeEmberPreset = useCallback(() => setPendingEmberPreset(null), []);
 
   return (
     <TooltipProvider delayDuration={220}>
@@ -221,7 +242,7 @@ export function App() {
                 pendingPreset={pendingDotWavePreset}
                 onConsumePendingPreset={consumeDotWavePreset}
               />
-            ) : (
+            ) : activeEffect === 'mercury' ? (
               <LiquidMercuryView
                 pm={pm}
                 onPmChange={setPm}
@@ -230,6 +251,16 @@ export function App() {
                 searchOpen={searchOpen}
                 pendingPreset={pendingMercuryPreset}
                 onConsumePendingPreset={consumeMercuryPreset}
+              />
+            ) : (
+              <EmberBurnView
+                pm={pm}
+                onPmChange={setPm}
+                stageTab={stageTab}
+                onStageTabChange={setStageTab}
+                searchOpen={searchOpen}
+                pendingPreset={pendingEmberPreset}
+                onConsumePendingPreset={consumeEmberPreset}
               />
             )}
           </main>
@@ -243,6 +274,7 @@ export function App() {
           onOpenCodeTab={() => setStageTab('code')}
           onApplyDotWavePreset={handleApplyDotWavePreset}
           onApplyMercuryPreset={handleApplyMercuryPreset}
+          onApplyEmberPreset={handleApplyEmberPreset}
           pm={pm}
         />
       </div>
