@@ -3,11 +3,12 @@ import type {
   EmberPalette,
   MercuryMaterial,
   SignalPalette,
+  PrismGlass,
   WavePalette,
 } from '@dentryrocks/lab';
 import type { ReactNode } from 'react';
 
-export type EffectId = 'dotwave' | 'mercury' | 'ember' | 'dither' | 'signal';
+export type EffectId = 'dotwave' | 'mercury' | 'ember' | 'dither' | 'signal' | 'prism';
 
 export type CardEnv = 'staging' | 'production';
 
@@ -650,5 +651,118 @@ export const SIGNAL_STATES: Record<SignalStateId, SignalCardStateData> = {
         />
       </svg>
     ),
+  },
+};
+
+export type LensStateId = 'wide' | 'portrait' | 'macro';
+
+export interface LensCardStateData {
+  id: LensStateId;
+  nextId: LensStateId;
+  subtitle: string;
+  metricValue: string;
+  metricUnit: string;
+  rows: readonly [string, string][];
+  cta: string;
+  defaultGlass: PrismGlass;
+  emblem: ReactNode;
+}
+
+function ApertureEmblem({ blades, open }: { blades: number; open: number }) {
+  const cx = 18;
+  const cy = 18;
+  const outer = 13.5;
+  const inner = 4 + open * 5.2;
+  const lines: ReactNode[] = [];
+  for (let i = 0; i < blades; i++) {
+    const a = (i / blades) * Math.PI * 2 - Math.PI / 2;
+    const b = a + (Math.PI * 2) / blades;
+    const x1 = cx + Math.cos(a) * inner;
+    const y1 = cy + Math.sin(a) * inner;
+    const x2 = cx + Math.cos(b + 0.55) * outer;
+    const y2 = cy + Math.sin(b + 0.55) * outer;
+    lines.push(
+      <line
+        key={i}
+        x1={x1.toFixed(2)}
+        y1={y1.toFixed(2)}
+        x2={x2.toFixed(2)}
+        y2={y2.toFixed(2)}
+        stroke="currentColor"
+        strokeOpacity="0.62"
+        strokeWidth="1.2"
+        strokeLinecap="round"
+      />
+    );
+  }
+  return (
+    <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle
+        cx="18"
+        cy="18"
+        r="15"
+        stroke="currentColor"
+        strokeOpacity="0.24"
+        strokeWidth="1.25"
+      />
+      <circle
+        cx="18"
+        cy="18"
+        r="13.5"
+        stroke="currentColor"
+        strokeOpacity="0.38"
+        strokeWidth="1"
+      />
+      {lines}
+      <circle cx="18" cy="18" r={inner.toFixed(2)} fill="currentColor" fillOpacity="0.12" />
+    </svg>
+  );
+}
+
+export const PRISM_STATES: Record<LensStateId, LensCardStateData> = {
+  wide: {
+    id: 'wide',
+    nextId: 'portrait',
+    subtitle: 'Prime Lens · Wide',
+    metricValue: '35',
+    metricUnit: 'mm · f/1.4',
+    rows: [
+      ['Field of view', '63.4° diagonal'],
+      ['Close focus', '0.30 m · 1:5.2'],
+      ['Coating', 'Nano · 14 layers'],
+    ],
+    cta: 'Mount Portrait 85',
+    defaultGlass: 'crystal',
+    emblem: <ApertureEmblem blades={9} open={0.9} />,
+  },
+  portrait: {
+    id: 'portrait',
+    nextId: 'macro',
+    subtitle: 'Prime Lens · Portrait',
+    metricValue: '85',
+    metricUnit: 'mm · f/1.8',
+    rows: [
+      ['Bokeh', '11 blades · round'],
+      ['Close focus', '0.80 m · 1:8.3'],
+      ['Elements', '10 in 8 groups'],
+    ],
+    cta: 'Mount Macro 100',
+    defaultGlass: 'smoked',
+    emblem: <ApertureEmblem blades={11} open={0.55} />,
+  },
+  macro: {
+    id: 'macro',
+    nextId: 'wide',
+    subtitle: 'Prime Lens · Macro',
+    metricValue: '1:1',
+    metricUnit: 'magnification',
+    rows: [
+      ['Working distance', '14.9 cm'],
+      ['Aperture', 'f/2.8 – f/32'],
+      ['Stabilizer', 'Hybrid · 5 stops'],
+    ],
+    cta: 'Mount Wide 35',
+    defaultGlass: 'dichroic',
+    emblem: <ApertureEmblem blades={7} open={0.25} />,
   },
 };
