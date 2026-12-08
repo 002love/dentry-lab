@@ -22,6 +22,10 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./dither": {
+      "types": "./dist/effects/dither/index.d.ts",
+      "import": "./dist/dither/index.js"
+    },
     "./dotwave": {
       "types": "./dist/effects/dotwave/index.d.ts",
       "import": "./dist/dotwave/index.js"
@@ -33,6 +37,10 @@
     "./mercury": {
       "types": "./dist/effects/mercury/index.d.ts",
       "import": "./dist/mercury/index.js"
+    },
+    "./signal": {
+      "types": "./dist/effects/signal/index.d.ts",
+      "import": "./dist/signal/index.js"
     },
     "./react": {
       "types": "./dist/react/index.d.ts",

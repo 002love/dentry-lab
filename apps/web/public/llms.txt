@@ -4,7 +4,7 @@
 
 - Playground: https://lab.dentry.rocks
 - Package: `@dentryrocks/lab` (MIT, 0 runtime dependencies, optional `react >= 18` peer dependency)
-- Effects: `DotWave` (halftone wave + RGB chromatic refraction), `LiquidMercury` (metaballs / ink / Voronoi liquid metal + convex glass droplet lensing), `EmberBurn` (smoldering carbon burn front + procedural GPU sparks + SVG convective heat haze)
+- Effects: `DotWave` (halftone wave + RGB chromatic refraction), `LiquidMercury` (metaballs / ink / Voronoi liquid metal + convex glass droplet lensing), `EmberBurn` (smoldering carbon burn front + procedural GPU sparks + SVG convective heat haze), `BayerDither` (e-ink refresh: true ordered Bayer 8×8 / 4×4 dither mask + razor-thin scan beam + residual edge-pixel settle + stepped SVG line shift), `SignalLock` (CRT / oscilloscope relock: SVG h-sync tear + R/B beam misconvergence, phosphor beam collapse, spring-loaded convergence snap, scanlines + V-sync sweep)
 
 ## Install
 
@@ -18,15 +18,19 @@ Or via shadcn CLI (installs `@dentryrocks/lab` and adds a thin wrapper in `compo
 pnpm dlx shadcn@latest add https://lab.dentry.rocks/r/dotwave.json
 pnpm dlx shadcn@latest add https://lab.dentry.rocks/r/liquid-mercury.json
 pnpm dlx shadcn@latest add https://lab.dentry.rocks/r/ember-burn.json
+pnpm dlx shadcn@latest add https://lab.dentry.rocks/r/bayer-dither.json
+pnpm dlx shadcn@latest add https://lab.dentry.rocks/r/signal-lock.json
 ```
 
 ## Entry Points
 
-- `@dentryrocks/lab` — full framework-agnostic core (DotWave, LiquidMercury, EmberBurn, WebGL2 & SVG engine)
+- `@dentryrocks/lab` — full framework-agnostic core (DotWave, LiquidMercury, EmberBurn, BayerDither, SignalLock, WebGL2 & SVG engine)
 - `@dentryrocks/lab/dotwave` — DotWave controller & presets only
 - `@dentryrocks/lab/mercury` — LiquidMercury controller & presets only
 - `@dentryrocks/lab/ember` — EmberBurn controller & presets only
-- `@dentryrocks/lab/react` — `"use client"` React components (`DotWave`, `LiquidMercury`, `EmberBurn`) and hooks (`useDotWave`, `useLiquidMercury`, `useEmberBurn`)
+- `@dentryrocks/lab/dither` — BayerDither controller & presets only
+- `@dentryrocks/lab/signal` — SignalLock controller & presets only
+- `@dentryrocks/lab/react` — `"use client"` React components (`DotWave`, `LiquidMercury`, `EmberBurn`, `BayerDither`, `SignalLock`) and hooks (`useDotWave`, `useLiquidMercury`, `useEmberBurn`, `useBayerDither`, `useSignalLock`)
 
 ## Quick Examples
 
@@ -50,6 +54,33 @@ export function Modal({ plan, children }: { plan: string; children: React.ReactN
 }
 ```
 
+### React — BayerDither
+
+```tsx
+import { BayerDither } from '@dentryrocks/lab/react';
+
+export function Recorder({ state, children }: { state: string; children: React.ReactNode }) {
+  return (
+    <BayerDither trigger={state} palette="eink" direction="top" matrix="bayer8" pixelSize={3}>
+      {children}
+    </BayerDither>
+  );
+}
+```
+
+BayerDither props: `palette` (`eink | phosphor | laser | cyber`), `direction` (`top | bottom | left | radial`), `matrix` (`bayer8 | bayer4 | stochastic`), `pixelSize` (2–6), `scanGlow` (0–1.6), `scanJitter` (0–2), `settleTail` (0–1), `durationMs` (default 1900), `breathe`. DOM swaps at ~0.16 under the fully closed dither mask.
+
+### React — SignalLock
+
+```tsx
+import { SignalLock } from '@dentryrocks/lab/react';
+
+export function Monitor({ feed, children }: { feed: string; children: React.ReactNode }) {
+  // palette: 'pvm' | 'amber' | 'phosphor' | 'vapor'; content gets an opaque bg + 18px bleed
+  return <SignalLock trigger={feed} palette="pvm" durationMs={1450}>{children}</SignalLock>;
+}
+```
+
 ### Vanilla TS
 
 ```ts
@@ -64,4 +95,4 @@ wave.trigger('warm', () => { /* swap DOM at hidden midpoint */ });
 - Shared lazy WebGL2 context pool: mounting 20+ cards on a page uses 0 contexts until triggered and at most 1 shared WebGL2 context overall.
 - Auto-pauses animations on `document.hidden` (`visibilitychange`) and when scrolled out of the viewport (`IntersectionObserver`).
 - Handles `webglcontextlost` / `webglcontextrestored`, honors `prefers-reduced-motion`, and falls back to an immediate clean DOM swap when WebGL2 is unavailable.
-- Fast product presets: `DOTWAVE_PRESETS.quickSwitch` (900ms), `LIQUID_MERCURY_PRESETS.quickMelt` (950ms), and `EMBER_BURN_PRESETS.quickScorch` (950ms).
+- Fast product presets: `DOTWAVE_PRESETS.quickSwitch` (900ms), `LIQUID_MERCURY_PRESETS.quickMelt` (950ms), `EMBER_BURN_PRESETS.quickScorch` (950ms), `BAYER_DITHER_PRESETS.quickRefresh` (900ms), and `SIGNAL_LOCK_PRESETS.quickLock` (900ms).

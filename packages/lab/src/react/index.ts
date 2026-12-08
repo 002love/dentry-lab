@@ -1,6 +1,13 @@
 'use client';
 
 export {
+  BayerDither,
+  type BayerDitherHandle,
+  type BayerDitherProps,
+  type BayerDitherTriggerOptions,
+} from './BayerDither.js';
+export { useBayerDither, type UseBayerDitherResult } from './useBayerDither.js';
+export {
   DotWave,
   type DotWaveHandle,
   type DotWaveProps,
@@ -24,6 +31,13 @@ export {
   useLiquidMercury,
   type UseLiquidMercuryResult,
 } from './useLiquidMercury.js';
+export {
+  SignalLock,
+  type SignalLockHandle,
+  type SignalLockProps,
+  type SignalLockTriggerOptions,
+} from './SignalLock.js';
+export { useSignalLock, type UseSignalLockResult } from './useSignalLock.js';
 export {
   DEFAULT_EMBER_CONFIG,
   EMBER_BURN_PRESETS,
@@ -68,3 +82,29 @@ export {
   type MercuryOrigin,
   type MercuryPhase,
 } from '../effects/mercury/index.js';
+export {
+  BAYER_DITHER_PRESETS,
+  DEFAULT_DITHER_CONFIG,
+  DITHER_DIRECTIONS,
+  DITHER_MATRICES,
+  DITHER_PALETTES,
+  type BayerDitherConfig,
+  type BayerDitherPreset,
+  type BayerDitherPresetName,
+  type DitherDirection,
+  type DitherFrameStats,
+  type DitherMatrix,
+  type DitherPalette,
+  type DitherPhase,
+} from '../effects/dither/index.js';
+export {
+  DEFAULT_SIGNAL_CONFIG,
+  SIGNAL_LOCK_PRESETS,
+  SIGNAL_PALETTES,
+  type SignalFrameStats,
+  type SignalLockConfig,
+  type SignalLockPreset,
+  type SignalLockPresetName,
+  type SignalPalette,
+  type SignalPhase,
+} from '../effects/signal/index.js';

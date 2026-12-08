@@ -112,6 +112,76 @@ export const EmberBurn = forwardRef<EmberBurnHandle, EmberBurnProps>(
 );
 `;
 
+const BAYER_DITHER_WRAPPER = `'use client';
+
+import { forwardRef } from 'react';
+import {
+  BayerDither as BayerDitherPrimitive,
+  type BayerDitherHandle,
+  type BayerDitherProps,
+} from '@dentryrocks/lab/react';
+
+export {
+  BAYER_DITHER_PRESETS,
+  DEFAULT_DITHER_CONFIG,
+  DITHER_DIRECTIONS,
+  DITHER_MATRICES,
+  DITHER_PALETTES,
+  useBayerDither,
+  type BayerDitherConfig,
+  type BayerDitherHandle,
+  type BayerDitherPreset,
+  type BayerDitherPresetName,
+  type BayerDitherProps,
+  type BayerDitherTriggerOptions,
+  type DitherDirection,
+  type DitherFrameStats,
+  type DitherMatrix,
+  type DitherPalette,
+  type DitherPhase,
+  type UseBayerDitherResult,
+} from '@dentryrocks/lab/react';
+
+export const BayerDither = forwardRef<BayerDitherHandle, BayerDitherProps>(
+  function BayerDither(props, ref) {
+    return <BayerDitherPrimitive ref={ref} {...props} />;
+  }
+);
+`;
+
+const SIGNAL_LOCK_WRAPPER = `'use client';
+
+import { forwardRef } from 'react';
+import {
+  SignalLock as SignalLockPrimitive,
+  type SignalLockHandle,
+  type SignalLockProps,
+} from '@dentryrocks/lab/react';
+
+export {
+  DEFAULT_SIGNAL_CONFIG,
+  SIGNAL_LOCK_PRESETS,
+  SIGNAL_PALETTES,
+  useSignalLock,
+  type SignalFrameStats,
+  type SignalLockConfig,
+  type SignalLockHandle,
+  type SignalLockPreset,
+  type SignalLockPresetName,
+  type SignalLockProps,
+  type SignalLockTriggerOptions,
+  type SignalPalette,
+  type SignalPhase,
+  type UseSignalLockResult,
+} from '@dentryrocks/lab/react';
+
+export const SignalLock = forwardRef<SignalLockHandle, SignalLockProps>(
+  function SignalLock(props, ref) {
+    return <SignalLockPrimitive ref={ref} {...props} />;
+  }
+);
+`;
+
 const dotwaveItem = {
   $schema: 'https://ui.shadcn.com/schema/registry-item.json',
   name: 'dotwave',
@@ -178,7 +248,51 @@ const emberItem = {
   docs: 'Import { EmberBurn } from "@/components/ui/ember-burn" and pass a changing `trigger` prop to smolder and unveil live children beneath the dark charcoal swap.',
 };
 
-const items = [dotwaveItem, mercuryItem, emberItem];
+const ditherItem = {
+  $schema: 'https://ui.shadcn.com/schema/registry-item.json',
+  name: 'bayer-dither',
+  type: 'registry:ui',
+  title: 'Bayer Dither',
+  author: 'dentry-lab <https://lab.dentry.rocks>',
+  description:
+    'Zero-dependency WebGL2 e-ink refresh: true ordered Bayer 8×8 / 4×4 dither mask with a razor-thin scan beam, quantized trail, residual edge-pixel settle, and a stepped SVG line shift over live DOM.',
+  dependencies: ['@dentryrocks/lab'],
+  devDependencies: [],
+  registryDependencies: [],
+  files: [
+    {
+      path: 'registry/bayer-dither/bayer-dither.tsx',
+      target: 'components/ui/bayer-dither.tsx',
+      type: 'registry:ui',
+      content: BAYER_DITHER_WRAPPER,
+    },
+  ],
+  docs: 'Import { BayerDither } from "@/components/ui/bayer-dither" and pass a changing `trigger` prop to re-ink live children beneath the closed Bayer mask with a scan beam.',
+};
+
+const signalItem = {
+  $schema: 'https://ui.shadcn.com/schema/registry-item.json',
+  name: 'signal-lock',
+  type: 'registry:ui',
+  title: 'Signal Lock',
+  author: 'dentry-lab <https://lab.dentry.rocks>',
+  description:
+    'Zero-dependency analog CRT signal relock: SVG horizontal-sync tear and R/B beam misconvergence over live DOM, collapse into a phosphor beam, damped spring lock-in, and WebGL2 scanlines with a V-sync sweep and rounded phosphor vignette.',
+  dependencies: ['@dentryrocks/lab'],
+  devDependencies: [],
+  registryDependencies: [],
+  files: [
+    {
+      path: 'registry/signal-lock/signal-lock.tsx',
+      target: 'components/ui/signal-lock.tsx',
+      type: 'registry:ui',
+      content: SIGNAL_LOCK_WRAPPER,
+    },
+  ],
+  docs: 'Import { SignalLock } from "@/components/ui/signal-lock" and pass a changing `trigger` prop: the old picture loses sync and collapses into a phosphor beam, children swap invisibly at ~0.24, then the new state snaps into focus.',
+};
+
+const items = [dotwaveItem, mercuryItem, emberItem, ditherItem, signalItem];
 
 const registryManifest = {
   $schema: 'https://ui.shadcn.com/schema/registry.json',

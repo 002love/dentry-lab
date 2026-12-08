@@ -26,6 +26,12 @@ export default defineConfig({
         ),
       },
       {
+        find: /^@dentryrocks\/lab\/dither$/,
+        replacement: fileURLToPath(
+          new URL('../../packages/lab/src/effects/dither/index.ts', import.meta.url),
+        ),
+      },
+      {
         find: /^@dentryrocks\/lab\/dotwave$/,
         replacement: fileURLToPath(
           new URL('../../packages/lab/src/effects/dotwave/index.ts', import.meta.url),
@@ -35,6 +41,12 @@ export default defineConfig({
         find: /^@dentryrocks\/lab\/ember$/,
         replacement: fileURLToPath(
           new URL('../../packages/lab/src/effects/ember/index.ts', import.meta.url),
+        ),
+      },
+      {
+        find: /^@dentryrocks\/lab\/signal$/,
+        replacement: fileURLToPath(
+          new URL('../../packages/lab/src/effects/signal/index.ts', import.meta.url),
         ),
       },
       {

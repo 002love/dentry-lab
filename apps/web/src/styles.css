@@ -330,3 +330,135 @@
   letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
 }
+
+/* Bayer Dither demo: compact hardware field recorder (monochrome, TE / e-ink inspired) */
+.bd-card-inner {
+  padding: 22px 20px 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.bd-body {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.bd-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 22px;
+}
+
+.bd-device {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #8f8f8f;
+}
+
+.bd-device svg {
+  width: 12px;
+  height: 12px;
+  display: block;
+  color: #ededed;
+}
+
+.bd-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 9px 0 8px;
+  border-radius: 999px;
+  background: #232323;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #d6d6d6;
+}
+
+.bd-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 1px;
+  background: #5c5c5c;
+}
+
+.bd-status[data-tone='live'] .bd-status-dot {
+  background: #ff3b30;
+  box-shadow: 0 0 6px rgba(255, 59, 48, 0.55);
+}
+
+.bd-status[data-tone='done'] .bd-status-dot {
+  background: #ededed;
+}
+
+.bd-metric {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.bd-metric-value {
+  font-family: var(--font-mono);
+  font-size: 44px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.05em;
+  font-variant-numeric: tabular-nums;
+  color: #ededed;
+}
+
+.bd-metric-unit {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #8f8f8f;
+}
+
+.bd-caption {
+  margin: 8px 0 0;
+  font-size: 12.5px;
+  font-weight: 450;
+  color: #9a9a9a;
+}
+
+.bd-meter {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 16px;
+}
+
+.bd-panel {
+  width: 100%;
+  margin-top: 16px;
+  background: #232323;
+  border-radius: 14px;
+  padding: 2px 14px;
+}
+
+.bd-panel .panel-row {
+  padding: 11px 0;
+}
+
+.bd-panel .row-value {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: -0.01em;
+}
