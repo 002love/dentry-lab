@@ -59,6 +59,16 @@ const EFFECTS: readonly EffectEntry[] = [
       { id: 'api-reference', label: 'API Reference' },
     ],
   },
+  {
+    id: 'signal',
+    name: 'Signal Lock',
+    anchors: [
+      { id: 'playground', label: 'Playground' },
+      { id: 'installation', label: 'Installation' },
+      { id: 'usage', label: 'Usage' },
+      { id: 'api-reference', label: 'API Reference' },
+    ],
+  },
 ];
 
 function SidebarNav({

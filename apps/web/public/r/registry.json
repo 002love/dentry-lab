@@ -66,6 +66,22 @@
           "type": "registry:ui"
         }
       ]
+    },
+    {
+      "name": "signal-lock",
+      "type": "registry:ui",
+      "title": "Signal Lock",
+      "description": "Zero-dependency analog CRT signal relock: SVG horizontal-sync tear and R/B beam misconvergence over live DOM, collapse into a phosphor beam, damped spring lock-in, and WebGL2 scanlines with a V-sync sweep and rounded phosphor vignette.",
+      "dependencies": [
+        "@dentryrocks/lab"
+      ],
+      "files": [
+        {
+          "path": "registry/signal-lock/signal-lock.tsx",
+          "target": "components/ui/signal-lock.tsx",
+          "type": "registry:ui"
+        }
+      ]
     }
   ]
 }

@@ -32,6 +32,13 @@ export {
   type UseLiquidMercuryResult,
 } from './useLiquidMercury.js';
 export {
+  SignalLock,
+  type SignalLockHandle,
+  type SignalLockProps,
+  type SignalLockTriggerOptions,
+} from './SignalLock.js';
+export { useSignalLock, type UseSignalLockResult } from './useSignalLock.js';
+export {
   DEFAULT_EMBER_CONFIG,
   EMBER_BURN_PRESETS,
   EMBER_ORIGINS,
@@ -90,3 +97,14 @@ export {
   type DitherPalette,
   type DitherPhase,
 } from '../effects/dither/index.js';
+export {
+  DEFAULT_SIGNAL_CONFIG,
+  SIGNAL_LOCK_PRESETS,
+  SIGNAL_PALETTES,
+  type SignalFrameStats,
+  type SignalLockConfig,
+  type SignalLockPreset,
+  type SignalLockPresetName,
+  type SignalPalette,
+  type SignalPhase,
+} from '../effects/signal/index.js';

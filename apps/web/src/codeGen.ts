@@ -5,11 +5,14 @@ import {
   DEFAULT_MERCURY_CONFIG,
   type BayerDitherConfig,
   type DitherPalette,
+  DEFAULT_SIGNAL_CONFIG,
   type DotWaveConfig,
   type EmberBurnConfig,
   type EmberPalette,
   type LiquidMercuryConfig,
   type MercuryMaterial,
+  type SignalLockConfig,
+  type SignalPalette,
   type WavePalette,
 } from '@dentryrocks/lab';
 
@@ -17,15 +20,22 @@ export type PaletteMode = 'auto' | WavePalette;
 export type MaterialMode = 'auto' | MercuryMaterial;
 export type EmberPaletteMode = 'auto' | EmberPalette;
 export type DitherPaletteMode = 'auto' | DitherPalette;
+export type SignalPaletteMode = 'auto' | SignalPalette;
 export type CodeFormat = 'react' | 'vanilla';
 export type PackageManager = 'pnpm' | 'npm' | 'bun' | 'yarn';
-export type RegistrySlug = 'dotwave' | 'liquid-mercury' | 'ember-burn' | 'bayer-dither';
+export type RegistrySlug =
+  | 'dotwave'
+  | 'liquid-mercury'
+  | 'ember-burn'
+  | 'bayer-dither'
+  | 'signal-lock';
 
 export const REGISTRY_BASE_URL = 'https://lab.dentry.rocks/r';
 export const REGISTRY_ITEM_URL = `${REGISTRY_BASE_URL}/dotwave.json`;
 export const MERCURY_REGISTRY_ITEM_URL = `${REGISTRY_BASE_URL}/liquid-mercury.json`;
 export const EMBER_REGISTRY_ITEM_URL = `${REGISTRY_BASE_URL}/ember-burn.json`;
 export const DITHER_REGISTRY_ITEM_URL = `${REGISTRY_BASE_URL}/bayer-dither.json`;
+export const SIGNAL_REGISTRY_ITEM_URL = `${REGISTRY_BASE_URL}/signal-lock.json`;
 export const GITHUB_REPO = '002love/dentry-lab';
 export const GITHUB_URL = `https://github.com/${GITHUB_REPO}`;
 
@@ -147,6 +157,36 @@ export const DITHER_PALETTE_SWATCHES: Record<
   },
 };
 
+/**
+ * Phosphor palette swatches mirrored from packages/lab/src/effects/signal/shader.ts.
+ */
+export const SIGNAL_PALETTE_SWATCHES: Record<
+  SignalPaletteMode,
+  { label: string; gradient: string }
+> = {
+  auto: {
+    label: 'Auto (state-linked)',
+    gradient:
+      'linear-gradient(135deg, #0b1220 0%, #9ec7ff 46%, #0c0c0e 48%, #0c0c0e 52%, #ffaa22 54%, #38f278 100%)',
+  },
+  pvm: {
+    label: 'Studio PVM',
+    gradient: 'linear-gradient(135deg, #0b1220 0%, #3d5f9a 42%, #9ec7ff 76%, #eef5ff 100%)',
+  },
+  amber: {
+    label: 'Amber CRT',
+    gradient: 'linear-gradient(135deg, #1a0e02 0%, #8a4b06 42%, #ffaa22 76%, #ffe3b0 100%)',
+  },
+  phosphor: {
+    label: 'P31 Phosphor',
+    gradient: 'linear-gradient(135deg, #03140a 0%, #127a3a 42%, #38f278 76%, #d4ffe2 100%)',
+  },
+  vapor: {
+    label: 'Vapor Tape',
+    gradient: 'linear-gradient(135deg, #1a0620 0%, #ff5ccc 40%, #52e0ff 78%, #f2ecff 100%)',
+  },
+};
+
 export const PALETTE_GLOW: Record<WavePalette, string> = {
   warm: 'radial-gradient(ellipse 56% 52% at 50% 48%, rgba(247, 89, 31, 0.22) 0%, rgba(252, 219, 97, 0.08) 44%, transparent 74%)',
   prism:
@@ -185,6 +225,16 @@ export const DITHER_GLOW: Record<DitherPalette, string> = {
     'radial-gradient(ellipse 56% 52% at 50% 48%, rgba(255, 46, 46, 0.16) 0%, rgba(150, 20, 20, 0.06) 44%, transparent 74%)',
   cyber:
     'radial-gradient(ellipse 56% 52% at 50% 48%, rgba(56, 242, 200, 0.15) 0%, rgba(20, 120, 100, 0.06) 44%, transparent 74%)',
+};
+
+export const SIGNAL_GLOW: Record<SignalPalette, string> = {
+  pvm: 'radial-gradient(ellipse 56% 52% at 50% 48%, rgba(158, 199, 255, 0.16) 0%, rgba(61, 95, 154, 0.07) 44%, transparent 74%)',
+  amber:
+    'radial-gradient(ellipse 56% 52% at 50% 48%, rgba(255, 170, 34, 0.17) 0%, rgba(138, 75, 6, 0.08) 44%, transparent 74%)',
+  phosphor:
+    'radial-gradient(ellipse 56% 52% at 50% 48%, rgba(56, 242, 120, 0.15) 0%, rgba(18, 122, 58, 0.07) 44%, transparent 74%)',
+  vapor:
+    'radial-gradient(ellipse 56% 52% at 50% 48%, rgba(255, 92, 204, 0.15) 0%, rgba(82, 224, 255, 0.07) 44%, transparent 74%)',
 };
 
 export const STATIC_USAGE_SNIPPETS: Record<
@@ -369,6 +419,47 @@ button.addEventListener('click', () => {
   });
 });`,
   },
+  'signal-lock': {
+    reactFilename: 'MonitorCard.tsx',
+    vanillaFilename: 'monitor-card.ts',
+    react: `import { useState } from 'react';
+import { SignalLock } from '@dentryrocks/lab/react';
+
+export function MonitorCard() {
+  const [step, setStep] = useState(0);
+  const uplink = step % 2 === 1;
+
+  return (
+    <SignalLock
+      trigger={step}
+      palette={uplink ? 'amber' : 'pvm'}
+      className="rounded-[26px] bg-[#1b1b1b] p-6"
+    >
+      <p className="text-sm text-neutral-400">{uplink ? 'Remote Uplink · SRT' : 'Program Feed'}</p>
+      <p className="mt-1 font-mono text-3xl">{uplink ? '48.2 Mb/s' : '1080p'}</p>
+      <button
+        onClick={() => setStep((s) => s + 1)}
+        className="mt-6 rounded-full bg-white px-5 py-2.5 text-sm font-medium text-black"
+      >
+        {uplink ? 'Return to Program' : 'Switch to Uplink'}
+      </button>
+    </SignalLock>
+  );
+}`,
+    vanilla: `import { createSignalLock } from '@dentryrocks/lab/signal';
+
+const signal = createSignalLock({
+  card: document.querySelector('#monitor-card')!,
+  content: document.querySelector('#monitor-content')!,
+  palette: 'pvm',
+});
+
+button.addEventListener('click', () => {
+  signal.trigger('amber', () => {
+    feedEl.textContent = 'Remote Uplink · SRT';
+  });
+});`,
+  },
 };
 
 export interface SnippetOptions {
@@ -392,6 +483,12 @@ export interface EmberSnippetOptions {
 export interface DitherSnippetOptions {
   config: BayerDitherConfig;
   paletteMode: DitherPaletteMode;
+  affectButton: boolean;
+}
+
+export interface SignalSnippetOptions {
+  config: SignalLockConfig;
+  paletteMode: SignalPaletteMode;
   affectButton: boolean;
 }
 
@@ -907,6 +1004,132 @@ document.querySelector('#cta')!.addEventListener('click', () => {
 });`;
 }
 
+const SIGNAL_AUTO_PALETTE_EXPR = `step === 'uplink' ? 'amber' : step === 'scope' ? 'phosphor' : 'pvm'`;
+const SIGNAL_CTA_EXPR = `step === 'program' ? 'Switch to Uplink' : step === 'uplink' ? 'Patch to Scope' : 'Return to Program'`;
+
+export function generateSignalPropsSnippet({
+  config,
+  paletteMode,
+  affectButton,
+}: SignalSnippetOptions): string {
+  const lines: string[] = [];
+
+  if (paletteMode === 'auto') {
+    lines.push(`palette={${SIGNAL_AUTO_PALETTE_EXPR}}`);
+  } else {
+    lines.push(`palette="${paletteMode}"`);
+  }
+
+  if (config.durationMs !== DEFAULT_SIGNAL_CONFIG.durationMs)
+    lines.push(`durationMs={${config.durationMs}}`);
+  if (Math.abs(config.glitchStrength - DEFAULT_SIGNAL_CONFIG.glitchStrength) > 0.005)
+    lines.push(`glitchStrength={${fmtNum(config.glitchStrength)}}`);
+  if (Math.abs(config.scanlines - DEFAULT_SIGNAL_CONFIG.scanlines) > 0.005)
+    lines.push(`scanlines={${fmtNum(config.scanlines)}}`);
+  if (Math.abs(config.rgbSplit - DEFAULT_SIGNAL_CONFIG.rgbSplit) > 0.005)
+    lines.push(`rgbSplit={${fmtNum(config.rgbSplit)}}`);
+  if (Math.abs(config.snapBounce - DEFAULT_SIGNAL_CONFIG.snapBounce) > 0.005)
+    lines.push(`snapBounce={${fmtNum(config.snapBounce)}}`);
+  if (config.breathe !== DEFAULT_SIGNAL_CONFIG.breathe)
+    lines.push(`breathe={${config.breathe}}`);
+  if (!affectButton) lines.push('overlay={ctaButton}');
+
+  return `<SignalLock\n  trigger={step}\n${lines.map((l) => `  ${l}`).join('\n')}\n>\n  {/* live monitor card */}\n</SignalLock>`;
+}
+
+function buildSignalReactBody(
+  { config, paletteMode, affectButton }: SignalSnippetOptions,
+  importLine: string
+): string {
+  const props: string[] = ['trigger={step}'];
+
+  if (paletteMode === 'auto') {
+    props.push(`palette={${SIGNAL_AUTO_PALETTE_EXPR}}`);
+  } else {
+    props.push(`palette="${paletteMode}"`);
+  }
+
+  props.push(`durationMs={${config.durationMs}}`);
+  props.push(`glitchStrength={${fmtNum(config.glitchStrength)}}`);
+  props.push(`scanlines={${fmtNum(config.scanlines)}}`);
+  props.push(`rgbSplit={${fmtNum(config.rgbSplit)}}`);
+  props.push(`snapBounce={${fmtNum(config.snapBounce)}}`);
+  props.push(`breathe={${config.breathe}}`);
+
+  if (!affectButton) {
+    props.push(
+      `overlay={\n        <button onClick={advance}>\n          {${SIGNAL_CTA_EXPR}}\n        </button>\n      }`
+    );
+  }
+
+  const propsBlock = props.map((p) => `      ${p}`).join('\n');
+
+  const innerCta = affectButton
+    ? `\n      <button onClick={advance}>\n        {${SIGNAL_CTA_EXPR}}\n      </button>`
+    : '';
+
+  return `import { useState } from 'react';
+${importLine}
+
+export function MonitorCard() {
+  const [step, setStep] = useState<'program' | 'uplink' | 'scope'>('program');
+  const advance = () =>
+    setStep((s) => (s === 'program' ? 'uplink' : s === 'uplink' ? 'scope' : 'program'));
+
+  return (
+    <SignalLock
+${propsBlock}
+    >
+      <MonitorSummary step={step} />${innerCta}
+    </SignalLock>
+  );
+}`;
+}
+
+export function generateSignalReactSnippet(options: SignalSnippetOptions): string {
+  return buildSignalReactBody(options, `import { SignalLock } from '@dentryrocks/lab/react';`);
+}
+
+export function generateSignalShadcnSnippet(
+  options: SignalSnippetOptions,
+  pm: PackageManager
+): string {
+  return `// ${getShadcnAddCommand(pm, 'signal-lock')}
+${buildSignalReactBody(options, `import { SignalLock } from '@/components/ui/signal-lock';`)}`;
+}
+
+export function generateSignalVanillaSnippet({
+  config,
+  paletteMode,
+}: SignalSnippetOptions): string {
+  const paletteExpr =
+    paletteMode === 'auto' ? SIGNAL_AUTO_PALETTE_EXPR : `'${paletteMode}'`;
+
+  return `import { createSignalLock } from '@dentryrocks/lab/signal';
+
+const signal = createSignalLock({
+  card: document.querySelector('#monitor-card')!,
+  content: document.querySelector('#monitor-content')!,
+  durationMs: ${config.durationMs},
+  glitchStrength: ${fmtNum(config.glitchStrength)},
+  scanlines: ${fmtNum(config.scanlines)},
+  rgbSplit: ${fmtNum(config.rgbSplit)},
+  snapBounce: ${fmtNum(config.snapBounce)},
+  breathe: ${config.breathe},
+});
+
+let step: 'program' | 'uplink' | 'scope' = 'program';
+
+document.querySelector('#cta')!.addEventListener('click', () => {
+  const next = step === 'program' ? 'uplink' : step === 'uplink' ? 'scope' : 'program';
+  // Old feed collapses into the phosphor beam; swap DOM invisibly at ~0.24
+  signal.trigger(${paletteExpr.replace(/step/g, 'next')}, () => {
+    step = next;
+    renderMonitor(next);
+  });
+});`;
+}
+
 export interface ApiPropRow {
   prop: string;
   type: string;
@@ -1283,5 +1506,95 @@ export const DITHER_API_PROPS: readonly ApiPropRow[] = [
     type: 'callbacks',
     defaultValue: '—',
     description: 'Lifecycle hooks for the hidden DOM swap and per-frame FPS telemetry.',
+  },
+];
+
+export const SIGNAL_API_PROPS: readonly ApiPropRow[] = [
+  {
+    prop: 'trigger',
+    type: 'unknown',
+    defaultValue: '—',
+    description:
+      'Changing this value starts a signal relock. The old picture loses horizontal sync and collapses into a phosphor beam; children swap invisibly at ~0.24 before the new content springs into focus.',
+  },
+  {
+    prop: 'palette',
+    type: "'pvm' | 'amber' | 'phosphor' | 'vapor'",
+    defaultValue: "'pvm'",
+    description:
+      'Phosphor glass: cold studio Sony-style PVM white, amber terminal (#ffaa22), P31 green oscilloscope (#38f278), or delicate magenta/cyan vapor tape.',
+  },
+  {
+    prop: 'durationMs',
+    type: 'number',
+    defaultValue: '1450',
+    description:
+      'Total duration in ms. Sync loss + lock-in stay under ~0.5s; the rest is the soft phosphor afterglow (scanlines, V-sync sweep, rim).',
+  },
+  {
+    prop: 'glitchStrength',
+    type: 'number (0..2)',
+    defaultValue: '1.0',
+    description:
+      'Horizontal sync tear: 14 procedural scan bands shifted by a single SVG feDisplacementMap pass (0 disables the tear).',
+  },
+  {
+    prop: 'scanlines',
+    type: 'number (0..1)',
+    defaultValue: '0.75',
+    description:
+      'Visibility of the device-pixel-snapped 2px CRT scanlines, analog grain and tube vignette (no moiré at any DPR).',
+  },
+  {
+    prop: 'rgbSplit',
+    type: 'number (0..2)',
+    defaultValue: '1.0',
+    description:
+      'Horizontal R / B beam misconvergence (feOffset ±dx, G anchored) that springs back to exactly 0 on lock-in.',
+  },
+  {
+    prop: 'snapBounce',
+    type: 'number (0..1.5)',
+    defaultValue: '1.0',
+    description:
+      'Damped lock-in spring exp(-t·9)·cos(t·44). 0 = critically damped snap, 1.5 = extra overshoot.',
+  },
+  {
+    prop: 'breathe',
+    type: 'boolean',
+    defaultValue: 'true',
+    description: 'Subtle degauss “thump”: tiny squeeze on collapse and a springy rebound on lock-in.',
+  },
+  {
+    prop: 'overlay',
+    type: 'ReactNode',
+    defaultValue: 'undefined',
+    description:
+      'Optional slot rendered crisp above the WebGL CRT layer (swaps in sync at onSwap).',
+  },
+  {
+    prop: 'bleedPx',
+    type: 'number',
+    defaultValue: '18',
+    description:
+      'Opaque overscan around the content so the horizontal tear and R/B split never expose transparent edges.',
+  },
+  {
+    prop: 'bgColor',
+    type: 'string | [number, number, number]',
+    defaultValue: 'auto',
+    description: 'Surface color for the overscan bleed and the matte tube veil behind the beam.',
+  },
+  {
+    prop: 'borderRadius',
+    type: 'number',
+    defaultValue: 'auto',
+    description: 'Rounded box SDF corner radius in CSS px for the phosphor rim vignette.',
+  },
+  {
+    prop: 'onSwap / onStats / onComplete',
+    type: 'callbacks',
+    defaultValue: '—',
+    description: 'Lifecycle hooks for the hidden beam swap and per-frame FPS telemetry.',
   },
 ];

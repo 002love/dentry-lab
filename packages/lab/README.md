@@ -29,6 +29,7 @@ pnpm dlx shadcn@latest add https://lab.dentry.rocks/r/dotwave.json
 pnpm dlx shadcn@latest add https://lab.dentry.rocks/r/liquid-mercury.json
 pnpm dlx shadcn@latest add https://lab.dentry.rocks/r/ember-burn.json
 pnpm dlx shadcn@latest add https://lab.dentry.rocks/r/bayer-dither.json
+pnpm dlx shadcn@latest add https://lab.dentry.rocks/r/signal-lock.json
 ```
 
 ## Entry Points & Bundle Size
@@ -125,7 +126,35 @@ export function RecorderCard() {
 
 `BayerDither` props: `palette` (`eink | phosphor | laser | cyber`), `direction` (`top | bottom | left | radial`), `matrix` (`bayer8 | bayer4 | stochastic`), `pixelSize` (2–6 CSS px, snapped to whole device pixels), `scanGlow` (0–1.6), `scanJitter` (0–2, `0` disables the SVG filter), `settleTail` (0–1), `durationMs`, `breathe`.
 
-For imperative control (`trigger`, `renderAt`, `cancel`, `getStats`), use `useDotWave()`, `useLiquidMercury()`, `useEmberBurn()`, or `useBayerDither()` with a `ref`.
+### Signal Lock / CRT Relock
+
+A cinematic analog relock: horizontal sync tear and R/B beam misconvergence over the live DOM, a collapse into a thin phosphor beam, then a spring-loaded convergence snap with a V-sync sweep. Every element in the container, CTA included, goes through the relock.
+
+```tsx
+import { useState } from 'react';
+import { SignalLock, SIGNAL_LOCK_PRESETS } from '@dentryrocks/lab/react';
+
+export function MonitorCard() {
+  const [feed, setFeed] = useState<'program' | 'scope'>('program');
+
+  return (
+    <SignalLock
+      trigger={feed}
+      {...SIGNAL_LOCK_PRESETS.studioPvm}
+      palette={feed === 'scope' ? 'phosphor' : 'pvm'}
+      bgColor="#161618"
+      borderRadius={26}
+    >
+      {/* Content wrapper gets an opaque background + 18px overscan bleed (bleedPx) */}
+      <button onClick={() => setFeed((v) => (v === 'program' ? 'scope' : 'program'))}>
+        {feed}
+      </button>
+    </SignalLock>
+  );
+}
+```
+
+For imperative control (`trigger`, `renderAt`, `cancel`, `getStats`), use `useDotWave()`, `useLiquidMercury()`, `useEmberBurn()`, `useBayerDither()`, or `useSignalLock()` with a `ref`.
 
 ## Usage (Vanilla JS/TS)
 
@@ -179,14 +208,33 @@ dither.trigger('laser', () => {
 });
 ```
 
+```ts
+import { createSignalLock, SIGNAL_LOCK_PRESETS } from '@dentryrocks/lab/signal';
+
+// #monitor-content should have an opaque background and ~18px of bleed
+// (inset: -18px inside the overflow: hidden card) so the tear never shows edges.
+const signal = createSignalLock({
+  card: document.querySelector('#monitor')!,
+  content: document.querySelector('#monitor-content')!,
+  ...SIGNAL_LOCK_PRESETS.studioPvm,
+  bgColor: '#161618',
+  borderRadius: 26,
+});
+
+signal.trigger('amber', () => {
+  // Swap DOM content while the raster is collapsed into the phosphor beam
+});
+```
+
 ## Presets
 
-All effects include showcase presets (1.8–2.9s) and fast product-UI presets (0.9–0.95s):
+All effects include showcase presets (1.4–2.9s) and fast product-UI presets (0.9–0.95s):
 
 - **`DOTWAVE_PRESETS`**: `quickSwitch` (900ms), `monoMinimal` (2100ms), `auroraBurst` (2500ms), `prismDissolve` (2600ms), `solarWave` (2900ms)
 - **`LIQUID_MERCURY_PRESETS`**: `quickMelt` (950ms), `cobaltGlass` (2150ms), `quicksilver` (2200ms), `obsidianInk` (2300ms), `moltenGold` (2350ms)
 - **`EMBER_BURN_PRESETS`**: `quickScorch` (950ms), `silverCinder` (2400ms), `arcWeld` (2450ms), `carbonEmber` (2600ms), `arcaneAsh` (2650ms)
 - **`BAYER_DITHER_PRESETS`**: `quickRefresh` (900ms), `redScanner` (1800ms), `einkRefresh` (1900ms), `amberTerminal` (2000ms), `cyberPulse` (2100ms)
+- **`SIGNAL_LOCK_PRESETS`**: `quickLock` (900ms), `scopeTrace` (1400ms), `studioPvm` (1450ms), `amberTerminal` (1500ms), `vaporTape` (1550ms)
 
 ## Limitations & Fallbacks
 
