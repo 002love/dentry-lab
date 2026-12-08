@@ -4,7 +4,7 @@
 
 - Playground: https://lab.dentry.rocks
 - Package: `@dentryrocks/lab` (MIT, 0 runtime dependencies, optional `react >= 18` peer dependency)
-- Effects: `DotWave` (halftone wave + RGB chromatic refraction), `LiquidMercury` (metaballs / ink / Voronoi liquid metal + convex glass droplet lensing), `EmberBurn` (smoldering carbon burn front + procedural GPU sparks + SVG convective heat haze), `BayerDither` (e-ink refresh: true ordered Bayer 8×8 / 4×4 dither mask + razor-thin scan beam + residual edge-pixel settle + stepped SVG line shift), `SignalLock` (CRT / oscilloscope relock: SVG h-sync tear + R/B beam misconvergence, phosphor beam collapse, spring-loaded convergence snap, scanlines + V-sync sweep)
+- Effects: `DotWave` (halftone wave + RGB chromatic refraction), `LiquidMercury` (metaballs / ink / Voronoi liquid metal + convex glass droplet lensing), `EmberBurn` (smoldering carbon burn front + procedural GPU sparks + SVG convective heat haze), `BayerDither` (e-ink refresh: true ordered Bayer 8×8 / 4×4 dither mask + razor-thin scan beam + residual edge-pixel settle + stepped SVG line shift), `SignalLock` (CRT / oscilloscope relock: SVG h-sync tear + R/B beam misconvergence, phosphor beam collapse, spring-loaded convergence snap, scanlines + V-sync sweep), `OpticalPrism` (liquid-glass lens sweep: translucent WebGL2 crystal lens + live DOM SVG convex loupe with Cauchy RGB dispersion + crystal border glint)
 
 ## Install
 
@@ -20,17 +20,19 @@ pnpm dlx shadcn@latest add https://lab.dentry.rocks/r/liquid-mercury.json
 pnpm dlx shadcn@latest add https://lab.dentry.rocks/r/ember-burn.json
 pnpm dlx shadcn@latest add https://lab.dentry.rocks/r/bayer-dither.json
 pnpm dlx shadcn@latest add https://lab.dentry.rocks/r/signal-lock.json
+pnpm dlx shadcn@latest add https://lab.dentry.rocks/r/optical-prism.json
 ```
 
 ## Entry Points
 
-- `@dentryrocks/lab` — full framework-agnostic core (DotWave, LiquidMercury, EmberBurn, BayerDither, SignalLock, WebGL2 & SVG engine)
+- `@dentryrocks/lab` — full framework-agnostic core (DotWave, LiquidMercury, EmberBurn, BayerDither, SignalLock, OpticalPrism, WebGL2 & SVG engine)
 - `@dentryrocks/lab/dotwave` — DotWave controller & presets only
 - `@dentryrocks/lab/mercury` — LiquidMercury controller & presets only
 - `@dentryrocks/lab/ember` — EmberBurn controller & presets only
 - `@dentryrocks/lab/dither` — BayerDither controller & presets only
 - `@dentryrocks/lab/signal` — SignalLock controller & presets only
-- `@dentryrocks/lab/react` — `"use client"` React components (`DotWave`, `LiquidMercury`, `EmberBurn`, `BayerDither`, `SignalLock`) and hooks (`useDotWave`, `useLiquidMercury`, `useEmberBurn`, `useBayerDither`, `useSignalLock`)
+- `@dentryrocks/lab/prism` — OpticalPrism controller & presets only
+- `@dentryrocks/lab/react` — `"use client"` React components (`DotWave`, `LiquidMercury`, `EmberBurn`, `BayerDither`, `SignalLock`, `OpticalPrism`) and hooks (`useDotWave`, `useLiquidMercury`, `useEmberBurn`, `useBayerDither`, `useSignalLock`, `useOpticalPrism`)
 
 ## Quick Examples
 
@@ -81,6 +83,17 @@ export function Monitor({ feed, children }: { feed: string; children: React.Reac
 }
 ```
 
+### React — OpticalPrism
+
+```tsx
+import { OpticalPrism } from '@dentryrocks/lab/react';
+
+export function LensCard({ step, children }: { step: number; children: React.ReactNode }) {
+  // glass: 'crystal' | 'smoked' | 'dichroic' | 'frosted'; shape: 'bar' | 'dome' | 'orb'
+  return <OpticalPrism trigger={step} glass="crystal" shape="dome" durationMs={1800}>{children}</OpticalPrism>;
+}
+```
+
 ### Vanilla TS
 
 ```ts
@@ -95,4 +108,5 @@ wave.trigger('warm', () => { /* swap DOM at hidden midpoint */ });
 - Shared lazy WebGL2 context pool: mounting 20+ cards on a page uses 0 contexts until triggered and at most 1 shared WebGL2 context overall.
 - Auto-pauses animations on `document.hidden` (`visibilitychange`) and when scrolled out of the viewport (`IntersectionObserver`).
 - Handles `webglcontextlost` / `webglcontextrestored`, honors `prefers-reduced-motion`, and falls back to an immediate clean DOM swap when WebGL2 is unavailable.
-- Fast product presets: `DOTWAVE_PRESETS.quickSwitch` (900ms), `LIQUID_MERCURY_PRESETS.quickMelt` (950ms), `EMBER_BURN_PRESETS.quickScorch` (950ms), `BAYER_DITHER_PRESETS.quickRefresh` (900ms), and `SIGNAL_LOCK_PRESETS.quickLock` (900ms).
+- Fast product presets: `DOTWAVE_PRESETS.quickSwitch` (900ms), `LIQUID_MERCURY_PRESETS.quickMelt` (950ms), `EMBER_BURN_PRESETS.quickScorch` (950ms), `BAYER_DITHER_PRESETS.quickRefresh` (900ms), `SIGNAL_LOCK_PRESETS.quickLock` (900ms), and `OPTICAL_PRISM_PRESETS.quickLens` (950ms).
+- OpticalPrism refracts live DOM through `filter: url(#…)` SVG displacement (no `backdrop-filter`), so the glass works in Firefox too; `dispersion: 0` switches to a single monochrome displacement pass.

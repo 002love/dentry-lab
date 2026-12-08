@@ -39,6 +39,16 @@ export {
 } from './SignalLock.js';
 export { useSignalLock, type UseSignalLockResult } from './useSignalLock.js';
 export {
+  OpticalPrism,
+  type OpticalPrismHandle,
+  type OpticalPrismProps,
+  type OpticalPrismTriggerOptions,
+} from './OpticalPrism.js';
+export {
+  useOpticalPrism,
+  type UseOpticalPrismResult,
+} from './useOpticalPrism.js';
+export {
   DEFAULT_EMBER_CONFIG,
   EMBER_BURN_PRESETS,
   EMBER_ORIGINS,
@@ -108,3 +118,16 @@ export {
   type SignalPalette,
   type SignalPhase,
 } from '../effects/signal/index.js';
+export {
+  DEFAULT_PRISM_CONFIG,
+  OPTICAL_PRISM_PRESETS,
+  PRISM_GLASSES,
+  PRISM_SHAPES,
+  type OpticalPrismConfig,
+  type OpticalPrismPreset,
+  type OpticalPrismPresetName,
+  type PrismFrameStats,
+  type PrismGlass,
+  type PrismPhase,
+  type PrismShape,
+} from '../effects/prism/index.js';

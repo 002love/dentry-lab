@@ -56,6 +56,12 @@ export default defineConfig({
         ),
       },
       {
+        find: /^@dentryrocks\/lab\/prism$/,
+        replacement: fileURLToPath(
+          new URL('../../packages/lab/src/effects/prism/index.ts', import.meta.url),
+        ),
+      },
+      {
         find: /^@dentryrocks\/lab$/,
         replacement: fileURLToPath(new URL('../../packages/lab/src/index.ts', import.meta.url)),
       },

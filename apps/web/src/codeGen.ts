@@ -3,6 +3,7 @@ import {
   DEFAULT_DITHER_CONFIG,
   DEFAULT_EMBER_CONFIG,
   DEFAULT_MERCURY_CONFIG,
+  DEFAULT_PRISM_CONFIG,
   type BayerDitherConfig,
   type DitherPalette,
   DEFAULT_SIGNAL_CONFIG,
@@ -13,6 +14,8 @@ import {
   type MercuryMaterial,
   type SignalLockConfig,
   type SignalPalette,
+  type OpticalPrismConfig,
+  type PrismGlass,
   type WavePalette,
 } from '@dentryrocks/lab';
 
@@ -21,6 +24,7 @@ export type MaterialMode = 'auto' | MercuryMaterial;
 export type EmberPaletteMode = 'auto' | EmberPalette;
 export type DitherPaletteMode = 'auto' | DitherPalette;
 export type SignalPaletteMode = 'auto' | SignalPalette;
+export type GlassMode = 'auto' | PrismGlass;
 export type CodeFormat = 'react' | 'vanilla';
 export type PackageManager = 'pnpm' | 'npm' | 'bun' | 'yarn';
 export type RegistrySlug =
@@ -28,7 +32,8 @@ export type RegistrySlug =
   | 'liquid-mercury'
   | 'ember-burn'
   | 'bayer-dither'
-  | 'signal-lock';
+  | 'signal-lock'
+  | 'optical-prism';
 
 export const REGISTRY_BASE_URL = 'https://lab.dentry.rocks/r';
 export const REGISTRY_ITEM_URL = `${REGISTRY_BASE_URL}/dotwave.json`;
@@ -36,6 +41,7 @@ export const MERCURY_REGISTRY_ITEM_URL = `${REGISTRY_BASE_URL}/liquid-mercury.js
 export const EMBER_REGISTRY_ITEM_URL = `${REGISTRY_BASE_URL}/ember-burn.json`;
 export const DITHER_REGISTRY_ITEM_URL = `${REGISTRY_BASE_URL}/bayer-dither.json`;
 export const SIGNAL_REGISTRY_ITEM_URL = `${REGISTRY_BASE_URL}/signal-lock.json`;
+export const PRISM_REGISTRY_ITEM_URL = `${REGISTRY_BASE_URL}/optical-prism.json`;
 export const GITHUB_REPO = '002love/dentry-lab';
 export const GITHUB_URL = `https://github.com/${GITHUB_REPO}`;
 export const NPM_PACKAGE = '@dentryrocks/lab';
@@ -188,6 +194,44 @@ export const SIGNAL_PALETTE_SWATCHES: Record<
     label: 'Vapor Tape',
     gradient: 'linear-gradient(135deg, #1a0620 0%, #ff5ccc 40%, #52e0ff 78%, #f2ecff 100%)',
   },
+};
+
+/**
+ * Glass swatches mirrored from packages/lab/src/effects/prism/shader.ts.
+ */
+export const PRISM_GLASS_SWATCHES: Record<GlassMode, { label: string; gradient: string }> = {
+  auto: {
+    label: 'Auto (state-linked)',
+    gradient:
+      'linear-gradient(135deg, #1a1d24 0%, #dbe6f7 44%, #0c0c0e 47%, #0c0c0e 53%, #38cbc4 56%, #9470f5 78%, #f7d79e 100%)',
+  },
+  crystal: {
+    label: 'Crystal',
+    gradient: 'linear-gradient(135deg, #15181f 0%, #5d6b80 40%, #c7d6ee 74%, #f1f5fb 100%)',
+  },
+  smoked: {
+    label: 'Smoked',
+    gradient: 'linear-gradient(135deg, #050506 0%, #15171c 48%, #3a3f4a 78%, #b7c0cf 100%)',
+  },
+  dichroic: {
+    label: 'Dichroic',
+    gradient: 'linear-gradient(135deg, #0f2a2c 0%, #38cbc4 34%, #9470f5 66%, #f7d79e 100%)',
+  },
+  frosted: {
+    label: 'Frosted',
+    gradient: 'linear-gradient(135deg, #24262b 0%, #6f737c 42%, #c3c6cc 76%, #e9e9ea 100%)',
+  },
+};
+
+export const PRISM_GLOW: Record<PrismGlass, string> = {
+  crystal:
+    'radial-gradient(ellipse 56% 52% at 50% 48%, rgba(199, 214, 238, 0.14) 0%, rgba(93, 107, 128, 0.06) 44%, transparent 74%)',
+  smoked:
+    'radial-gradient(ellipse 56% 52% at 50% 48%, rgba(150, 160, 180, 0.10) 0%, rgba(40, 44, 54, 0.06) 44%, transparent 74%)',
+  dichroic:
+    'radial-gradient(ellipse 56% 52% at 50% 48%, rgba(56, 203, 196, 0.13) 0%, rgba(148, 112, 245, 0.07) 44%, transparent 74%)',
+  frosted:
+    'radial-gradient(ellipse 56% 52% at 50% 48%, rgba(220, 222, 226, 0.12) 0%, rgba(111, 115, 124, 0.05) 44%, transparent 74%)',
 };
 
 export const PALETTE_GLOW: Record<WavePalette, string> = {
@@ -463,6 +507,49 @@ button.addEventListener('click', () => {
   });
 });`,
   },
+  'optical-prism': {
+    reactFilename: 'LensCard.tsx',
+    vanillaFilename: 'lens-card.ts',
+    react: `import { useState } from 'react';
+import { OpticalPrism } from '@dentryrocks/lab/react';
+
+export function LensCard() {
+  const [step, setStep] = useState(0);
+  const portrait = step % 2 === 1;
+
+  return (
+    <OpticalPrism
+      trigger={step}
+      glass={portrait ? 'smoked' : 'crystal'}
+      shape="dome"
+      className="rounded-[26px] bg-[#1b1b1b] p-6"
+    >
+      <p className="text-sm text-neutral-400">{portrait ? 'Prime · Portrait' : 'Prime · Wide'}</p>
+      <p className="mt-1 font-mono text-3xl">{portrait ? '85 mm' : '35 mm'}</p>
+      <button
+        onClick={() => setStep((s) => s + 1)}
+        className="mt-6 rounded-full bg-white px-5 py-2.5 text-sm font-medium text-black"
+      >
+        {portrait ? 'Mount Wide 35' : 'Mount Portrait 85'}
+      </button>
+    </OpticalPrism>
+  );
+}`,
+    vanilla: `import { createOpticalPrism } from '@dentryrocks/lab/prism';
+
+const prism = createOpticalPrism({
+  card: document.querySelector('#lens-card')!,
+  content: document.querySelector('#lens-content')!,
+  glass: 'crystal',
+  shape: 'dome',
+});
+
+button.addEventListener('click', () => {
+  prism.trigger('crystal', () => {
+    focalEl.textContent = '85 mm';
+  });
+});`,
+  },
 };
 
 export interface SnippetOptions {
@@ -492,6 +579,12 @@ export interface DitherSnippetOptions {
 export interface SignalSnippetOptions {
   config: SignalLockConfig;
   paletteMode: SignalPaletteMode;
+  affectButton: boolean;
+}
+
+export interface PrismSnippetOptions {
+  config: OpticalPrismConfig;
+  glassMode: GlassMode;
   affectButton: boolean;
 }
 
@@ -1133,6 +1226,142 @@ document.querySelector('#cta')!.addEventListener('click', () => {
 });`;
 }
 
+const PRISM_AUTO_GLASS_EXPR = `step === 'portrait' ? 'smoked' : step === 'macro' ? 'dichroic' : 'crystal'`;
+const PRISM_CTA_EXPR = `step === 'wide' ? 'Mount Portrait 85' : step === 'portrait' ? 'Mount Macro 100' : 'Mount Wide 35'`;
+
+export function generatePrismPropsSnippet({
+  config,
+  glassMode,
+  affectButton,
+}: PrismSnippetOptions): string {
+  const lines: string[] = [];
+
+  if (glassMode === 'auto') {
+    lines.push(`glass={${PRISM_AUTO_GLASS_EXPR}}`);
+  } else {
+    lines.push(`glass="${glassMode}"`);
+  }
+
+  if (config.shape !== DEFAULT_PRISM_CONFIG.shape) lines.push(`shape="${config.shape}"`);
+  if (config.durationMs !== DEFAULT_PRISM_CONFIG.durationMs)
+    lines.push(`durationMs={${config.durationMs}}`);
+  if (Math.abs(config.refraction - DEFAULT_PRISM_CONFIG.refraction) > 0.005)
+    lines.push(`refraction={${fmtNum(config.refraction)}}`);
+  if (Math.abs(config.dispersion - DEFAULT_PRISM_CONFIG.dispersion) > 0.005)
+    lines.push(`dispersion={${fmtNum(config.dispersion)}}`);
+  if (Math.abs(config.thickness - DEFAULT_PRISM_CONFIG.thickness) > 0.005)
+    lines.push(`thickness={${fmtNum(config.thickness)}}`);
+  if (Math.abs(config.borderGlint - DEFAULT_PRISM_CONFIG.borderGlint) > 0.005)
+    lines.push(`borderGlint={${fmtNum(config.borderGlint)}}`);
+  if (config.breathe !== DEFAULT_PRISM_CONFIG.breathe)
+    lines.push(`breathe={${config.breathe}}`);
+  if (!affectButton) lines.push('overlay={ctaButton}');
+
+  return `<OpticalPrism\n  trigger={step}\n${lines.map((l) => `  ${l}`).join('\n')}\n>\n  {/* live lens card */}\n</OpticalPrism>`;
+}
+
+function prismReactBody(
+  { config, glassMode, affectButton }: PrismSnippetOptions,
+  importLine: string
+): string {
+  const props: string[] = ['trigger={step}'];
+
+  if (glassMode === 'auto') {
+    props.push(`glass={${PRISM_AUTO_GLASS_EXPR}}`);
+  } else {
+    props.push(`glass="${glassMode}"`);
+  }
+
+  props.push(`shape="${config.shape}"`);
+  props.push(`durationMs={${config.durationMs}}`);
+  props.push(`refraction={${fmtNum(config.refraction)}}`);
+  props.push(`dispersion={${fmtNum(config.dispersion)}}`);
+  props.push(`thickness={${fmtNum(config.thickness)}}`);
+  props.push(`borderGlint={${fmtNum(config.borderGlint)}}`);
+  props.push(`breathe={${config.breathe}}`);
+
+  if (!affectButton) {
+    props.push(
+      `overlay={\n        <button onClick={advance}>\n          {${PRISM_CTA_EXPR}}\n        </button>\n      }`
+    );
+  }
+
+  const propsBlock = props.map((p) => `      ${p}`).join('\n');
+
+  const innerCta = affectButton
+    ? `\n      <button onClick={advance}>\n        {${PRISM_CTA_EXPR}}\n      </button>`
+    : '';
+
+  return `import { useState } from 'react';
+${importLine}
+
+export function LensCard() {
+  const [step, setStep] = useState<'wide' | 'portrait' | 'macro'>('wide');
+  const advance = () =>
+    setStep((s) => (s === 'wide' ? 'portrait' : s === 'portrait' ? 'macro' : 'wide'));
+
+  return (
+    <OpticalPrism
+${propsBlock}
+    >
+      <LensSummary step={step} />${innerCta}
+    </OpticalPrism>
+  );
+}`;
+}
+
+export function generatePrismReactSnippet(options: PrismSnippetOptions): string {
+  return prismReactBody(options, "import { OpticalPrism } from '@dentryrocks/lab/react';");
+}
+
+/**
+ * shadcn CLI flavor: install command as a comment header + usage of the local wrapper.
+ */
+export function generatePrismShadcnSnippet(
+  options: PrismSnippetOptions,
+  pm: PackageManager
+): string {
+  return `// ${getShadcnAddCommand(pm, 'optical-prism')}
+// -> adds components/ui/optical-prism.tsx (installs @dentryrocks/lab)
+
+${prismReactBody(options, "import { OpticalPrism } from '@/components/ui/optical-prism';")}`;
+}
+
+export function generatePrismVanillaSnippet({
+  config,
+  glassMode,
+}: PrismSnippetOptions): string {
+  const glassExpr =
+    glassMode === 'auto'
+      ? `next === 'portrait' ? 'smoked' : next === 'macro' ? 'dichroic' : 'crystal'`
+      : `'${glassMode}'`;
+
+  return `import { createOpticalPrism } from '@dentryrocks/lab/prism';
+
+const prism = createOpticalPrism({
+  card: document.querySelector('#lens-card')!,
+  content: document.querySelector('#lens-content')!,
+  shape: '${config.shape}',
+  durationMs: ${config.durationMs},
+  refraction: ${fmtNum(config.refraction)},
+  dispersion: ${fmtNum(config.dispersion)},
+  thickness: ${fmtNum(config.thickness)},
+  borderGlint: ${fmtNum(config.borderGlint)},
+  breathe: ${config.breathe},
+});
+
+let step: 'wide' | 'portrait' | 'macro' = 'wide';
+
+document.querySelector('#cta')!.addEventListener('click', () => {
+  const next = step === 'wide' ? 'portrait' : step === 'portrait' ? 'macro' : 'wide';
+  // onSwap fires while the glass crest crosses the card center
+  prism.trigger(${glassExpr}, () => {
+    step = next;
+    renderLens(next);
+  });
+});`;
+}
+
 export interface ApiPropRow {
   prop: string;
   type: string;
@@ -1599,5 +1828,100 @@ export const SIGNAL_API_PROPS: readonly ApiPropRow[] = [
     type: 'callbacks',
     defaultValue: '—',
     description: 'Lifecycle hooks for the hidden beam swap and per-frame FPS telemetry.',
+  },
+];
+
+export const PRISM_API_PROPS: readonly ApiPropRow[] = [
+  {
+    prop: 'trigger',
+    type: 'unknown',
+    defaultValue: '—',
+    description:
+      'Changing this value starts a lens sweep. Children swap at ~0.44 while the glass crest crosses the card center (peak refraction + refocus micro-blur).',
+  },
+  {
+    prop: 'glass',
+    type: "'crystal' | 'smoked' | 'dichroic' | 'frosted'",
+    defaultValue: "'crystal'",
+    description:
+      'Optical glass material: clear crystal with a prismatic edge, smoked glass with a cold silver glint, dichroic thin film, or satin frosted glass with micro grain.',
+  },
+  {
+    prop: 'shape',
+    type: "'bar' | 'dome' | 'orb'",
+    defaultValue: "'dome'",
+    description:
+      'Lens geometry: diagonal cylinder prism, arched wave-lens rising from the bottom, or a spherical drop-loupe that swells from the center.',
+  },
+  {
+    prop: 'durationMs',
+    type: 'number',
+    defaultValue: '1800',
+    description: 'Total transition duration in milliseconds, including the crystal border glint tail.',
+  },
+  {
+    prop: 'refraction',
+    type: 'number (0..2)',
+    defaultValue: '1.0',
+    description:
+      'Live DOM convex SVG feDisplacementMap magnification (cylindrical / spherical loupe). 0 disables the SVG filter.',
+  },
+  {
+    prop: 'dispersion',
+    type: 'number (0..2)',
+    defaultValue: '0.9',
+    description:
+      'Cauchy RGB dispersion on the steep lens flanks (R 1 + 0.14·d, B 1 − 0.14·d). 0 uses a single monochrome displacement pass.',
+  },
+  {
+    prop: 'thickness',
+    type: 'number (0.18..0.55)',
+    defaultValue: '0.32',
+    description: 'Lens band width relative to the card height (orb diameter scales with it).',
+  },
+  {
+    prop: 'borderGlint',
+    type: 'number (0..1)',
+    defaultValue: '0.85',
+    description:
+      'Thin crystal specular comet running along the rounded frame after the pass, with micro-dispersion in the corners.',
+  },
+  {
+    prop: 'breathe',
+    type: 'boolean',
+    defaultValue: 'true',
+    description: 'Subtle tactile container inhale (~0.99 scale) while the glass enters.',
+  },
+  {
+    prop: 'overlay',
+    type: 'ReactNode',
+    defaultValue: 'undefined',
+    description:
+      'Optional slot rendered crisp above the glass (not refracted; swaps in sync at onSwap).',
+  },
+  {
+    prop: 'bgColor',
+    type: 'string | [number, number, number]',
+    defaultValue: 'auto',
+    description: 'Card surface color for the opaque content bleed and the soft contact shadow tint.',
+  },
+  {
+    prop: 'bleedPx',
+    type: 'number',
+    defaultValue: '18',
+    description:
+      'Opaque overscan around the content so the displacement never samples transparent edges.',
+  },
+  {
+    prop: 'borderRadius',
+    type: 'number',
+    defaultValue: 'auto',
+    description: 'Rounded box SDF corner radius in CSS px for clipping and the border glint.',
+  },
+  {
+    prop: 'onSwap / onStats / onComplete',
+    type: 'callbacks',
+    defaultValue: '—',
+    description: 'Lifecycle hooks for the hidden DOM swap and per-frame FPS telemetry.',
   },
 ];

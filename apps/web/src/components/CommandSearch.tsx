@@ -4,8 +4,10 @@ import type {
   EmberBurnPresetName,
   LiquidMercuryPresetName,
   SignalLockPresetName,
+  OpticalPrismPresetName,
 } from '@dentryrocks/lab';
 import {
+  Aperture,
   ArrowUpRight,
   Code2,
   Droplets,
@@ -27,6 +29,7 @@ import {
   GITHUB_URL,
   MERCURY_API_PROPS,
   SIGNAL_API_PROPS,
+  PRISM_API_PROPS,
   getShadcnAddCommand,
   type PackageManager,
 } from '@/codeGen';
@@ -49,6 +52,7 @@ interface CommandSearchProps {
   onApplyEmberPreset: (preset: EmberBurnPresetName) => void;
   onApplyDitherPreset: (preset: BayerDitherPresetName) => void;
   onApplySignalPreset: (preset: SignalLockPresetName) => void;
+  onApplyPrismPreset: (preset: OpticalPrismPresetName) => void;
   pm: PackageManager;
 }
 
@@ -72,6 +76,7 @@ export function CommandSearch({
   onApplyEmberPreset,
   onApplyDitherPreset,
   onApplySignalPreset,
+  onApplyPrismPreset,
   pm,
 }: CommandSearchProps) {
   const [query, setQuery] = useState('');
@@ -87,7 +92,9 @@ export function CommandSearch({
             ? 'bayer-dither'
             : activeEffect === 'signal'
               ? 'signal-lock'
-              : 'dotwave';
+              : activeEffect === 'prism'
+                ? 'optical-prism'
+                : 'dotwave';
     const activePropsCount =
       activeEffect === 'mercury'
         ? MERCURY_API_PROPS.length
@@ -97,7 +104,9 @@ export function CommandSearch({
             ? DITHER_API_PROPS.length
             : activeEffect === 'signal'
               ? SIGNAL_API_PROPS.length
-              : DOTWAVE_API_PROPS.length;
+              : activeEffect === 'prism'
+                ? PRISM_API_PROPS.length
+                : DOTWAVE_API_PROPS.length;
 
     return [
       {
@@ -139,6 +148,14 @@ export function CommandSearch({
         hint: 'CRT relock · Scanlines · RGB spring',
         icon: Tv,
         action: () => onSelectEffect('signal', 'overview'),
+      },
+      {
+        id: 'effect-prism',
+        group: 'Effects',
+        label: 'Optical Prism',
+        hint: 'Glass lens · SVG loupe · Dispersion',
+        icon: Aperture,
+        action: () => onSelectEffect('prism', 'overview'),
       },
       {
         id: 'nav-playground',
@@ -238,6 +255,38 @@ export function CommandSearch({
         hint: 'Signal · vapor · magenta/cyan',
         icon: Tv,
         action: () => onApplySignalPreset('vaporTape'),
+      },
+      {
+        id: 'preset-prism-crystal',
+        group: 'Presets',
+        label: 'Crystal Sweep',
+        hint: 'Prism · dome · crystal',
+        icon: Aperture,
+        action: () => onApplyPrismPreset('crystalSweep'),
+      },
+      {
+        id: 'preset-prism-smoked',
+        group: 'Presets',
+        label: 'Smoked Loupe',
+        hint: 'Prism · bar · smoked',
+        icon: Aperture,
+        action: () => onApplyPrismPreset('smokedLoupe'),
+      },
+      {
+        id: 'preset-prism-dichroic',
+        group: 'Presets',
+        label: 'Dichroic Orb',
+        hint: 'Prism · orb · dichroic',
+        icon: Aperture,
+        action: () => onApplyPrismPreset('dichroicOrb'),
+      },
+      {
+        id: 'preset-prism-frosted',
+        group: 'Presets',
+        label: 'Frosted Satin',
+        hint: 'Prism · dome · frosted',
+        icon: Aperture,
+        action: () => onApplyPrismPreset('frostedSatin'),
       },
       {
         id: 'preset-ember-carbon',
@@ -353,6 +402,7 @@ export function CommandSearch({
     onApplyEmberPreset,
     onApplyDitherPreset,
     onApplySignalPreset,
+    onApplyPrismPreset,
     pm,
   ]);
 
