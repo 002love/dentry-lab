@@ -38,6 +38,10 @@
       "types": "./dist/effects/mercury/index.d.ts",
       "import": "./dist/mercury/index.js"
     },
+    "./signal": {
+      "types": "./dist/effects/signal/index.d.ts",
+      "import": "./dist/signal/index.js"
+    },
     "./react": {
       "types": "./dist/react/index.d.ts",
       "import": "./dist/react/index.js"

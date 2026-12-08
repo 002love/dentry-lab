@@ -1,0 +1,22 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "signal-lock",
+  "type": "registry:ui",
+  "title": "Signal Lock",
+  "author": "dentry-lab <https://lab.dentry.rocks>",
+  "description": "Zero-dependency analog CRT signal relock: SVG horizontal-sync tear and R/B beam misconvergence over live DOM, collapse into a phosphor beam, damped spring lock-in, and WebGL2 scanlines with a V-sync sweep and rounded phosphor vignette.",
+  "dependencies": [
+    "@dentryrocks/lab"
+  ],
+  "devDependencies": [],
+  "registryDependencies": [],
+  "files": [
+    {
+      "path": "registry/signal-lock/signal-lock.tsx",
+      "target": "components/ui/signal-lock.tsx",
+      "type": "registry:ui",
+      "content": "'use client';\n\nimport { forwardRef } from 'react';\nimport {\n  SignalLock as SignalLockPrimitive,\n  type SignalLockHandle,\n  type SignalLockProps,\n} from '@dentryrocks/lab/react';\n\nexport {\n  DEFAULT_SIGNAL_CONFIG,\n  SIGNAL_LOCK_PRESETS,\n  SIGNAL_PALETTES,\n  useSignalLock,\n  type SignalFrameStats,\n  type SignalLockConfig,\n  type SignalLockHandle,\n  type SignalLockPreset,\n  type SignalLockPresetName,\n  type SignalLockProps,\n  type SignalLockTriggerOptions,\n  type SignalPalette,\n  type SignalPhase,\n  type UseSignalLockResult,\n} from '@dentryrocks/lab/react';\n\nexport const SignalLock = forwardRef<SignalLockHandle, SignalLockProps>(\n  function SignalLock(props, ref) {\n    return <SignalLockPrimitive ref={ref} {...props} />;\n  }\n);\n"
+    }
+  ],
+  "docs": "Import { SignalLock } from \"@/components/ui/signal-lock\" and pass a changing `trigger` prop: the old picture loses sync and collapses into a phosphor beam, children swap invisibly at ~0.24, then the new state snaps into focus."
+}

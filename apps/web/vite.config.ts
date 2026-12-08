@@ -36,6 +36,12 @@ export default defineConfig({
         ),
       },
       {
+        find: /^@dentryrocks\/lab\/signal$/,
+        replacement: fileURLToPath(
+          new URL('../../packages/lab/src/effects/signal/index.ts', import.meta.url),
+        ),
+      },
+      {
         find: /^@dentryrocks\/lab\/mercury$/,
         replacement: fileURLToPath(
           new URL('../../packages/lab/src/effects/mercury/index.ts', import.meta.url),

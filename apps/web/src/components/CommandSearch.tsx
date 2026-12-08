@@ -3,6 +3,7 @@ import type {
   DotWavePresetName,
   EmberBurnPresetName,
   LiquidMercuryPresetName,
+  SignalLockPresetName,
 } from '@dentryrocks/lab';
 import {
   ArrowUpRight,
@@ -14,6 +15,7 @@ import {
   Play,
   Search,
   Terminal,
+  Tv,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import type { EffectId } from '@/cardStates';
@@ -24,6 +26,7 @@ import {
   GITHUB_REPO,
   GITHUB_URL,
   MERCURY_API_PROPS,
+  SIGNAL_API_PROPS,
   getShadcnAddCommand,
   type PackageManager,
 } from '@/codeGen';
@@ -45,6 +48,7 @@ interface CommandSearchProps {
   onApplyMercuryPreset: (preset: LiquidMercuryPresetName) => void;
   onApplyEmberPreset: (preset: EmberBurnPresetName) => void;
   onApplyDitherPreset: (preset: BayerDitherPresetName) => void;
+  onApplySignalPreset: (preset: SignalLockPresetName) => void;
   pm: PackageManager;
 }
 
@@ -67,6 +71,7 @@ export function CommandSearch({
   onApplyMercuryPreset,
   onApplyEmberPreset,
   onApplyDitherPreset,
+  onApplySignalPreset,
   pm,
 }: CommandSearchProps) {
   const [query, setQuery] = useState('');
@@ -80,7 +85,9 @@ export function CommandSearch({
           ? 'ember-burn'
           : activeEffect === 'dither'
             ? 'bayer-dither'
-            : 'dotwave';
+            : activeEffect === 'signal'
+              ? 'signal-lock'
+              : 'dotwave';
     const activePropsCount =
       activeEffect === 'mercury'
         ? MERCURY_API_PROPS.length
@@ -88,7 +95,9 @@ export function CommandSearch({
           ? EMBER_API_PROPS.length
           : activeEffect === 'dither'
             ? DITHER_API_PROPS.length
-            : DOTWAVE_API_PROPS.length;
+            : activeEffect === 'signal'
+              ? SIGNAL_API_PROPS.length
+              : DOTWAVE_API_PROPS.length;
 
     return [
       {
@@ -122,6 +131,14 @@ export function CommandSearch({
         hint: 'Bayer 8×8 · scan beam · e-ink settle',
         icon: Grid2x2,
         action: () => onSelectEffect('dither', 'overview'),
+      },
+      {
+        id: 'effect-signal',
+        group: 'Effects',
+        label: 'Signal Lock',
+        hint: 'CRT relock · Scanlines · RGB spring',
+        icon: Tv,
+        action: () => onSelectEffect('signal', 'overview'),
       },
       {
         id: 'nav-playground',
@@ -189,6 +206,38 @@ export function CommandSearch({
         hint: 'Dither · radial · cyber',
         icon: Grid2x2,
         action: () => onApplyDitherPreset('cyberPulse'),
+      },
+      {
+        id: 'preset-signal-pvm',
+        group: 'Presets',
+        label: 'Studio PVM',
+        hint: 'Signal · pvm · cold phosphor',
+        icon: Tv,
+        action: () => onApplySignalPreset('studioPvm'),
+      },
+      {
+        id: 'preset-signal-amber',
+        group: 'Presets',
+        label: 'Amber Terminal',
+        hint: 'Signal · amber · #ffaa22',
+        icon: Tv,
+        action: () => onApplySignalPreset('amberTerminal'),
+      },
+      {
+        id: 'preset-signal-scope',
+        group: 'Presets',
+        label: 'Scope Trace',
+        hint: 'Signal · phosphor · P31 green',
+        icon: Tv,
+        action: () => onApplySignalPreset('scopeTrace'),
+      },
+      {
+        id: 'preset-signal-vapor',
+        group: 'Presets',
+        label: 'Vapor Tape',
+        hint: 'Signal · vapor · magenta/cyan',
+        icon: Tv,
+        action: () => onApplySignalPreset('vaporTape'),
       },
       {
         id: 'preset-ember-carbon',
@@ -303,6 +352,7 @@ export function CommandSearch({
     onApplyMercuryPreset,
     onApplyEmberPreset,
     onApplyDitherPreset,
+    onApplySignalPreset,
     pm,
   ]);
 

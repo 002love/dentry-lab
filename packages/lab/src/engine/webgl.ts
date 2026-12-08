@@ -48,6 +48,28 @@ export function isWebGL2Supported(): boolean {
   );
 }
 
+/** Canvases at least this large (both sides, device px) may take Firefox's accelerated Canvas2D path. */
+const ACCELERATED_CANVAS_MIN_PX = 128;
+/** Upper bound of per-canvas readback probes (keeps browsers' readback heuristics quiet). */
+const MAX_TARGET_SWAP_PROBES = 3;
+
+/**
+ * Wraps a fragment shader so its output is written as `.bgra`, cancelling a red/blue channel
+ * swap introduced downstream by `drawImage(webglCanvas)`. Returns null if the shader layout
+ * (single `out vec4` + `void main()`) cannot be safely rewritten.
+ */
+function createChannelSwappedFragmentSource(src: string): string | null {
+  const outMatch = src.match(/\bout\s+(?:(?:highp|mediump|lowp)\s+)?vec4\s+(\w+)\s*;/);
+  const mainPattern = /\bvoid\s+main\s*\(\s*(?:void\s*)?\)/g;
+  const mainCount = (src.match(mainPattern) ?? []).length;
+  if (!outMatch || mainCount !== 1) return null;
+  const outName = outMatch[1];
+  return (
+    src.replace(mainPattern, 'void labMainUnswapped()') +
+    `\nvoid main() {\n  labMainUnswapped();\n  ${outName} = ${outName}.bgra;\n}\n`
+  );
+}
+
 /**
  * Single shared offscreen WebGL2 context pool used by all FullscreenQuadRenderer instances.
  *
@@ -62,6 +84,7 @@ class SharedWebGL2Pool {
   private contextLost = false;
   private initFailed = false;
   private warnedUnavailable = false;
+  private drawImageSwapBug: boolean | null = null;
   private listeners = new Set<{
     onLost?: () => void;
     onRestored?: () => void;
@@ -170,6 +193,53 @@ class SharedWebGL2Pool {
 
   public getCanvas(): HTMLCanvasElement | null {
     return this.canvas;
+  }
+
+  /**
+   * Copies one known pure-red WebGL pixel into `ctx2d` at (0, 0) and reports whether it
+   * arrives with red/blue swapped. Restores the probed 2D pixel afterwards.
+   */
+  private probeSwap(gl: WebGL2RenderingContext, ctx2d: CanvasRenderingContext2D): boolean {
+    const glCanvas = this.canvas;
+    if (!glCanvas) return false;
+    try {
+      gl.viewport(0, 0, 1, 1);
+      gl.scissor(0, 0, 1, 1);
+      gl.clearColor(1, 0, 0, 1);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      ctx2d.clearRect(0, 0, 1, 1);
+      // WebGL (0, 0) is bottom-left; 2D drawImage source y is top-left
+      ctx2d.drawImage(glCanvas, 0, glCanvas.height - 1, 1, 1, 0, 0, 1, 1);
+      const px = ctx2d.getImageData(0, 0, 1, 1).data;
+      ctx2d.clearRect(0, 0, 1, 1);
+      return px[2] > 127 && px[0] < 128;
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * One-time page-level check on a throwaway canvas: does `drawImage(webglCanvas)` into an
+   * accelerated 2D canvas swap red/blue (seen in Firefox's accelerated Canvas2D)? Unaffected
+   * browsers never read back from any effect canvas.
+   */
+  public hasDrawImageSwapBug(gl: WebGL2RenderingContext): boolean {
+    if (this.drawImageSwapBug !== null) return this.drawImageSwapBug;
+    this.drawImageSwapBug = false;
+    if (typeof document === 'undefined') return false;
+    const probe = document.createElement('canvas');
+    probe.width = ACCELERATED_CANVAS_MIN_PX * 2;
+    probe.height = ACCELERATED_CANVAS_MIN_PX * 2;
+    const ctx2d = probe.getContext('2d');
+    if (!ctx2d) return false;
+    this.ensureSize(1, 1);
+    this.drawImageSwapBug = this.probeSwap(gl, ctx2d);
+    return this.drawImageSwapBug;
+  }
+
+  /** Probes a specific effect canvas (only called when the page-level bug is present). */
+  public probeTargetSwap(gl: WebGL2RenderingContext, ctx2d: CanvasRenderingContext2D): boolean {
+    return this.probeSwap(gl, ctx2d);
   }
 
   public getVao(): WebGLVertexArrayObject | null {
@@ -282,6 +352,11 @@ export class FullscreenQuadRenderer {
   private shaderFailed = false;
   private destroyed = false;
   private unsubscribePool: () => void;
+  /** Lazily built `.bgra` output variant (null = shader layout not rewritable) */
+  private swappedFragmentSrc: string | null | undefined = undefined;
+  private swapRB = false;
+  private swapProbeCount = 0;
+  private probedLargeClass: boolean | null = null;
 
   constructor(canvas: HTMLCanvasElement, options: FullscreenQuadOptions) {
     this.canvas = canvas;
@@ -304,6 +379,34 @@ export class FullscreenQuadRenderer {
     return this.ctx2d;
   }
 
+  private getSwappedFragmentSource(): string | null {
+    if (this.swappedFragmentSrc === undefined) {
+      this.swappedFragmentSrc = createChannelSwappedFragmentSource(this.fragmentSrc);
+    }
+    return this.swappedFragmentSrc;
+  }
+
+  /**
+   * Whether this canvas needs the `.bgra` output variant to cancel a red/blue swap in
+   * `drawImage(webglCanvas)` (Firefox accelerated Canvas2D). Only probes the effect canvas
+   * when the page-level check found the bug, and re-probes only if the canvas crosses the
+   * accelerated-size threshold (bounded number of readbacks).
+   */
+  private resolveChannelSwap(
+    pool: SharedWebGL2Pool,
+    gl: WebGL2RenderingContext,
+    ctx2d: CanvasRenderingContext2D
+  ): boolean {
+    if (!pool.hasDrawImageSwapBug(gl) || !this.getSwappedFragmentSource()) return false;
+    const largeClass = Math.min(this.pxWidth, this.pxHeight) >= ACCELERATED_CANVAS_MIN_PX;
+    if (this.probedLargeClass !== largeClass && this.swapProbeCount < MAX_TARGET_SWAP_PROBES) {
+      this.swapRB = pool.probeTargetSwap(gl, ctx2d);
+      this.swapProbeCount++;
+      this.probedLargeClass = largeClass;
+    }
+    return this.swapRB;
+  }
+
   /**
    * Lazily initializes the shared WebGL2 context and compiles the shader program.
    * Returns `true` when ready to draw, `false` if WebGL2 is unavailable or context is lost.
@@ -323,6 +426,13 @@ export class FullscreenQuadRenderer {
     if (!cached) {
       this.shaderFailed = true;
       return false;
+    }
+    // Pre-compile the channel-swap variant up front where it may be needed (no first-frame hitch)
+    if (pool.hasDrawImageSwapBug(gl)) {
+      const swappedSrc = this.getSwappedFragmentSource();
+      if (swappedSrc) {
+        pool.getOrCreateProgram(gl, this.vertexSrc, swappedSrc, this.uniformNames, this.label);
+      }
     }
     return this.ensure2dContext() !== null;
   }
@@ -371,18 +481,6 @@ export class FullscreenQuadRenderer {
     const gl = pool.ensureContext(this.label);
     if (!gl) return;
 
-    const cached = pool.getOrCreateProgram(
-      gl,
-      this.vertexSrc,
-      this.fragmentSrc,
-      this.uniformNames,
-      this.label
-    );
-    if (!cached) {
-      this.shaderFailed = true;
-      return;
-    }
-
     const ctx2d = this.ensure2dContext();
     const glCanvas = pool.getCanvas();
     if (!ctx2d || !glCanvas) return;
@@ -390,6 +488,25 @@ export class FullscreenQuadRenderer {
     const pxW = this.pxWidth;
     const pxH = this.pxHeight;
     pool.ensureSize(pxW, pxH);
+
+    const swapRB = this.resolveChannelSwap(pool, gl, ctx2d);
+    const swappedSrc = swapRB ? this.getSwappedFragmentSource() : null;
+    let cached = swappedSrc
+      ? pool.getOrCreateProgram(gl, this.vertexSrc, swappedSrc, this.uniformNames, this.label)
+      : null;
+    if (!cached) {
+      cached = pool.getOrCreateProgram(
+        gl,
+        this.vertexSrc,
+        this.fragmentSrc,
+        this.uniformNames,
+        this.label
+      );
+    }
+    if (!cached) {
+      this.shaderFailed = true;
+      return;
+    }
 
     gl.viewport(0, 0, pxW, pxH);
     gl.scissor(0, 0, pxW, pxH);

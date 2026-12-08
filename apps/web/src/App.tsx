@@ -3,6 +3,7 @@ import type {
   DotWavePresetName,
   EmberBurnPresetName,
   LiquidMercuryPresetName,
+  SignalLockPresetName,
 } from '@dentryrocks/lab/react';
 import { useCallback, useEffect, useState } from 'react';
 import type { EffectId } from '@/cardStates';
@@ -15,6 +16,7 @@ import { BayerDitherView } from '@/views/BayerDitherView';
 import { DotWaveView } from '@/views/DotWaveView';
 import { EmberBurnView } from '@/views/EmberBurnView';
 import { LiquidMercuryView } from '@/views/LiquidMercuryView';
+import { SignalLockView } from '@/views/SignalLockView';
 
 const PACKAGE_MANAGERS: readonly PackageManager[] = ['pnpm', 'npm', 'bun', 'yarn'];
 const PM_STORAGE_KEY = 'dentry-lab:pm';
@@ -44,6 +46,9 @@ function readInitialEffect(): EffectId {
   if (effect === 'dither' || effect === 'bayer-dither') {
     return 'dither';
   }
+  if (effect === 'signal' || effect === 'signal-lock') {
+    return 'signal';
+  }
   return 'dotwave';
 }
 
@@ -64,6 +69,8 @@ export function App() {
     useState<EmberBurnPresetName | null>(null);
   const [pendingDitherPreset, setPendingDitherPreset] =
     useState<BayerDitherPresetName | null>(null);
+  const [pendingSignalPreset, setPendingSignalPreset] =
+    useState<SignalLockPresetName | null>(null);
 
   useEffect(() => {
     try {
@@ -225,10 +232,21 @@ export function App() {
     [activeEffect, handleSelectEffect]
   );
 
+  const handleApplySignalPreset = useCallback(
+    (preset: SignalLockPresetName) => {
+      if (activeEffect !== 'signal') {
+        handleSelectEffect('signal', 'playground');
+      }
+      setPendingSignalPreset(preset);
+    },
+    [activeEffect, handleSelectEffect]
+  );
+
   const consumeDotWavePreset = useCallback(() => setPendingDotWavePreset(null), []);
   const consumeMercuryPreset = useCallback(() => setPendingMercuryPreset(null), []);
   const consumeEmberPreset = useCallback(() => setPendingEmberPreset(null), []);
   const consumeDitherPreset = useCallback(() => setPendingDitherPreset(null), []);
+  const consumeSignalPreset = useCallback(() => setPendingSignalPreset(null), []);
 
   return (
     <TooltipProvider delayDuration={220}>
@@ -280,7 +298,7 @@ export function App() {
                 pendingPreset={pendingEmberPreset}
                 onConsumePendingPreset={consumeEmberPreset}
               />
-            ) : (
+            ) : activeEffect === 'dither' ? (
               <BayerDitherView
                 pm={pm}
                 onPmChange={setPm}
@@ -289,6 +307,16 @@ export function App() {
                 searchOpen={searchOpen}
                 pendingPreset={pendingDitherPreset}
                 onConsumePendingPreset={consumeDitherPreset}
+              />
+            ) : (
+              <SignalLockView
+                pm={pm}
+                onPmChange={setPm}
+                stageTab={stageTab}
+                onStageTabChange={setStageTab}
+                searchOpen={searchOpen}
+                pendingPreset={pendingSignalPreset}
+                onConsumePendingPreset={consumeSignalPreset}
               />
             )}
           </main>
@@ -304,6 +332,7 @@ export function App() {
           onApplyMercuryPreset={handleApplyMercuryPreset}
           onApplyEmberPreset={handleApplyEmberPreset}
           onApplyDitherPreset={handleApplyDitherPreset}
+          onApplySignalPreset={handleApplySignalPreset}
           pm={pm}
         />
       </div>

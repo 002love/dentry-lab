@@ -2,6 +2,7 @@ export * from './effects/dither/index.js';
 export * from './effects/dotwave/index.js';
 export * from './effects/ember/index.js';
 export * from './effects/mercury/index.js';
+export * from './effects/signal/index.js';
 export {
   clamp,
   createColorMatrix,

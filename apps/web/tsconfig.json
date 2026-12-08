@@ -9,6 +9,7 @@
       "@dentryrocks/lab": ["../../packages/lab/src/index.ts"],
       "@dentryrocks/lab/dotwave": ["../../packages/lab/src/effects/dotwave/index.ts"],
       "@dentryrocks/lab/mercury": ["../../packages/lab/src/effects/mercury/index.ts"],
+      "@dentryrocks/lab/signal": ["../../packages/lab/src/effects/signal/index.ts"],
       "@dentryrocks/lab/react": ["../../packages/lab/src/react/index.ts"]
     }
   },

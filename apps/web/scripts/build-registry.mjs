@@ -149,6 +149,39 @@ export const BayerDither = forwardRef<BayerDitherHandle, BayerDitherProps>(
 );
 `;
 
+const SIGNAL_LOCK_WRAPPER = `'use client';
+
+import { forwardRef } from 'react';
+import {
+  SignalLock as SignalLockPrimitive,
+  type SignalLockHandle,
+  type SignalLockProps,
+} from '@dentryrocks/lab/react';
+
+export {
+  DEFAULT_SIGNAL_CONFIG,
+  SIGNAL_LOCK_PRESETS,
+  SIGNAL_PALETTES,
+  useSignalLock,
+  type SignalFrameStats,
+  type SignalLockConfig,
+  type SignalLockHandle,
+  type SignalLockPreset,
+  type SignalLockPresetName,
+  type SignalLockProps,
+  type SignalLockTriggerOptions,
+  type SignalPalette,
+  type SignalPhase,
+  type UseSignalLockResult,
+} from '@dentryrocks/lab/react';
+
+export const SignalLock = forwardRef<SignalLockHandle, SignalLockProps>(
+  function SignalLock(props, ref) {
+    return <SignalLockPrimitive ref={ref} {...props} />;
+  }
+);
+`;
+
 const dotwaveItem = {
   $schema: 'https://ui.shadcn.com/schema/registry-item.json',
   name: 'dotwave',
@@ -237,7 +270,29 @@ const ditherItem = {
   docs: 'Import { BayerDither } from "@/components/ui/bayer-dither" and pass a changing `trigger` prop to re-ink live children beneath the closed Bayer mask with a scan beam.',
 };
 
-const items = [dotwaveItem, mercuryItem, emberItem, ditherItem];
+const signalItem = {
+  $schema: 'https://ui.shadcn.com/schema/registry-item.json',
+  name: 'signal-lock',
+  type: 'registry:ui',
+  title: 'Signal Lock',
+  author: 'dentry-lab <https://lab.dentry.rocks>',
+  description:
+    'Zero-dependency analog CRT signal relock: SVG horizontal-sync tear and R/B beam misconvergence over live DOM, collapse into a phosphor beam, damped spring lock-in, and WebGL2 scanlines with a V-sync sweep and rounded phosphor vignette.',
+  dependencies: ['@dentryrocks/lab'],
+  devDependencies: [],
+  registryDependencies: [],
+  files: [
+    {
+      path: 'registry/signal-lock/signal-lock.tsx',
+      target: 'components/ui/signal-lock.tsx',
+      type: 'registry:ui',
+      content: SIGNAL_LOCK_WRAPPER,
+    },
+  ],
+  docs: 'Import { SignalLock } from "@/components/ui/signal-lock" and pass a changing `trigger` prop: the old picture loses sync and collapses into a phosphor beam, children swap invisibly at ~0.24, then the new state snaps into focus.',
+};
+
+const items = [dotwaveItem, mercuryItem, emberItem, ditherItem, signalItem];
 
 const registryManifest = {
   $schema: 'https://ui.shadcn.com/schema/registry.json',
