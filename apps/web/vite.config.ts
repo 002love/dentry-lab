@@ -18,6 +18,12 @@ export default defineConfig({
         ),
       },
       {
+        find: /^@dentryrocks\/lab\/dither$/,
+        replacement: fileURLToPath(
+          new URL('../../packages/lab/src/effects/dither/index.ts', import.meta.url),
+        ),
+      },
+      {
         find: /^@dentryrocks\/lab\/dotwave$/,
         replacement: fileURLToPath(
           new URL('../../packages/lab/src/effects/dotwave/index.ts', import.meta.url),

@@ -1,7 +1,12 @@
-import type { EmberPalette, MercuryMaterial, WavePalette } from '@dentryrocks/lab';
+import type {
+  DitherPalette,
+  EmberPalette,
+  MercuryMaterial,
+  WavePalette,
+} from '@dentryrocks/lab';
 import type { ReactNode } from 'react';
 
-export type EffectId = 'dotwave' | 'mercury' | 'ember';
+export type EffectId = 'dotwave' | 'mercury' | 'ember' | 'dither';
 
 export type CardEnv = 'staging' | 'production';
 
@@ -378,5 +383,82 @@ export const EMBER_STATES: Record<VaultStateId, VaultCardStateData> = {
         />
       </svg>
     ),
+  },
+};
+
+export type RecorderStateId = 'armed' | 'recording' | 'saved';
+
+export type RecorderStatusTone = 'idle' | 'live' | 'done';
+
+export interface RecorderCardStateData {
+  id: RecorderStateId;
+  nextId: RecorderStateId;
+  device: string;
+  status: string;
+  statusTone: RecorderStatusTone;
+  metricValue: string;
+  metricUnit: string;
+  caption: string;
+  /** 24 meter columns, each 0..5 lit segments */
+  meter: readonly number[];
+  rows: readonly [string, string][];
+  cta: string;
+  defaultPalette: DitherPalette;
+}
+
+export const DITHER_STATES: Record<RecorderStateId, RecorderCardStateData> = {
+  armed: {
+    id: 'armed',
+    nextId: 'recording',
+    device: 'TX-7 · Field Unit',
+    status: 'Armed',
+    statusTone: 'idle',
+    metricValue: '00:00',
+    metricUnit: 'take 07',
+    caption: 'Input monitor · stereo',
+    meter: [1, 1, 2, 1, 1, 1, 2, 1, 1, 2, 1, 1, 1, 1, 2, 1, 1, 1, 2, 1, 1, 1, 1, 1],
+    rows: [
+      ['Input', 'Stereo · 48 kHz'],
+      ['Storage', '2.4 GB free'],
+      ['Battery', '86% · 11 h'],
+    ],
+    cta: 'Start Recording',
+    defaultPalette: 'eink',
+  },
+  recording: {
+    id: 'recording',
+    nextId: 'saved',
+    device: 'TX-7 · Field Unit',
+    status: 'Rec',
+    statusTone: 'live',
+    metricValue: '03:42',
+    metricUnit: 'elapsed',
+    caption: 'Peak −6.2 dBFS · no clip',
+    meter: [2, 3, 4, 3, 5, 4, 3, 4, 5, 5, 4, 3, 2, 3, 4, 5, 4, 3, 3, 2, 3, 4, 3, 2],
+    rows: [
+      ['Format', 'WAV · 24-bit'],
+      ['Gain', '+12 dB · auto'],
+      ['Storage', '1.9 GB free'],
+    ],
+    cta: 'Stop & Save',
+    defaultPalette: 'laser',
+  },
+  saved: {
+    id: 'saved',
+    nextId: 'armed',
+    device: 'TX-7 · Field Unit',
+    status: 'Synced',
+    statusTone: 'done',
+    metricValue: '48.2',
+    metricUnit: 'MB written',
+    caption: 'Take 07 · 03:42 · verified',
+    meter: [1, 2, 3, 2, 4, 3, 5, 4, 3, 2, 3, 4, 5, 3, 2, 3, 4, 2, 3, 2, 1, 2, 1, 1],
+    rows: [
+      ['Checksum', 'crc32:9f1e4a'],
+      ['Sync', 'e-ink log · 2s ago'],
+      ['Next', 'Take 08 · ready'],
+    ],
+    cta: 'Arm Next Take',
+    defaultPalette: 'phosphor',
   },
 };

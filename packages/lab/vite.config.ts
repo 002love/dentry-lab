@@ -6,6 +6,7 @@ export default defineConfig({
     lib: {
       entry: {
         index: fileURLToPath(new URL('src/index.ts', import.meta.url)),
+        'dither/index': fileURLToPath(new URL('src/effects/dither/index.ts', import.meta.url)),
         'dotwave/index': fileURLToPath(new URL('src/effects/dotwave/index.ts', import.meta.url)),
         'ember/index': fileURLToPath(new URL('src/effects/ember/index.ts', import.meta.url)),
         'mercury/index': fileURLToPath(new URL('src/effects/mercury/index.ts', import.meta.url)),

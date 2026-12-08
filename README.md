@@ -17,6 +17,7 @@ Explore interactive presets, tune shader uniforms in real time, and copy ready-t
 | **DotWave** | `@dentryrocks/lab/dotwave` | Halftone dot-matrix wave dissolve & reveal with directional origins and color palettes |
 | **Liquid Mercury** | `@dentryrocks/lab/mercury` | Coalescing metallic/ink fluid transition with specular reflections and organic viscosity |
 | **Ember Burn** | `@dentryrocks/lab/ember` | Smoldering carbon burn front with razor-thin incandescent edge, cooling rim embers, GPU sparks, and SVG heat haze |
+| **Bayer Dither** | `@dentryrocks/lab/dither` | E-ink refresh through a true ordered Bayer 8×8 / 4×4 dither mask with a razor-thin scan beam, residual edge-pixel settle, and stepped SVG line shift |
 
 ## Highlights
 
@@ -24,7 +25,7 @@ Explore interactive presets, tune shader uniforms in real time, and copy ready-t
 - **Live DOM + WebGL2 + Procedural SVG** — no `html2canvas` and no static DOM snapshots
 - **Next.js App Router / RSC ready** — `@dentryrocks/lab/react` preserves `"use client"` in built output
 - **Shared lazy WebGL2 context pool** — 0 contexts allocated on mount; 1 shared WebGL2 context across 20+ cards
-- **Tree-shakeable ESM** — subpath exports (`./dotwave`, `./mercury`, `./ember`, `./react`) with `"sideEffects": false`
+- **Tree-shakeable ESM** — subpath exports (`./dotwave`, `./mercury`, `./ember`, `./dither`, `./react`) with `"sideEffects": false`
 - **Resilient & accessible** — honors `prefers-reduced-motion`, SSR-safe imports, auto-pauses offscreen / hidden tabs, recovers from `webglcontextlost`, and falls back cleanly when WebGL2 is unavailable
 
 ## Quick Start
@@ -43,6 +44,7 @@ npm install @dentryrocks/lab
 pnpm dlx shadcn@latest add https://lab.dentry.rocks/r/dotwave.json
 pnpm dlx shadcn@latest add https://lab.dentry.rocks/r/liquid-mercury.json
 pnpm dlx shadcn@latest add https://lab.dentry.rocks/r/ember-burn.json
+pnpm dlx shadcn@latest add https://lab.dentry.rocks/r/bayer-dither.json
 ```
 
 ### React Example
