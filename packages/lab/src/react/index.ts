@@ -1,6 +1,13 @@
 'use client';
 
 export {
+  BayerDither,
+  type BayerDitherHandle,
+  type BayerDitherProps,
+  type BayerDitherTriggerOptions,
+} from './BayerDither.js';
+export { useBayerDither, type UseBayerDitherResult } from './useBayerDither.js';
+export {
   DotWave,
   type DotWaveHandle,
   type DotWaveProps,
@@ -68,3 +75,18 @@ export {
   type MercuryOrigin,
   type MercuryPhase,
 } from '../effects/mercury/index.js';
+export {
+  BAYER_DITHER_PRESETS,
+  DEFAULT_DITHER_CONFIG,
+  DITHER_DIRECTIONS,
+  DITHER_MATRICES,
+  DITHER_PALETTES,
+  type BayerDitherConfig,
+  type BayerDitherPreset,
+  type BayerDitherPresetName,
+  type DitherDirection,
+  type DitherFrameStats,
+  type DitherMatrix,
+  type DitherPalette,
+  type DitherPhase,
+} from '../effects/dither/index.js';

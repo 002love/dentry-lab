@@ -1,7 +1,10 @@
 import {
   DEFAULT_CONFIG,
+  DEFAULT_DITHER_CONFIG,
   DEFAULT_EMBER_CONFIG,
   DEFAULT_MERCURY_CONFIG,
+  type BayerDitherConfig,
+  type DitherPalette,
   type DotWaveConfig,
   type EmberBurnConfig,
   type EmberPalette,
@@ -13,14 +16,16 @@ import {
 export type PaletteMode = 'auto' | WavePalette;
 export type MaterialMode = 'auto' | MercuryMaterial;
 export type EmberPaletteMode = 'auto' | EmberPalette;
+export type DitherPaletteMode = 'auto' | DitherPalette;
 export type CodeFormat = 'react' | 'vanilla';
 export type PackageManager = 'pnpm' | 'npm' | 'bun' | 'yarn';
-export type RegistrySlug = 'dotwave' | 'liquid-mercury' | 'ember-burn';
+export type RegistrySlug = 'dotwave' | 'liquid-mercury' | 'ember-burn' | 'bayer-dither';
 
 export const REGISTRY_BASE_URL = 'https://lab.dentry.rocks/r';
 export const REGISTRY_ITEM_URL = `${REGISTRY_BASE_URL}/dotwave.json`;
 export const MERCURY_REGISTRY_ITEM_URL = `${REGISTRY_BASE_URL}/liquid-mercury.json`;
 export const EMBER_REGISTRY_ITEM_URL = `${REGISTRY_BASE_URL}/ember-burn.json`;
+export const DITHER_REGISTRY_ITEM_URL = `${REGISTRY_BASE_URL}/bayer-dither.json`;
 export const GITHUB_REPO = '002love/dentry-lab';
 export const GITHUB_URL = `https://github.com/${GITHUB_REPO}`;
 
@@ -111,6 +116,37 @@ export const EMBER_PALETTE_SWATCHES: Record<
   },
 };
 
+/**
+ * Dither palette swatches mirrored from packages/lab/src/effects/dither/shader.ts.
+ * Hard color stops (no blending) echo the quantized ordered-dither look.
+ */
+export const DITHER_PALETTE_SWATCHES: Record<
+  DitherPaletteMode,
+  { label: string; gradient: string }
+> = {
+  auto: {
+    label: 'Auto (state-linked)',
+    gradient:
+      'linear-gradient(135deg, #f4f4f6 0 25%, #1b1b1b 25% 50%, #ff2e2e 50% 75%, #ffb020 75% 100%)',
+  },
+  eink: {
+    label: 'E-Ink',
+    gradient: 'linear-gradient(135deg, #141518 0 34%, #99a1b0 34% 67%, #f4f4f6 67% 100%)',
+  },
+  phosphor: {
+    label: 'Phosphor',
+    gradient: 'linear-gradient(135deg, #1c1408 0 34%, #ffb020 34% 67%, #ffe0a3 67% 100%)',
+  },
+  laser: {
+    label: 'Laser',
+    gradient: 'linear-gradient(135deg, #1c0a0a 0 34%, #ff2e2e 34% 67%, #ffb3a8 67% 100%)',
+  },
+  cyber: {
+    label: 'Cyber',
+    gradient: 'linear-gradient(135deg, #081a16 0 34%, #38f2c8 34% 67%, #ccfff1 67% 100%)',
+  },
+};
+
 export const PALETTE_GLOW: Record<WavePalette, string> = {
   warm: 'radial-gradient(ellipse 56% 52% at 50% 48%, rgba(247, 89, 31, 0.22) 0%, rgba(252, 219, 97, 0.08) 44%, transparent 74%)',
   prism:
@@ -139,6 +175,16 @@ export const EMBER_GLOW: Record<EmberPalette, string> = {
     'radial-gradient(ellipse 56% 52% at 50% 48%, rgba(240, 72, 168, 0.20) 0%, rgba(139, 30, 196, 0.09) 44%, transparent 74%)',
   ash:
     'radial-gradient(ellipse 56% 52% at 50% 48%, rgba(181, 191, 209, 0.14) 0%, rgba(94, 102, 117, 0.06) 44%, transparent 74%)',
+};
+
+export const DITHER_GLOW: Record<DitherPalette, string> = {
+  eink: 'radial-gradient(ellipse 56% 52% at 50% 48%, rgba(214, 220, 232, 0.12) 0%, rgba(120, 128, 144, 0.05) 44%, transparent 74%)',
+  phosphor:
+    'radial-gradient(ellipse 56% 52% at 50% 48%, rgba(255, 176, 32, 0.16) 0%, rgba(160, 96, 0, 0.06) 44%, transparent 74%)',
+  laser:
+    'radial-gradient(ellipse 56% 52% at 50% 48%, rgba(255, 46, 46, 0.16) 0%, rgba(150, 20, 20, 0.06) 44%, transparent 74%)',
+  cyber:
+    'radial-gradient(ellipse 56% 52% at 50% 48%, rgba(56, 242, 200, 0.15) 0%, rgba(20, 120, 100, 0.06) 44%, transparent 74%)',
 };
 
 export const STATIC_USAGE_SNIPPETS: Record<
@@ -275,6 +321,54 @@ button.addEventListener('click', () => {
   });
 });`,
   },
+  'bayer-dither': {
+    reactFilename: 'RecorderCard.tsx',
+    vanillaFilename: 'recorder-card.ts',
+    react: `import { useState } from 'react';
+import { BayerDither } from '@dentryrocks/lab/react';
+
+export function RecorderCard() {
+  const [step, setStep] = useState(0);
+  const recording = step % 2 === 1;
+
+  return (
+    <BayerDither
+      trigger={step}
+      palette={recording ? 'laser' : 'eink'}
+      direction="top"
+      matrix="bayer8"
+      className="rounded-[26px] bg-[#1b1b1b] p-6"
+    >
+      <p className="font-mono text-xs uppercase text-neutral-400">
+        {recording ? 'Rec · Take 07' : 'Armed'}
+      </p>
+      <p className="mt-1 font-mono text-3xl">{recording ? '03:42' : '00:00'}</p>
+      <button
+        onClick={() => setStep((s) => s + 1)}
+        className="mt-6 rounded-full bg-white px-5 py-2.5 text-sm font-medium text-black"
+      >
+        {recording ? 'Stop & Save' : 'Start Recording'}
+      </button>
+    </BayerDither>
+  );
+}`,
+    vanilla: `import { createBayerDither } from '@dentryrocks/lab/dither';
+
+const dither = createBayerDither({
+  card: document.querySelector('#recorder-card')!,
+  content: document.querySelector('#recorder-content')!,
+  palette: 'eink',
+  direction: 'top',
+  matrix: 'bayer8',
+  pixelSize: 3,
+});
+
+button.addEventListener('click', () => {
+  dither.trigger('laser', () => {
+    statusEl.textContent = 'Rec · Take 07';
+  });
+});`,
+  },
 };
 
 export interface SnippetOptions {
@@ -292,6 +386,12 @@ export interface MercurySnippetOptions {
 export interface EmberSnippetOptions {
   config: EmberBurnConfig;
   paletteMode: EmberPaletteMode;
+  affectButton: boolean;
+}
+
+export interface DitherSnippetOptions {
+  config: BayerDitherConfig;
+  paletteMode: DitherPaletteMode;
   affectButton: boolean;
 }
 
@@ -686,6 +786,127 @@ document.querySelector('#cta')!.addEventListener('click', () => {
 });`;
 }
 
+const DITHER_AUTO_PALETTE_EXPR = `step === 'recording' ? 'laser' : step === 'saved' ? 'phosphor' : 'eink'`;
+const DITHER_CTA_EXPR = `step === 'armed' ? 'Start Recording' : step === 'recording' ? 'Stop & Save' : 'Arm Next Take'`;
+
+export function generateDitherPropsSnippet({
+  config,
+  paletteMode,
+  affectButton,
+}: DitherSnippetOptions): string {
+  const lines: string[] = [];
+
+  if (paletteMode === 'auto') {
+    lines.push(`palette={${DITHER_AUTO_PALETTE_EXPR}}`);
+  } else {
+    lines.push(`palette="${paletteMode}"`);
+  }
+
+  const d = DEFAULT_DITHER_CONFIG;
+  if (config.direction !== d.direction) lines.push(`direction="${config.direction}"`);
+  if (config.matrix !== d.matrix) lines.push(`matrix="${config.matrix}"`);
+  if (Math.abs(config.pixelSize - d.pixelSize) > 0.01)
+    lines.push(`pixelSize={${fmtNum(config.pixelSize, 1)}}`);
+  if (Math.abs(config.scanGlow - d.scanGlow) > 0.005)
+    lines.push(`scanGlow={${fmtNum(config.scanGlow)}}`);
+  if (Math.abs(config.scanJitter - d.scanJitter) > 0.005)
+    lines.push(`scanJitter={${fmtNum(config.scanJitter)}}`);
+  if (Math.abs(config.settleTail - d.settleTail) > 0.005)
+    lines.push(`settleTail={${fmtNum(config.settleTail)}}`);
+  if (config.durationMs !== d.durationMs) lines.push(`durationMs={${config.durationMs}}`);
+  if (config.breathe !== d.breathe) lines.push(`breathe={${config.breathe}}`);
+  if (!affectButton) lines.push('overlay={ctaButton}');
+
+  return `<BayerDither\n  trigger={step}\n${lines.map((l) => `  ${l}`).join('\n')}\n>\n  {/* live recorder card */}\n</BayerDither>`;
+}
+
+export function generateDitherReactSnippet({
+  config,
+  paletteMode,
+  affectButton,
+}: DitherSnippetOptions): string {
+  const props: string[] = ['trigger={step}'];
+
+  if (paletteMode === 'auto') {
+    props.push(`palette={${DITHER_AUTO_PALETTE_EXPR}}`);
+  } else {
+    props.push(`palette="${paletteMode}"`);
+  }
+
+  props.push(`direction="${config.direction}"`);
+  props.push(`matrix="${config.matrix}"`);
+  props.push(`pixelSize={${fmtNum(config.pixelSize, 1)}}`);
+  props.push(`scanGlow={${fmtNum(config.scanGlow)}}`);
+  props.push(`scanJitter={${fmtNum(config.scanJitter)}}`);
+  props.push(`settleTail={${fmtNum(config.settleTail)}}`);
+  props.push(`durationMs={${config.durationMs}}`);
+  props.push(`breathe={${config.breathe}}`);
+
+  if (!affectButton) {
+    props.push(
+      `overlay={\n        <button onClick={advance}>\n          {${DITHER_CTA_EXPR}}\n        </button>\n      }`
+    );
+  }
+
+  const propsBlock = props.map((p) => `      ${p}`).join('\n');
+
+  const innerCta = affectButton
+    ? `\n      <button onClick={advance}>\n        {${DITHER_CTA_EXPR}}\n      </button>`
+    : '';
+
+  return `import { useState } from 'react';
+import { BayerDither } from '@dentryrocks/lab/react';
+
+export function RecorderCard() {
+  const [step, setStep] = useState<'armed' | 'recording' | 'saved'>('armed');
+  const advance = () =>
+    setStep((s) => (s === 'armed' ? 'recording' : s === 'recording' ? 'saved' : 'armed'));
+
+  return (
+    <BayerDither
+${propsBlock}
+    >
+      <RecorderSummary step={step} />${innerCta}
+    </BayerDither>
+  );
+}`;
+}
+
+export function generateDitherVanillaSnippet({
+  config,
+  paletteMode,
+}: DitherSnippetOptions): string {
+  const paletteExpr =
+    paletteMode === 'auto'
+      ? `next === 'recording' ? 'laser' : next === 'saved' ? 'phosphor' : 'eink'`
+      : `'${paletteMode}'`;
+
+  return `import { createBayerDither } from '@dentryrocks/lab/dither';
+
+const dither = createBayerDither({
+  card: document.querySelector('#recorder-card')!,
+  content: document.querySelector('#recorder-content')!,
+  direction: '${config.direction}',
+  matrix: '${config.matrix}',
+  pixelSize: ${fmtNum(config.pixelSize, 1)},
+  scanGlow: ${fmtNum(config.scanGlow)},
+  scanJitter: ${fmtNum(config.scanJitter)},
+  settleTail: ${fmtNum(config.settleTail)},
+  durationMs: ${config.durationMs},
+  breathe: ${config.breathe},
+});
+
+let step: 'armed' | 'recording' | 'saved' = 'armed';
+
+document.querySelector('#cta')!.addEventListener('click', () => {
+  const next = step === 'armed' ? 'recording' : step === 'recording' ? 'saved' : 'armed';
+  dither.trigger(${paletteExpr}, () => {
+    step = next;
+    renderRecorder(next);
+  });
+});`;
+}
+
 export interface ApiPropRow {
   prop: string;
   type: string;
@@ -967,5 +1188,100 @@ export const EMBER_API_PROPS: readonly ApiPropRow[] = [
     type: 'callbacks',
     defaultValue: '—',
     description: 'Lifecycle hooks for midpoint DOM swap and per-frame FPS telemetry.',
+  },
+];
+
+export const DITHER_API_PROPS: readonly ApiPropRow[] = [
+  {
+    prop: 'trigger',
+    type: 'unknown',
+    defaultValue: '—',
+    description:
+      'Changing this value starts an e-ink refresh. Children swap invisibly at ~0.16 beneath the fully closed Bayer mask before the scan beam reveals the new state.',
+  },
+  {
+    prop: 'palette',
+    type: "'eink' | 'phosphor' | 'laser' | 'cyber'",
+    defaultValue: "'eink'",
+    description:
+      'Beam and trail accent: strict monochrome e-ink, warm amber terminal phosphor, red laser scanner, or cold mint-cyan.',
+  },
+  {
+    prop: 'direction',
+    type: "'top' | 'bottom' | 'left' | 'radial'",
+    defaultValue: "'top'",
+    description: 'Travel direction of the razor-thin scan beam and the synchronized SVG line shift.',
+  },
+  {
+    prop: 'matrix',
+    type: "'bayer8' | 'bayer4' | 'stochastic'",
+    defaultValue: "'bayer8'",
+    description:
+      'Threshold matrix: true ordered Bayer 8×8, coarser Bayer 4×4, or low-discrepancy stochastic (interleaved gradient) noise.',
+  },
+  {
+    prop: 'pixelSize',
+    type: 'number (2..6)',
+    defaultValue: '3',
+    description:
+      'Dither cell size in CSS px, snapped to whole device pixels so every cell stays razor-sharp on Retina.',
+  },
+  {
+    prop: 'scanGlow',
+    type: 'number (0..1.6)',
+    defaultValue: '1.0',
+    description:
+      'Beam core flash and quantized trail intensity. 0 leaves a pure dither reveal without a visible beam.',
+  },
+  {
+    prop: 'scanJitter',
+    type: 'number (0..2)',
+    defaultValue: '1.0',
+    description:
+      'Stepped horizontal line shift (1.5–4px) in a ±14px strip along the beam via one feDisplacementMap (0 disables the filter).',
+  },
+  {
+    prop: 'settleTail',
+    type: 'number (0..1)',
+    defaultValue: '0.7',
+    description:
+      'Density of residual pixels that click and fade along the rounded edge for ~0.7s after the scan (0 ends right after the beam).',
+  },
+  {
+    prop: 'durationMs',
+    type: 'number',
+    defaultValue: '1900',
+    description: 'Total duration: ink clear, scan pass, and residual e-ink settle.',
+  },
+  {
+    prop: 'breathe',
+    type: 'boolean',
+    defaultValue: 'true',
+    description: 'Subtle tactile container inhale (~0.992 scale) while the old content clears.',
+  },
+  {
+    prop: 'overlay',
+    type: 'ReactNode',
+    defaultValue: 'undefined',
+    description:
+      'Optional slot rendered crisp above the WebGL dither layer (swaps in sync at onSwap).',
+  },
+  {
+    prop: 'bgColor',
+    type: 'string | [number, number, number]',
+    defaultValue: 'auto',
+    description: 'Ink color of the dither mask and SVG overscan bleed (auto-detected if omitted).',
+  },
+  {
+    prop: 'borderRadius',
+    type: 'number',
+    defaultValue: 'auto',
+    description: 'Rounded box SDF corner radius in CSS px for the residual edge pixels.',
+  },
+  {
+    prop: 'onSwap / onStats / onComplete',
+    type: 'callbacks',
+    defaultValue: '—',
+    description: 'Lifecycle hooks for the hidden DOM swap and per-frame FPS telemetry.',
   },
 ];

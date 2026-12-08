@@ -1,0 +1,22 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "bayer-dither",
+  "type": "registry:ui",
+  "title": "Bayer Dither",
+  "author": "dentry-lab <https://lab.dentry.rocks>",
+  "description": "Zero-dependency WebGL2 e-ink refresh: true ordered Bayer 8×8 / 4×4 dither mask with a razor-thin scan beam, quantized trail, residual edge-pixel settle, and a stepped SVG line shift over live DOM.",
+  "dependencies": [
+    "@dentryrocks/lab"
+  ],
+  "devDependencies": [],
+  "registryDependencies": [],
+  "files": [
+    {
+      "path": "registry/bayer-dither/bayer-dither.tsx",
+      "target": "components/ui/bayer-dither.tsx",
+      "type": "registry:ui",
+      "content": "'use client';\n\nimport { forwardRef } from 'react';\nimport {\n  BayerDither as BayerDitherPrimitive,\n  type BayerDitherHandle,\n  type BayerDitherProps,\n} from '@dentryrocks/lab/react';\n\nexport {\n  BAYER_DITHER_PRESETS,\n  DEFAULT_DITHER_CONFIG,\n  DITHER_DIRECTIONS,\n  DITHER_MATRICES,\n  DITHER_PALETTES,\n  useBayerDither,\n  type BayerDitherConfig,\n  type BayerDitherHandle,\n  type BayerDitherPreset,\n  type BayerDitherPresetName,\n  type BayerDitherProps,\n  type BayerDitherTriggerOptions,\n  type DitherDirection,\n  type DitherFrameStats,\n  type DitherMatrix,\n  type DitherPalette,\n  type DitherPhase,\n  type UseBayerDitherResult,\n} from '@dentryrocks/lab/react';\n\nexport const BayerDither = forwardRef<BayerDitherHandle, BayerDitherProps>(\n  function BayerDither(props, ref) {\n    return <BayerDitherPrimitive ref={ref} {...props} />;\n  }\n);\n"
+    }
+  ],
+  "docs": "Import { BayerDither } from \"@/components/ui/bayer-dither\" and pass a changing `trigger` prop to re-ink live children beneath the closed Bayer mask with a scan beam."
+}

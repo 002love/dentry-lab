@@ -22,6 +22,10 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./dither": {
+      "types": "./dist/effects/dither/index.d.ts",
+      "import": "./dist/dither/index.js"
+    },
     "./dotwave": {
       "types": "./dist/effects/dotwave/index.d.ts",
       "import": "./dist/dotwave/index.js"

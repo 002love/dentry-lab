@@ -1,4 +1,5 @@
 import type {
+  BayerDitherPresetName,
   DotWavePresetName,
   EmberBurnPresetName,
   LiquidMercuryPresetName,
@@ -8,6 +9,7 @@ import {
   Code2,
   Droplets,
   Flame,
+  Grid2x2,
   Layers,
   Play,
   Search,
@@ -16,6 +18,7 @@ import {
 import { useEffect, useMemo, useState } from 'react';
 import type { EffectId } from '@/cardStates';
 import {
+  DITHER_API_PROPS,
   DOTWAVE_API_PROPS,
   EMBER_API_PROPS,
   GITHUB_REPO,
@@ -41,6 +44,7 @@ interface CommandSearchProps {
   onApplyDotWavePreset: (preset: DotWavePresetName) => void;
   onApplyMercuryPreset: (preset: LiquidMercuryPresetName) => void;
   onApplyEmberPreset: (preset: EmberBurnPresetName) => void;
+  onApplyDitherPreset: (preset: BayerDitherPresetName) => void;
   pm: PackageManager;
 }
 
@@ -62,6 +66,7 @@ export function CommandSearch({
   onApplyDotWavePreset,
   onApplyMercuryPreset,
   onApplyEmberPreset,
+  onApplyDitherPreset,
   pm,
 }: CommandSearchProps) {
   const [query, setQuery] = useState('');
@@ -73,13 +78,17 @@ export function CommandSearch({
         ? 'liquid-mercury'
         : activeEffect === 'ember'
           ? 'ember-burn'
-          : 'dotwave';
+          : activeEffect === 'dither'
+            ? 'bayer-dither'
+            : 'dotwave';
     const activePropsCount =
       activeEffect === 'mercury'
         ? MERCURY_API_PROPS.length
         : activeEffect === 'ember'
           ? EMBER_API_PROPS.length
-          : DOTWAVE_API_PROPS.length;
+          : activeEffect === 'dither'
+            ? DITHER_API_PROPS.length
+            : DOTWAVE_API_PROPS.length;
 
     return [
       {
@@ -105,6 +114,14 @@ export function CommandSearch({
         hint: 'Smolder front · GPU sparks · Heat haze',
         icon: Flame,
         action: () => onSelectEffect('ember', 'overview'),
+      },
+      {
+        id: 'effect-dither',
+        group: 'Effects',
+        label: 'Bayer Dither',
+        hint: 'Bayer 8×8 · scan beam · e-ink settle',
+        icon: Grid2x2,
+        action: () => onSelectEffect('dither', 'overview'),
       },
       {
         id: 'nav-playground',
@@ -140,6 +157,38 @@ export function CommandSearch({
         hint: `${activePropsCount} props`,
         icon: Code2,
         action: () => onSelectEffect(activeEffect, 'api-reference'),
+      },
+      {
+        id: 'preset-dither-eink',
+        group: 'Presets',
+        label: 'E-Ink Refresh',
+        hint: 'Dither · top · bayer 8×8',
+        icon: Grid2x2,
+        action: () => onApplyDitherPreset('einkRefresh'),
+      },
+      {
+        id: 'preset-dither-amber',
+        group: 'Presets',
+        label: 'Amber Terminal',
+        hint: 'Dither · bottom · phosphor',
+        icon: Grid2x2,
+        action: () => onApplyDitherPreset('amberTerminal'),
+      },
+      {
+        id: 'preset-dither-laser',
+        group: 'Presets',
+        label: 'Red Scanner',
+        hint: 'Dither · left · laser',
+        icon: Grid2x2,
+        action: () => onApplyDitherPreset('redScanner'),
+      },
+      {
+        id: 'preset-dither-cyber',
+        group: 'Presets',
+        label: 'Cyber Pulse',
+        hint: 'Dither · radial · cyber',
+        icon: Grid2x2,
+        action: () => onApplyDitherPreset('cyberPulse'),
       },
       {
         id: 'preset-ember-carbon',
@@ -253,6 +302,7 @@ export function CommandSearch({
     onApplyDotWavePreset,
     onApplyMercuryPreset,
     onApplyEmberPreset,
+    onApplyDitherPreset,
     pm,
   ]);
 

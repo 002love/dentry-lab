@@ -50,6 +50,22 @@
           "type": "registry:ui"
         }
       ]
+    },
+    {
+      "name": "bayer-dither",
+      "type": "registry:ui",
+      "title": "Bayer Dither",
+      "description": "Zero-dependency WebGL2 e-ink refresh: true ordered Bayer 8×8 / 4×4 dither mask with a razor-thin scan beam, quantized trail, residual edge-pixel settle, and a stepped SVG line shift over live DOM.",
+      "dependencies": [
+        "@dentryrocks/lab"
+      ],
+      "files": [
+        {
+          "path": "registry/bayer-dither/bayer-dither.tsx",
+          "target": "components/ui/bayer-dither.tsx",
+          "type": "registry:ui"
+        }
+      ]
     }
   ]
 }
