@@ -82,6 +82,22 @@
           "type": "registry:ui"
         }
       ]
+    },
+    {
+      "name": "optical-prism",
+      "type": "registry:ui",
+      "title": "Optical Prism",
+      "description": "Zero-dependency liquid-glass lens sweep: a translucent WebGL2 crystal lens with analytic normals, prismatic caustics and a border glint, plus a live DOM SVG convex loupe (feDisplacementMap with Cauchy RGB dispersion). Works in Firefox, no backdrop-filter.",
+      "dependencies": [
+        "@dentryrocks/lab"
+      ],
+      "files": [
+        {
+          "path": "registry/optical-prism/optical-prism.tsx",
+          "target": "components/ui/optical-prism.tsx",
+          "type": "registry:ui"
+        }
+      ]
     }
   ]
 }

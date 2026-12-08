@@ -182,6 +182,41 @@ export const SignalLock = forwardRef<SignalLockHandle, SignalLockProps>(
 );
 `;
 
+const OPTICAL_PRISM_WRAPPER = `'use client';
+
+import { forwardRef } from 'react';
+import {
+  OpticalPrism as OpticalPrismPrimitive,
+  type OpticalPrismHandle,
+  type OpticalPrismProps,
+} from '@dentryrocks/lab/react';
+
+export {
+  DEFAULT_PRISM_CONFIG,
+  OPTICAL_PRISM_PRESETS,
+  PRISM_GLASSES,
+  PRISM_SHAPES,
+  useOpticalPrism,
+  type OpticalPrismConfig,
+  type OpticalPrismHandle,
+  type OpticalPrismPreset,
+  type OpticalPrismPresetName,
+  type OpticalPrismProps,
+  type OpticalPrismTriggerOptions,
+  type PrismFrameStats,
+  type PrismGlass,
+  type PrismPhase,
+  type PrismShape,
+  type UseOpticalPrismResult,
+} from '@dentryrocks/lab/react';
+
+export const OpticalPrism = forwardRef<OpticalPrismHandle, OpticalPrismProps>(
+  function OpticalPrism(props, ref) {
+    return <OpticalPrismPrimitive ref={ref} {...props} />;
+  }
+);
+`;
+
 const dotwaveItem = {
   $schema: 'https://ui.shadcn.com/schema/registry-item.json',
   name: 'dotwave',
@@ -292,7 +327,29 @@ const signalItem = {
   docs: 'Import { SignalLock } from "@/components/ui/signal-lock" and pass a changing `trigger` prop: the old picture loses sync and collapses into a phosphor beam, children swap invisibly at ~0.24, then the new state snaps into focus.',
 };
 
-const items = [dotwaveItem, mercuryItem, emberItem, ditherItem, signalItem];
+const prismItem = {
+  $schema: 'https://ui.shadcn.com/schema/registry-item.json',
+  name: 'optical-prism',
+  type: 'registry:ui',
+  title: 'Optical Prism',
+  author: 'dentry-lab <https://lab.dentry.rocks>',
+  description:
+    'Zero-dependency liquid-glass lens sweep: a translucent WebGL2 crystal lens with analytic normals, prismatic caustics and a border glint, plus a live DOM SVG convex loupe (feDisplacementMap with Cauchy RGB dispersion). Works in Firefox, no backdrop-filter.',
+  dependencies: ['@dentryrocks/lab'],
+  devDependencies: [],
+  registryDependencies: [],
+  files: [
+    {
+      path: 'registry/optical-prism/optical-prism.tsx',
+      target: 'components/ui/optical-prism.tsx',
+      type: 'registry:ui',
+      content: OPTICAL_PRISM_WRAPPER,
+    },
+  ],
+  docs: 'Import { OpticalPrism } from "@/components/ui/optical-prism" and pass a changing `trigger` prop: the glass lens glides across live children and swaps them while its crest crosses the center.',
+};
+
+const items = [dotwaveItem, mercuryItem, emberItem, ditherItem, signalItem, prismItem];
 
 const registryManifest = {
   $schema: 'https://ui.shadcn.com/schema/registry.json',

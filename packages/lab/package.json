@@ -42,6 +42,10 @@
       "types": "./dist/effects/signal/index.d.ts",
       "import": "./dist/signal/index.js"
     },
+    "./prism": {
+      "types": "./dist/effects/prism/index.d.ts",
+      "import": "./dist/prism/index.js"
+    },
     "./react": {
       "types": "./dist/react/index.d.ts",
       "import": "./dist/react/index.js"

@@ -1,0 +1,22 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "optical-prism",
+  "type": "registry:ui",
+  "title": "Optical Prism",
+  "author": "dentry-lab <https://lab.dentry.rocks>",
+  "description": "Zero-dependency liquid-glass lens sweep: a translucent WebGL2 crystal lens with analytic normals, prismatic caustics and a border glint, plus a live DOM SVG convex loupe (feDisplacementMap with Cauchy RGB dispersion). Works in Firefox, no backdrop-filter.",
+  "dependencies": [
+    "@dentryrocks/lab"
+  ],
+  "devDependencies": [],
+  "registryDependencies": [],
+  "files": [
+    {
+      "path": "registry/optical-prism/optical-prism.tsx",
+      "target": "components/ui/optical-prism.tsx",
+      "type": "registry:ui",
+      "content": "'use client';\n\nimport { forwardRef } from 'react';\nimport {\n  OpticalPrism as OpticalPrismPrimitive,\n  type OpticalPrismHandle,\n  type OpticalPrismProps,\n} from '@dentryrocks/lab/react';\n\nexport {\n  DEFAULT_PRISM_CONFIG,\n  OPTICAL_PRISM_PRESETS,\n  PRISM_GLASSES,\n  PRISM_SHAPES,\n  useOpticalPrism,\n  type OpticalPrismConfig,\n  type OpticalPrismHandle,\n  type OpticalPrismPreset,\n  type OpticalPrismPresetName,\n  type OpticalPrismProps,\n  type OpticalPrismTriggerOptions,\n  type PrismFrameStats,\n  type PrismGlass,\n  type PrismPhase,\n  type PrismShape,\n  type UseOpticalPrismResult,\n} from '@dentryrocks/lab/react';\n\nexport const OpticalPrism = forwardRef<OpticalPrismHandle, OpticalPrismProps>(\n  function OpticalPrism(props, ref) {\n    return <OpticalPrismPrimitive ref={ref} {...props} />;\n  }\n);\n"
+    }
+  ],
+  "docs": "Import { OpticalPrism } from \"@/components/ui/optical-prism\" and pass a changing `trigger` prop: the glass lens glides across live children and swaps them while its crest crosses the center."
+}

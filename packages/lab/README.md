@@ -30,6 +30,7 @@ pnpm dlx shadcn@latest add https://lab.dentry.rocks/r/liquid-mercury.json
 pnpm dlx shadcn@latest add https://lab.dentry.rocks/r/ember-burn.json
 pnpm dlx shadcn@latest add https://lab.dentry.rocks/r/bayer-dither.json
 pnpm dlx shadcn@latest add https://lab.dentry.rocks/r/signal-lock.json
+pnpm dlx shadcn@latest add https://lab.dentry.rocks/r/optical-prism.json
 ```
 
 ## Entry Points & Bundle Size
@@ -154,7 +155,37 @@ export function MonitorCard() {
 }
 ```
 
-For imperative control (`trigger`, `renderAt`, `cancel`, `getStats`), use `useDotWave()`, `useLiquidMercury()`, `useEmberBurn()`, `useBayerDither()`, or `useSignalLock()` with a `ref`.
+### Optical Prism (Liquid Glass Sweep)
+
+A translucent glass lens glides across the card: live text and buttons are magnified and bent by an SVG convex loupe (`filter: url(#…)`, so it also works in Firefox — no `backdrop-filter`), the steep flanks pick up a fine Cauchy RGB dispersion, and a thin crystal glint traces the rounded frame afterwards. Children swap while the lens crest crosses the card center (`~0.44`).
+
+```tsx
+import { useState } from 'react';
+import { OpticalPrism, OPTICAL_PRISM_PRESETS } from '@dentryrocks/lab/react';
+
+export function LensCard() {
+  const [lens, setLens] = useState<'wide' | 'portrait'>('wide');
+
+  return (
+    <OpticalPrism
+      trigger={lens}
+      {...OPTICAL_PRISM_PRESETS.crystalSweep}
+      glass={lens === 'portrait' ? 'smoked' : 'crystal'} // 'crystal' | 'smoked' | 'dichroic' | 'frosted'
+      shape="dome" // 'bar' | 'dome' | 'orb'
+      bgColor="#1b1b1b"
+      borderRadius={26}
+    >
+      <button onClick={() => setLens((v) => (v === 'wide' ? 'portrait' : 'wide'))}>
+        {lens === 'wide' ? '35 mm' : '85 mm'}
+      </button>
+    </OpticalPrism>
+  );
+}
+```
+
+OpticalPrism config: `glass`, `shape`, `durationMs`, `refraction` (0..2), `dispersion` (0..2, `0` = single monochrome displacement pass), `thickness` (0.18..0.55 of the card height), `borderGlint` (0..1), `breathe`.
+
+For imperative control (`trigger`, `renderAt`, `cancel`, `getStats`), use `useDotWave()`, `useLiquidMercury()`, `useEmberBurn()`, `useBayerDither()`, `useSignalLock()`, or `useOpticalPrism()` with a `ref`.
 
 ## Usage (Vanilla JS/TS)
 
@@ -226,6 +257,22 @@ signal.trigger('amber', () => {
 });
 ```
 
+```ts
+import { createOpticalPrism, OPTICAL_PRISM_PRESETS } from '@dentryrocks/lab/prism';
+
+const prism = createOpticalPrism({
+  card: document.querySelector('#lens-card')!,
+  content: document.querySelector('#lens-content')!, // opaque background + ~18px bleed recommended
+  ...OPTICAL_PRISM_PRESETS.crystalSweep,
+  bgColor: '#1b1b1b',
+  borderRadius: 26,
+});
+
+prism.trigger('crystal', () => {
+  // Swap DOM content while the glass crest crosses the card center
+});
+```
+
 ## Presets
 
 All effects include showcase presets (1.4–2.9s) and fast product-UI presets (0.9–0.95s):
@@ -235,6 +282,7 @@ All effects include showcase presets (1.4–2.9s) and fast product-UI presets (0
 - **`EMBER_BURN_PRESETS`**: `quickScorch` (950ms), `silverCinder` (2400ms), `arcWeld` (2450ms), `carbonEmber` (2600ms), `arcaneAsh` (2650ms)
 - **`BAYER_DITHER_PRESETS`**: `quickRefresh` (900ms), `redScanner` (1800ms), `einkRefresh` (1900ms), `amberTerminal` (2000ms), `cyberPulse` (2100ms)
 - **`SIGNAL_LOCK_PRESETS`**: `quickLock` (900ms), `scopeTrace` (1400ms), `studioPvm` (1450ms), `amberTerminal` (1500ms), `vaporTape` (1550ms)
+- **`OPTICAL_PRISM_PRESETS`**: `quickLens` (950ms), `crystalSweep` (1800ms), `smokedLoupe` (1900ms), `frostedSatin` (1900ms), `dichroicOrb` (2000ms)
 
 ## Limitations & Fallbacks
 
