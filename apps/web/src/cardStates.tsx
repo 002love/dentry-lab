@@ -4,11 +4,12 @@ import type {
   MercuryMaterial,
   SignalPalette,
   PrismGlass,
+  SpectralPalette,
   WavePalette,
 } from '@dentryrocks/lab';
 import type { ReactNode } from 'react';
 
-export type EffectId = 'dotwave' | 'mercury' | 'ember' | 'dither' | 'signal' | 'prism';
+export type EffectId = 'dotwave' | 'mercury' | 'ember' | 'dither' | 'signal' | 'prism' | 'spectral';
 
 export type CardEnv = 'staging' | 'production';
 
@@ -764,5 +765,122 @@ export const PRISM_STATES: Record<LensStateId, LensCardStateData> = {
     cta: 'Mount Wide 35',
     defaultGlass: 'dichroic',
     emblem: <ApertureEmblem blades={7} open={0.25} />,
+  },
+};
+
+export type TransferStateId = 'pending' | 'settled' | 'credits';
+
+export interface TransferCardStateData {
+  id: TransferStateId;
+  nextId: TransferStateId;
+  subtitle: string;
+  metricValue: string;
+  metricUnit: string;
+  rows: readonly [string, string][];
+  cta: string;
+  defaultPalette: SpectralPalette;
+  emblem: ReactNode;
+}
+
+export const SPECTRAL_STATES: Record<TransferStateId, TransferCardStateData> = {
+  pending: {
+    id: 'pending',
+    nextId: 'settled',
+    subtitle: 'Sending to Maya Chen',
+    metricValue: '$1,250',
+    metricUnit: '.00 USD',
+    rows: [
+      ['From', 'Everyday ·· 4821'],
+      ['Arrives', 'In seconds'],
+      ['Fee', 'Free · Instant'],
+    ],
+    cta: 'Confirm Transfer',
+    defaultPalette: 'iridescent',
+    emblem: (
+      <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle
+          cx="18"
+          cy="18"
+          r="14"
+          stroke="currentColor"
+          strokeOpacity="0.24"
+          strokeWidth="1.25"
+        />
+        <path
+          d="M12.5 22.5L23 12M23 12H15.5M23 12V19.5"
+          stroke="currentColor"
+          strokeWidth="1.65"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    ),
+  },
+  settled: {
+    id: 'settled',
+    nextId: 'credits',
+    subtitle: 'Sent to Maya Chen',
+    metricValue: '$1,250',
+    metricUnit: '.00 · settled',
+    rows: [
+      ['From', 'Everyday ·· 4821'],
+      ['Arrived', '9:41 AM · verified'],
+      ['Note', 'Studio rent'],
+    ],
+    cta: 'Top Up Credits',
+    defaultPalette: 'emerald',
+    emblem: (
+      <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="18" cy="18" r="14" fill="#22c55e" fillOpacity="0.18" />
+        <circle
+          cx="18"
+          cy="18"
+          r="14"
+          stroke="#4ade80"
+          strokeOpacity="0.65"
+          strokeWidth="1.25"
+        />
+        <path
+          d="M12.8 18.2L16.3 21.6L23.4 14.4"
+          stroke="#4ade80"
+          strokeWidth="1.9"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    ),
+  },
+  credits: {
+    id: 'credits',
+    nextId: 'pending',
+    subtitle: 'Credits Added · Instant',
+    metricValue: '$85.73',
+    metricUnit: 'balance',
+    rows: [
+      ['Added', '+$20.00 · 20 tokens'],
+      ['Availability', 'Ready right away'],
+      ['Expiration', 'Never expires'],
+    ],
+    cta: 'New Transfer',
+    defaultPalette: 'azure',
+    emblem: (
+      <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle
+          cx="18"
+          cy="18"
+          r="14"
+          stroke="currentColor"
+          strokeOpacity="0.24"
+          strokeWidth="1.25"
+        />
+        <path
+          d="M18 9.5L20.1 15.9L26.5 18L20.1 20.1L18 26.5L15.9 20.1L9.5 18L15.9 15.9L18 9.5Z"
+          stroke="currentColor"
+          strokeOpacity="0.85"
+          strokeWidth="1.35"
+          strokeLinejoin="round"
+        />
+      </svg>
+    ),
   },
 };

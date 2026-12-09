@@ -1,0 +1,790 @@
+import {
+  clamp,
+  FpsTracker,
+  observeDocumentVisibility,
+  observeElementSize,
+  observeElementVisibility,
+  parseCssColorToRgb01,
+  prefersReducedMotion,
+  RafScheduler,
+  resolveElementBgColor,
+  resolveElementBorderRadius,
+  type Rgb01,
+} from '../../engine/index.js';
+import { SpectralCanvasRenderer, type SpectralWaveGeometry } from './shader.js';
+import {
+  prebakeSpectralWaveMap,
+  SvgSpectralWaveFilter,
+  WAVE_ARCH_UNITS,
+} from './svgFilter.js';
+import {
+  DEFAULT_SPECTRAL_CONFIG,
+  type SpectralFrameStats,
+  type SpectralOrigin,
+  type SpectralPalette,
+  type SpectralPhase,
+  type SpectralWaveCallbacks,
+  type SpectralWaveConfig,
+  type SpectralWaveOptions,
+} from './types.js';
+
+/** Wave starts surging after the quick origin gather impulse */
+const TRAVEL_START = 0.08;
+/** Wave dome finishes sweeping past the far border while its edge wake continues to decay */
+const TRAVEL_END = 0.64;
+/** DOM swap fires at peak dome coverage + creamy localized blur (fully masks the swap) */
+const SWAP_POINT = 0.40;
+/** Max frame dt integrated per tick so a single React commit / GC pause never teleports the wave */
+const MAX_FRAME_DT_MS = 34;
+
+function smoothstep(e0: number, e1: number, x: number): number {
+  const t = clamp((x - e0) / (e1 - e0), 0, 1);
+  return t * t * (3 - 2 * t);
+}
+
+/**
+ * Elastic surge curve for the liquid dome:
+ * gathers momentum out of the origin impulse, surges powerfully through the center
+ * (the "boom"), then decelerates smoothly as it pours into the far rounded corners.
+ */
+function surgeCurve(t: number): number {
+  const c = clamp(t, 0, 1);
+  // Smooth S-curve with energetic mid-acceleration and silky deceleration into the far edge
+  const inOut = c < 0.45
+    ? Math.pow(c / 0.45, 1.75) * 0.42
+    : 0.42 + (1 - Math.pow(1 - (c - 0.45) / 0.55, 2.3)) * 0.58;
+  return clamp(inOut, 0, 1);
+}
+
+function createOverlayCanvas(card: HTMLElement): HTMLCanvasElement {
+  const canvas = document.createElement('canvas');
+  canvas.setAttribute('aria-hidden', 'true');
+  canvas.style.position = 'absolute';
+  canvas.style.inset = '0';
+  canvas.style.zIndex = '3';
+  canvas.style.width = '100%';
+  canvas.style.height = '100%';
+  canvas.style.pointerEvents = 'none';
+  canvas.style.opacity = '0';
+  card.appendChild(canvas);
+  return canvas;
+}
+
+function createBlurOverlay(card: HTMLElement, beforeNode: Node): HTMLDivElement {
+  const el = document.createElement('div');
+  el.setAttribute('aria-hidden', 'true');
+  el.setAttribute('data-spectral-blur', 'wave');
+  el.style.position = 'absolute';
+  el.style.inset = '0';
+  el.style.zIndex = '2';
+  el.style.pointerEvents = 'none';
+  el.style.borderRadius = 'inherit';
+  el.style.display = 'none';
+  el.style.willChange = 'backdrop-filter';
+  if (beforeNode.parentNode === card) {
+    card.insertBefore(el, beforeNode);
+  } else {
+    card.appendChild(el);
+  }
+  return el;
+}
+
+function setMaskedBackdropBlur(
+  el: HTMLDivElement,
+  blurPx: number,
+  maskGradient: string,
+  opacity: number
+): void {
+  if (blurPx <= 0.1 || opacity <= 0.01) {
+    if (el.style.display !== 'none') {
+      el.style.display = 'none';
+      el.style.backdropFilter = '';
+      el.style.setProperty('-webkit-backdrop-filter', '');
+      el.style.maskImage = '';
+      el.style.setProperty('-webkit-mask-image', '');
+      el.style.opacity = '0';
+    }
+    return;
+  }
+
+  // Quantize to 0.25px to minimize GPU layer reallocations while staying visually continuous
+  const qBlur = Math.round(blurPx * 4) / 4;
+  const filterStr = `blur(${qBlur}px)`;
+  if (el.style.display !== 'block') {
+    el.style.display = 'block';
+  }
+  el.style.backdropFilter = filterStr;
+  el.style.setProperty('-webkit-backdrop-filter', filterStr);
+  el.style.maskImage = maskGradient;
+  el.style.setProperty('-webkit-mask-image', maskGradient);
+  el.style.opacity = clamp(opacity, 0, 1).toFixed(2);
+}
+
+/**
+ * Builds a single 7-stop Gaussian-feathered curved radial-gradient mask synchronized to
+ * the organic liquid dome. Expands briefly at `swapPulse` so the DOM swap happens
+ * completely concealed inside creamy localized optical blur.
+ */
+function buildWaveBlurMask(
+  wave: SpectralWaveGeometry,
+  cardW: number,
+  cardH: number,
+  swapPulse: number
+): string {
+  const bw = Math.max(24, wave.bandWidth);
+  // Smoothly blooms slightly wider right at the swap peak, then tightens as the wave clears
+  const expand = 1 + 0.68 * swapPulse;
+  const aheadOuter = bw * 1.85 * expand;
+  const aheadMid = bw * 1.05 * expand;
+  const aheadCore = bw * 0.42 * expand;
+  const backCore = bw * 0.58 * expand;
+  const backMid = bw * 1.25 * expand;
+  const backOuter = bw * 2.15 * expand;
+
+  if (wave.origin === 'center') {
+    const r = Math.max(0, wave.radius);
+    const r0 = Math.max(0, r - backOuter);
+    const r1 = Math.max(0, r - backMid);
+    const r2 = Math.max(0, r - backCore);
+    const r3 = r + aheadCore;
+    const r4 = r + aheadMid;
+    const r5 = r + aheadOuter;
+    return `radial-gradient(circle at ${Math.round(wave.cx)}px ${Math.round(wave.cy)}px, transparent ${Math.round(r0)}px, rgba(0,0,0,0.22) ${Math.round(r1)}px, rgba(0,0,0,0.88) ${Math.round(r2)}px, #000 ${Math.round(r3)}px, rgba(0,0,0,0.38) ${Math.round(r4)}px, transparent ${Math.round(r5)}px)`;
+  }
+
+  if (wave.origin === 'bottom' || wave.origin === 'top') {
+    const domeR = clamp(Math.max(wave.arch * 5.2, cardH * 0.62), cardH * 0.55, cardH * 1.45);
+    const rxBase = cardW * 0.96;
+    const maxR = domeR + aheadOuter;
+    const scaleX = (rxBase / domeR) * maxR;
+    const anchorY = wave.origin === 'bottom' ? wave.cy + domeR : wave.cy - domeR;
+
+    const p0 = clamp(((domeR - backOuter) / maxR) * 100, 0, 99.0);
+    const p1 = clamp(((domeR - backMid) / maxR) * 100, p0 + 0.2, 99.2);
+    const p2 = clamp(((domeR - backCore) / maxR) * 100, p1 + 0.2, 99.4);
+    const p3 = clamp(((domeR + aheadCore) / maxR) * 100, p2 + 0.2, 99.6);
+    const p4 = clamp(((domeR + aheadMid) / maxR) * 100, p3 + 0.2, 99.8);
+    return `radial-gradient(${Math.round(scaleX)}px ${Math.round(maxR)}px at ${Math.round(wave.cx)}px ${Math.round(anchorY)}px, transparent ${p0.toFixed(1)}%, rgba(0,0,0,0.22) ${p1.toFixed(1)}%, rgba(0,0,0,0.9) ${p2.toFixed(1)}%, #000 ${p3.toFixed(1)}%, rgba(0,0,0,0.38) ${p4.toFixed(1)}%, transparent 100%)`;
+  }
+
+  // 'left' -> curved vertical dome sweeping left -> right
+  const domeR = clamp(Math.max(wave.arch * 5.2, cardW * 0.62), cardW * 0.55, cardW * 1.45);
+  const ryBase = cardH * 0.96;
+  const maxR = domeR + aheadOuter;
+  const scaleY = (ryBase / domeR) * maxR;
+  const anchorX = wave.cx - domeR;
+
+  const p0 = clamp(((domeR - backOuter) / maxR) * 100, 0, 99.0);
+  const p1 = clamp(((domeR - backMid) / maxR) * 100, p0 + 0.2, 99.2);
+  const p2 = clamp(((domeR - backCore) / maxR) * 100, p1 + 0.2, 99.4);
+  const p3 = clamp(((domeR + aheadCore) / maxR) * 100, p2 + 0.2, 99.6);
+  const p4 = clamp(((domeR + aheadMid) / maxR) * 100, p3 + 0.2, 99.8);
+  return `radial-gradient(${Math.round(maxR)}px ${Math.round(scaleY)}px at ${Math.round(anchorX)}px ${Math.round(wave.cy)}px, transparent ${p0.toFixed(1)}%, rgba(0,0,0,0.22) ${p1.toFixed(1)}%, rgba(0,0,0,0.9) ${p2.toFixed(1)}%, #000 ${p3.toFixed(1)}%, rgba(0,0,0,0.38) ${p4.toFixed(1)}%, transparent 100%)`;
+}
+
+export class SpectralWaveController {
+  private card: HTMLElement;
+  private content: HTMLElement;
+  private canvas: HTMLCanvasElement;
+  private ownsCanvas: boolean;
+  private blurEl: HTMLDivElement;
+  private bgColor: Rgb01;
+  private borderRadius: number;
+  private autoDetectBg: boolean;
+  private autoDetectRadius: boolean;
+  private config: SpectralWaveConfig;
+  private onSwap?: () => void;
+  private onStats?: (stats: SpectralFrameStats) => void;
+  private onComplete?: (summary: SpectralFrameStats) => void;
+
+  private renderer: SpectralCanvasRenderer;
+  private svgFilter: SvgSpectralWaveFilter;
+  private scheduler: RafScheduler;
+  private fpsTracker: FpsTracker<SpectralPhase>;
+  private unobserveResize: () => void;
+  private unobserveVisibility: () => void;
+  private unobserveDocumentVisibility: () => void;
+
+  private cardWidth = 332;
+  private cardHeight = 406;
+  private isInViewport = true;
+  private isDocumentVisible = typeof document !== 'undefined' ? !document.hidden : true;
+  private isContextLost = false;
+  private swapped = false;
+  private appliedFilterId: string | null = null;
+  private activePalette: SpectralPalette;
+  private reducedMotionOverride: boolean | null = null;
+  private seedOffset = 0.7;
+  private lastStats: SpectralFrameStats = {
+    phase: 'idle',
+    progress: 0,
+    currentFps: 0,
+    avgFps: 0,
+    minFps: 0,
+    p95FrameMs: 0,
+    frameCount: 0,
+    droppedFrames: 0,
+  };
+
+  constructor(options: SpectralWaveOptions) {
+    this.card = options.card;
+    this.content = options.content;
+    if (options.canvas) {
+      this.canvas = options.canvas;
+      this.ownsCanvas = false;
+    } else {
+      this.canvas = createOverlayCanvas(this.card);
+      this.ownsCanvas = true;
+    }
+
+    // Single lightweight GPU masked backdrop-filter layer directly beneath the WebGL2 canvas
+    this.blurEl = createBlurOverlay(this.card, this.canvas);
+
+    this.autoDetectBg = options.bgColor === undefined;
+    this.bgColor =
+      options.bgColor !== undefined
+        ? parseCssColorToRgb01(options.bgColor)
+        : resolveElementBgColor(this.content);
+
+    this.autoDetectRadius = options.borderRadius === undefined;
+    this.borderRadius =
+      options.borderRadius !== undefined
+        ? options.borderRadius
+        : resolveElementBorderRadius(this.card, 26);
+
+    this.onSwap = options.onSwap;
+    this.onStats = options.onStats;
+    this.onComplete = options.onComplete;
+
+    this.config = {
+      ...DEFAULT_SPECTRAL_CONFIG,
+      ...(options.palette !== undefined ? { palette: options.palette } : {}),
+      ...(options.origin !== undefined ? { origin: options.origin } : {}),
+      ...(options.originPoint !== undefined ? { originPoint: options.originPoint } : {}),
+      ...(options.durationMs !== undefined ? { durationMs: options.durationMs } : {}),
+      ...(options.intensity !== undefined ? { intensity: options.intensity } : {}),
+      ...(options.dispersion !== undefined ? { dispersion: options.dispersion } : {}),
+      ...(options.blur !== undefined ? { blur: options.blur } : {}),
+      ...(options.sparkles !== undefined ? { sparkles: options.sparkles } : {}),
+      ...(options.rimGlow !== undefined ? { rimGlow: options.rimGlow } : {}),
+      ...(options.breathe !== undefined ? { breathe: options.breathe } : {}),
+    };
+    this.activePalette = this.config.palette;
+
+    this.renderer = new SpectralCanvasRenderer(this.canvas, {
+      onContextLost: () => {
+        this.isContextLost = true;
+        this.syncPauseState();
+      },
+      onContextRestored: () => {
+        this.isContextLost = false;
+        this.syncPauseState();
+      },
+    });
+    this.svgFilter = new SvgSpectralWaveFilter();
+    this.scheduler = new RafScheduler();
+    this.fpsTracker = new FpsTracker<SpectralPhase>();
+
+    // Warm the displacement map cache up-front so the very first click never hitches
+    prebakeSpectralWaveMap(this.config.origin);
+
+    this.syncSize();
+    this.unobserveResize = observeElementSize(this.card, () => this.syncSize());
+    this.unobserveVisibility = observeElementVisibility(this.card, (visible) => {
+      this.isInViewport = visible;
+      this.syncPauseState();
+    });
+    this.unobserveDocumentVisibility = observeDocumentVisibility((visible) => {
+      this.isDocumentVisible = visible;
+      this.syncPauseState();
+    });
+  }
+
+  private syncPauseState(): void {
+    if (!this.scheduler.isRunning()) return;
+    if (!this.isInViewport || !this.isDocumentVisible || this.isContextLost) {
+      this.scheduler.pause();
+    } else {
+      this.scheduler.resume();
+    }
+  }
+
+  public getConfig(): SpectralWaveConfig {
+    return { ...this.config };
+  }
+
+  public updateConfig(patch: Partial<SpectralWaveConfig>): void {
+    this.config = { ...this.config, ...patch };
+    if (patch.palette !== undefined && !this.scheduler.isRunning()) {
+      this.activePalette = patch.palette;
+    }
+    if (patch.origin !== undefined) {
+      prebakeSpectralWaveMap(patch.origin);
+    }
+    if (this.config.blur <= 0.01) {
+      this.clearBlurLayer();
+    }
+  }
+
+  public setBgColor(color: string | Rgb01 | undefined): void {
+    if (color === undefined) {
+      this.autoDetectBg = true;
+      this.bgColor = resolveElementBgColor(this.content);
+    } else {
+      this.autoDetectBg = false;
+      this.bgColor = parseCssColorToRgb01(color);
+    }
+  }
+
+  public setBorderRadius(radius: number | undefined): void {
+    if (radius === undefined) {
+      this.autoDetectRadius = true;
+      this.borderRadius = resolveElementBorderRadius(this.card, 26);
+    } else {
+      this.autoDetectRadius = false;
+      this.borderRadius = radius;
+    }
+  }
+
+  public setCallbacks(callbacks: SpectralWaveCallbacks): void {
+    if ('onSwap' in callbacks) this.onSwap = callbacks.onSwap;
+    if ('onStats' in callbacks) this.onStats = callbacks.onStats;
+    if ('onComplete' in callbacks) this.onComplete = callbacks.onComplete;
+  }
+
+  public isWebGLReady(): boolean {
+    return this.renderer.isReady();
+  }
+
+  public isRunning(): boolean {
+    return this.scheduler.isRunning();
+  }
+
+  public setReducedMotionOverride(val: boolean | null): void {
+    this.reducedMotionOverride = val;
+  }
+
+  public getLastStats(): SpectralFrameStats {
+    return { ...this.lastStats };
+  }
+
+  /** Normalized progress at which `onSwap` fires (peak dome + localized blur) */
+  public getSwapPoint(): number {
+    return SWAP_POINT;
+  }
+
+  private syncSize(): void {
+    let w = this.card.clientWidth;
+    let h = this.card.clientHeight;
+    if (w <= 0 || h <= 0) {
+      const rect = this.card.getBoundingClientRect();
+      w = rect.width;
+      h = rect.height;
+    }
+    if (w <= 0 || h <= 0) return;
+    this.cardWidth = w;
+    this.cardHeight = h;
+
+    const dpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1;
+    this.renderer.resize(w, h, dpr);
+
+    // Card -> content wrapper bleed offset so SVG refraction matches WebGL2 & blur
+    let ox = 0;
+    let oy = 0;
+    if (this.content.offsetParent === this.card) {
+      ox = -this.content.offsetLeft;
+      oy = -this.content.offsetTop;
+    } else {
+      const cr = this.card.getBoundingClientRect();
+      const tr = this.content.getBoundingClientRect();
+      ox = cr.left - tr.left;
+      oy = cr.top - tr.top;
+    }
+    this.svgFilter.setContentOffset(ox, oy);
+
+    if (this.autoDetectBg) {
+      this.bgColor = resolveElementBgColor(this.content);
+    }
+    if (this.autoDetectRadius) {
+      this.borderRadius = resolveElementBorderRadius(this.card, 26);
+    }
+  }
+
+  private applyFilter(id: string): void {
+    if (this.appliedFilterId === id) return;
+    this.content.style.filter = `url(#${id})`;
+    this.appliedFilterId = id;
+  }
+
+  private disableFilter(): void {
+    if (!this.appliedFilterId) return;
+    this.content.style.filter = '';
+    this.appliedFilterId = null;
+  }
+
+  private clearBlurLayer(): void {
+    setMaskedBackdropBlur(this.blurEl, 0, '', 0);
+  }
+
+  private clearTransforms(): void {
+    if (this.card.style.transform !== '') {
+      this.card.style.transform = '';
+    }
+    if (this.content.style.transform !== '') {
+      this.content.style.transform = '';
+    }
+    if (this.content.style.opacity !== '') {
+      this.content.style.opacity = '';
+    }
+  }
+
+  /**
+   * Starts a Spectral Wave transition with dt-clamped smooth progression so a React
+   * DOM swap at `onSwap` never causes the animation to jump over its middle frames.
+   */
+  public trigger(
+    palette: SpectralPalette = this.config.palette,
+    onSwap?: () => void
+  ): void {
+    if (onSwap) {
+      this.onSwap = onSwap;
+    }
+
+    if (prefersReducedMotion(this.reducedMotionOverride) || !this.renderer.ensureReady()) {
+      this.cancel();
+      this.onSwap?.();
+      this.lastStats = {
+        phase: 'idle',
+        progress: 1,
+        currentFps: 60,
+        avgFps: 60,
+        minFps: 60,
+        p95FrameMs: 16.7,
+        frameCount: 1,
+        droppedFrames: 0,
+      };
+      this.onStats?.(this.lastStats);
+      this.onComplete?.(this.lastStats);
+      return;
+    }
+
+    this.scheduler.stop();
+    this.syncSize();
+    this.activePalette = palette;
+    prebakeSpectralWaveMap(this.config.origin);
+    this.swapped = false;
+    this.seedOffset = (this.seedOffset + 1.618) % 19.0;
+    this.fpsTracker.reset();
+    this.canvas.style.opacity = '1';
+
+    // Virtual dt-clamped clock: prevents frame spikes (e.g. during DOM swap commit)
+    // from skipping across the middle of the wave choreography.
+    let animElapsedMs = 0;
+    let firstFrame = true;
+
+    this.scheduler.start(({ deltaMs }) => {
+      if (firstFrame) {
+        firstFrame = false;
+      } else {
+        this.fpsTracker.record(deltaMs);
+        animElapsedMs += Math.min(Math.max(deltaMs, 0), MAX_FRAME_DT_MS);
+      }
+
+      const duration = Math.max(1, this.config.durationMs);
+      const p = clamp(animElapsedMs / duration, 0, 1);
+
+      if (!this.swapped && p >= SWAP_POINT) {
+        this.swapped = true;
+        this.onSwap?.();
+      }
+
+      this.applyFrame(p, animElapsedMs / 1000 + this.seedOffset);
+
+      const stats = this.fpsTracker.snapshot(this.computePhase(p), p, deltaMs || 16.67);
+      this.lastStats = stats;
+      this.onStats?.(stats);
+
+      if (p < 1) {
+        return true;
+      }
+
+      this.finish();
+      return false;
+    });
+    this.syncPauseState();
+  }
+
+  /** Deterministically renders a single frame at `progress` (0..1) for inspection. */
+  public renderAt(
+    progress: number,
+    palette: SpectralPalette = this.activePalette
+  ): void {
+    this.cancel();
+    this.syncSize();
+    if (!this.renderer.ensureReady()) return;
+    const p = clamp(progress, 0, 1);
+    this.activePalette = palette;
+    this.canvas.style.opacity = p > 0 && p < 1 ? '1' : '0';
+    this.applyFrame(p, p * (this.config.durationMs / 1000) + 1.1);
+  }
+
+  private computePhase(p: number): SpectralPhase {
+    if (p <= 0 || p >= 1) return 'idle';
+    if (p < 0.22) return 'impulse';
+    if (p < 0.64) return 'sweep';
+    return 'rim';
+  }
+
+  private computeWave(p: number): SpectralWaveGeometry {
+    const W = this.cardWidth;
+    const H = this.cardHeight;
+    const origin: SpectralOrigin = this.config.origin;
+
+    const rawT = clamp((p - TRAVEL_START) / (TRAVEL_END - TRAVEL_START), 0, 1);
+    const travel = surgeCurve(rawT);
+
+    // Continuous monotonic wave coordinate along the card axis:
+    //   -0.25 at start -> 0.0 at launch edge -> 1.0 at far edge -> 2.45 at finish
+    // Keeps increasing smoothly after the dome exits so per-pixel edge wakes decay
+    // naturally in the exact chronological order the wave passed each border point.
+    const postTail = Math.max(0, (p - TRAVEL_END) / (1 - TRAVEL_END));
+    const waveCoord = -0.25 + travel * 1.48 + postTail * 1.22;
+
+    const presence =
+      smoothstep(0.05, 0.19, p) * (1 - smoothstep(0.56, 0.72, p));
+
+    if (origin === 'bottom') {
+      const bandWidth = clamp(H * 0.23, 52, 118);
+      const arch = bandWidth * WAVE_ARCH_UNITS;
+      const startY = H + bandWidth * 0.95;
+      const endY = -(bandWidth * 1.35 + arch);
+      const cy = startY + (endY - startY) * travel;
+      return {
+        origin,
+        cx: W * 0.5,
+        cy,
+        radius: 0,
+        bandWidth,
+        arch,
+        presence,
+        waveCoord,
+      };
+    }
+
+    if (origin === 'top') {
+      const bandWidth = clamp(H * 0.23, 52, 118);
+      const arch = bandWidth * WAVE_ARCH_UNITS;
+      const startY = -(bandWidth * 0.95);
+      const endY = H + bandWidth * 1.35 + arch;
+      const cy = startY + (endY - startY) * travel;
+      return {
+        origin,
+        cx: W * 0.5,
+        cy,
+        radius: 0,
+        bandWidth,
+        arch,
+        presence,
+        waveCoord,
+      };
+    }
+
+    if (origin === 'left') {
+      const bandWidth = clamp(W * 0.24, 48, 112);
+      const arch = bandWidth * WAVE_ARCH_UNITS;
+      const startX = -(bandWidth * 0.95);
+      const endX = W + bandWidth * 1.35 + arch;
+      const cx = startX + (endX - startX) * travel;
+      return {
+        origin,
+        cx,
+        cy: H * 0.5,
+        radius: 0,
+        bandWidth,
+        arch,
+        presence,
+        waveCoord,
+      };
+    }
+
+    // Center (or custom normalized originPoint) organic radial ring
+    const ox = this.config.originPoint ? clamp(this.config.originPoint[0], 0, 1) * W : W * 0.5;
+    const oy = this.config.originPoint ? clamp(this.config.originPoint[1], 0, 1) * H : H * 0.5;
+    const bandWidth = clamp(Math.min(W, H) * 0.22, 46, 98);
+    const maxCornerDist = Math.max(
+      Math.hypot(ox, oy),
+      Math.hypot(W - ox, oy),
+      Math.hypot(ox, H - oy),
+      Math.hypot(W - ox, H - oy)
+    );
+    const startR = 6;
+    const endR = maxCornerDist + bandWidth * 1.35;
+    const radius = startR + (endR - startR) * travel;
+    return {
+      origin,
+      cx: ox,
+      cy: oy,
+      radius,
+      bandWidth,
+      arch: 0,
+      presence,
+      waveCoord,
+    };
+  }
+
+  private applyFrame(p: number, timeSec: number): void {
+    const intensity = clamp(this.config.intensity, 0.35, 1.85);
+    const dispersion = clamp(this.config.dispersion, 0, 2);
+    const blurAmt = clamp(this.config.blur, 0, 2);
+    const sparkles = clamp(this.config.sparkles, 0, 1);
+    const rimGlow = clamp(this.config.rimGlow, 0, 1);
+
+    const swapPulse = Math.exp(-Math.pow((p - SWAP_POINT) / 0.08, 2));
+    const impulseGlow = Math.exp(-Math.pow((p - 0.12) / 0.09, 2));
+
+    // 1. Tactile liquid choreography:
+    //    Gather/pull inward before the boom -> elastic bloom at onSwap -> silky settle onto UI
+    if (this.config.breathe && p > 0 && p < 0.78) {
+      // Subtle container tactile press & release
+      const press = Math.exp(-Math.pow((p - 0.11) / 0.075, 2));
+      const lift = Math.exp(-Math.pow((p - 0.43) / 0.12, 2));
+      const cardScale = 1 - press * 0.012 + lift * 0.004;
+      this.card.style.transform = `scale(${cardScale.toFixed(4)})`;
+
+      // Live DOM content gather ("pull together") -> boom expansion -> damped settle
+      const gather = smoothstep(0.03, 0.30, p) * (1 - smoothstep(0.31, 0.43, p));
+      let bloom = 0;
+      if (p > SWAP_POINT - 0.03) {
+        const dt = clamp((p - (SWAP_POINT - 0.03)) / 0.36, 0, 1);
+        // Underdamped spring release: pops gently to +1.8% then settles smoothly into 1.000
+        bloom = Math.sin(dt * Math.PI * 1.15) * Math.exp(-dt * 3.1) * (1 - smoothstep(0.78, 1, dt));
+      }
+      const contentScale = 1 - gather * 0.036 + bloom * 0.022;
+
+      // Gentle directional pull toward origin while gathering, then soft follow-through on settle
+      const pullAmt = gather * 5.0 - bloom * 3.5;
+      let tx = 0;
+      let ty = 0;
+      if (this.config.origin === 'bottom') ty = pullAmt;
+      else if (this.config.origin === 'top') ty = -pullAmt;
+      else if (this.config.origin === 'left') tx = -pullAmt;
+
+      this.content.style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0) scale(${contentScale.toFixed(4)})`;
+    } else {
+      if (this.card.style.transform !== '') this.card.style.transform = '';
+      if (this.content.style.transform !== '') this.content.style.transform = '';
+    }
+
+    // Gentle veil cross-fade right under the blurred dome peak at onSwap so text swap is seamless
+    if (p > SWAP_POINT - 0.12 && p < SWAP_POINT + 0.12) {
+      const dip = Math.exp(-Math.pow((p - SWAP_POINT) / 0.04, 2));
+      this.content.style.opacity = (1 - dip * 0.24).toFixed(3);
+    } else if (this.content.style.opacity !== '') {
+      this.content.style.opacity = '';
+    }
+
+    const wave = this.computeWave(p);
+
+    // 2. WebGL2 Oklab liquid dome, caustic ridge, micro-stardust & living wave-textured edge wake
+    const tailFade = 1 - smoothstep(0.84, 1.0, p);
+
+    this.renderer.render({
+      progress: p,
+      time: timeSec,
+      seed: this.seedOffset,
+      palette: this.activePalette,
+      wave,
+      intensity,
+      dispersion,
+      sparkles,
+      rimGlow,
+      tailFade,
+      impulseGlow,
+      swapPulse,
+      bgColor: this.bgColor,
+      borderRadius: this.borderRadius,
+    });
+
+    // 3. Live-DOM liquid-glass refraction + RGB chromatic aberration along the dome
+    //    Gently pinches inward as the wave gathers (p < 0.28), then surges into a lush
+    //    convex liquid-glass boom across the crest, then disables cleanly once the wave exits.
+    const pinchWeight = smoothstep(0.06, 0.20, p) * (1 - smoothstep(0.22, 0.34, p));
+    const bloomWeight = smoothstep(0.24, 0.40, p) * (1 - smoothstep(0.56, 0.68, p));
+    const refractPx =
+      (-7.5 * pinchWeight + 17.5 * bloomWeight * (1 + 0.22 * swapPulse)) * intensity;
+    const dispersionPx =
+      (3.6 * pinchWeight + 8.8 * bloomWeight * (1 + 0.25 * swapPulse)) * dispersion;
+
+    if (
+      wave.presence > 0.01 &&
+      (Math.abs(refractPx) > 0.2 || Math.abs(dispersionPx) > 0.15)
+    ) {
+      const id = this.svgFilter.update({
+        wave,
+        cardWidth: this.cardWidth,
+        cardHeight: this.cardHeight,
+        refractPx,
+        dispersionPx,
+        useRgb: dispersion > 0.01,
+      });
+      this.applyFilter(id);
+    } else {
+      this.disableFilter();
+    }
+
+    // 4. Single-pass GPU localized progressive blur (Gaussian-feathered curved mask)
+    if (blurAmt > 0.01 && wave.presence > 0.01) {
+      const blurPx = (10.5 + 5.5 * swapPulse) * blurAmt * wave.presence;
+      const mask = buildWaveBlurMask(wave, this.cardWidth, this.cardHeight, swapPulse);
+      setMaskedBackdropBlur(this.blurEl, blurPx, mask, Math.min(1, wave.presence * 1.15));
+    } else {
+      this.clearBlurLayer();
+    }
+  }
+
+  private finish(): void {
+    this.disableFilter();
+    this.clearBlurLayer();
+    this.clearTransforms();
+    this.renderer.clear();
+    this.canvas.style.opacity = '0';
+
+    const finalStats: SpectralFrameStats = {
+      ...this.lastStats,
+      phase: 'idle',
+      progress: 1,
+    };
+    this.lastStats = finalStats;
+    this.onStats?.(finalStats);
+    this.onComplete?.(finalStats);
+  }
+
+  public cancel(): void {
+    this.scheduler.stop();
+    this.disableFilter();
+    this.clearBlurLayer();
+    this.clearTransforms();
+    this.renderer.clear();
+    this.canvas.style.opacity = '0';
+  }
+
+  public destroy(): void {
+    this.cancel();
+    this.unobserveResize();
+    this.unobserveVisibility();
+    this.unobserveDocumentVisibility();
+    this.renderer.destroy();
+    this.svgFilter.destroy();
+    this.blurEl.remove();
+    if (this.ownsCanvas) {
+      this.canvas.remove();
+    }
+  }
+}
+
+/**
+ * Framework-agnostic factory for creating a Spectral Wave controller.
+ */
+export function createSpectralWave(options: SpectralWaveOptions): SpectralWaveController {
+  return new SpectralWaveController(options);
+}

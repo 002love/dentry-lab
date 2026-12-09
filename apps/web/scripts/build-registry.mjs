@@ -217,6 +217,41 @@ export const OpticalPrism = forwardRef<OpticalPrismHandle, OpticalPrismProps>(
 );
 `;
 
+const SPECTRAL_WAVE_WRAPPER = `'use client';
+
+import { forwardRef } from 'react';
+import {
+  SpectralWave as SpectralWavePrimitive,
+  type SpectralWaveHandle,
+  type SpectralWaveProps,
+} from '@dentryrocks/lab/react';
+
+export {
+  DEFAULT_SPECTRAL_CONFIG,
+  SPECTRAL_ORIGINS,
+  SPECTRAL_PALETTES,
+  SPECTRAL_WAVE_PRESETS,
+  useSpectralWave,
+  type SpectralFrameStats,
+  type SpectralOrigin,
+  type SpectralPalette,
+  type SpectralPhase,
+  type SpectralWaveConfig,
+  type SpectralWaveHandle,
+  type SpectralWavePreset,
+  type SpectralWavePresetName,
+  type SpectralWaveProps,
+  type SpectralWaveTriggerOptions,
+  type UseSpectralWaveResult,
+} from '@dentryrocks/lab/react';
+
+export const SpectralWave = forwardRef<SpectralWaveHandle, SpectralWaveProps>(
+  function SpectralWave(props, ref) {
+    return <SpectralWavePrimitive ref={ref} {...props} />;
+  }
+);
+`;
+
 const dotwaveItem = {
   $schema: 'https://ui.shadcn.com/schema/registry-item.json',
   name: 'dotwave',
@@ -349,7 +384,37 @@ const prismItem = {
   docs: 'Import { OpticalPrism } from "@/components/ui/optical-prism" and pass a changing `trigger` prop: the glass lens glides across live children and swaps them while its crest crosses the center.',
 };
 
-const items = [dotwaveItem, mercuryItem, emberItem, ditherItem, signalItem, prismItem];
+const spectralItem = {
+  $schema: 'https://ui.shadcn.com/schema/registry-item.json',
+  name: 'spectral-wave',
+  type: 'registry:ui',
+  title: 'Spectral Wave',
+  author: 'dentry-lab <https://lab.dentry.rocks>',
+  description:
+    'Zero-dependency spectral refraction wave over live DOM: perceptually smooth Oklab iridescent WebGL2 wave with procedural micro-stardust and rounded-border rim glow, synchronized dual-stage localized progressive blur, and SVG R/G/B chromatic dispersion.',
+  dependencies: ['@dentryrocks/lab'],
+  devDependencies: [],
+  registryDependencies: [],
+  files: [
+    {
+      path: 'registry/spectral-wave/spectral-wave.tsx',
+      target: 'components/ui/spectral-wave.tsx',
+      type: 'registry:ui',
+      content: SPECTRAL_WAVE_WRAPPER,
+    },
+  ],
+  docs: 'Import { SpectralWave } from "@/components/ui/spectral-wave" and pass a changing `trigger` prop: an organic iridescent wave sweeps across live children, swaps them at the peak of localized blur and RGB dispersion (~0.41), and trails a soft chromatic rim around the border.',
+};
+
+const items = [
+  dotwaveItem,
+  mercuryItem,
+  emberItem,
+  ditherItem,
+  signalItem,
+  prismItem,
+  spectralItem,
+];
 
 const registryManifest = {
   $schema: 'https://ui.shadcn.com/schema/registry.json',

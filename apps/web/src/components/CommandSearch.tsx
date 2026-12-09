@@ -5,6 +5,7 @@ import type {
   LiquidMercuryPresetName,
   SignalLockPresetName,
   OpticalPrismPresetName,
+  SpectralWavePresetName,
 } from '@dentryrocks/lab';
 import {
   Aperture,
@@ -16,6 +17,7 @@ import {
   Layers,
   Play,
   Search,
+  Sparkles,
   Terminal,
   Tv,
 } from 'lucide-react';
@@ -30,6 +32,7 @@ import {
   MERCURY_API_PROPS,
   SIGNAL_API_PROPS,
   PRISM_API_PROPS,
+  SPECTRAL_API_PROPS,
   getShadcnAddCommand,
   type PackageManager,
 } from '@/codeGen';
@@ -53,6 +56,7 @@ interface CommandSearchProps {
   onApplyDitherPreset: (preset: BayerDitherPresetName) => void;
   onApplySignalPreset: (preset: SignalLockPresetName) => void;
   onApplyPrismPreset: (preset: OpticalPrismPresetName) => void;
+  onApplySpectralPreset: (preset: SpectralWavePresetName) => void;
   pm: PackageManager;
 }
 
@@ -77,6 +81,7 @@ export function CommandSearch({
   onApplyDitherPreset,
   onApplySignalPreset,
   onApplyPrismPreset,
+  onApplySpectralPreset,
   pm,
 }: CommandSearchProps) {
   const [query, setQuery] = useState('');
@@ -94,7 +99,9 @@ export function CommandSearch({
               ? 'signal-lock'
               : activeEffect === 'prism'
                 ? 'optical-prism'
-                : 'dotwave';
+                : activeEffect === 'spectral'
+                  ? 'spectral-wave'
+                  : 'dotwave';
     const activePropsCount =
       activeEffect === 'mercury'
         ? MERCURY_API_PROPS.length
@@ -106,7 +113,9 @@ export function CommandSearch({
               ? SIGNAL_API_PROPS.length
               : activeEffect === 'prism'
                 ? PRISM_API_PROPS.length
-                : DOTWAVE_API_PROPS.length;
+                : activeEffect === 'spectral'
+                  ? SPECTRAL_API_PROPS.length
+                  : DOTWAVE_API_PROPS.length;
 
     return [
       {
@@ -156,6 +165,14 @@ export function CommandSearch({
         hint: 'Glass lens · SVG loupe · Dispersion',
         icon: Aperture,
         action: () => onSelectEffect('prism', 'overview'),
+      },
+      {
+        id: 'effect-spectral',
+        group: 'Effects',
+        label: 'Spectral Wave',
+        hint: 'Oklab wave · Localized blur · Stardust',
+        icon: Sparkles,
+        action: () => onSelectEffect('spectral', 'overview'),
       },
       {
         id: 'nav-playground',
@@ -289,6 +306,38 @@ export function CommandSearch({
         action: () => onApplyPrismPreset('frostedSatin'),
       },
       {
+        id: 'preset-spectral-veil',
+        group: 'Presets',
+        label: 'Prism Veil',
+        hint: 'Spectral · bottom · iridescent',
+        icon: Sparkles,
+        action: () => onApplySpectralPreset('prismVeil'),
+      },
+      {
+        id: 'preset-spectral-emerald',
+        group: 'Presets',
+        label: 'Emerald Pulse',
+        hint: 'Spectral · center · emerald',
+        icon: Sparkles,
+        action: () => onApplySpectralPreset('emeraldPulse'),
+      },
+      {
+        id: 'preset-spectral-azure',
+        group: 'Presets',
+        label: 'Azure Sweep',
+        hint: 'Spectral · left · azure',
+        icon: Sparkles,
+        action: () => onApplySpectralPreset('azureSweep'),
+      },
+      {
+        id: 'preset-spectral-aurora',
+        group: 'Presets',
+        label: 'Aurora Mist',
+        hint: 'Spectral · top · aurora',
+        icon: Sparkles,
+        action: () => onApplySpectralPreset('auroraMist'),
+      },
+      {
         id: 'preset-ember-carbon',
         group: 'Presets',
         label: 'Carbon Ember',
@@ -403,6 +452,7 @@ export function CommandSearch({
     onApplyDitherPreset,
     onApplySignalPreset,
     onApplyPrismPreset,
+    onApplySpectralPreset,
     pm,
   ]);
 

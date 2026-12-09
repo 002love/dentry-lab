@@ -1,0 +1,22 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "spectral-wave",
+  "type": "registry:ui",
+  "title": "Spectral Wave",
+  "author": "dentry-lab <https://lab.dentry.rocks>",
+  "description": "Zero-dependency spectral refraction wave over live DOM: perceptually smooth Oklab iridescent WebGL2 wave with procedural micro-stardust and rounded-border rim glow, synchronized dual-stage localized progressive blur, and SVG R/G/B chromatic dispersion.",
+  "dependencies": [
+    "@dentryrocks/lab"
+  ],
+  "devDependencies": [],
+  "registryDependencies": [],
+  "files": [
+    {
+      "path": "registry/spectral-wave/spectral-wave.tsx",
+      "target": "components/ui/spectral-wave.tsx",
+      "type": "registry:ui",
+      "content": "'use client';\n\nimport { forwardRef } from 'react';\nimport {\n  SpectralWave as SpectralWavePrimitive,\n  type SpectralWaveHandle,\n  type SpectralWaveProps,\n} from '@dentryrocks/lab/react';\n\nexport {\n  DEFAULT_SPECTRAL_CONFIG,\n  SPECTRAL_ORIGINS,\n  SPECTRAL_PALETTES,\n  SPECTRAL_WAVE_PRESETS,\n  useSpectralWave,\n  type SpectralFrameStats,\n  type SpectralOrigin,\n  type SpectralPalette,\n  type SpectralPhase,\n  type SpectralWaveConfig,\n  type SpectralWaveHandle,\n  type SpectralWavePreset,\n  type SpectralWavePresetName,\n  type SpectralWaveProps,\n  type SpectralWaveTriggerOptions,\n  type UseSpectralWaveResult,\n} from '@dentryrocks/lab/react';\n\nexport const SpectralWave = forwardRef<SpectralWaveHandle, SpectralWaveProps>(\n  function SpectralWave(props, ref) {\n    return <SpectralWavePrimitive ref={ref} {...props} />;\n  }\n);\n"
+    }
+  ],
+  "docs": "Import { SpectralWave } from \"@/components/ui/spectral-wave\" and pass a changing `trigger` prop: an organic iridescent wave sweeps across live children, swaps them at the peak of localized blur and RGB dispersion (~0.41), and trails a soft chromatic rim around the border."
+}
