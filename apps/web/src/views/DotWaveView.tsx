@@ -594,7 +594,7 @@ export function DotWaveView({
                   borderRadius={26}
                   bleedPx={18}
                   className="dw-card"
-                  contentClassName="dw-card-inner"
+                  contentClassName="dw-card-inner is-media"
                   aria-live="polite"
                   onSwap={handleSwap}
                   onStats={updateHud}
@@ -602,30 +602,45 @@ export function DotWaveView({
                   overlay={affectButton ? undefined : ctaButton}
                   overlayClassName="dw-cta-wrap is-floating"
                 >
-                  <div className="card-body">
-                    <div className="card-emblem" id="card-emblem" aria-hidden="true">
-                      {currentCard.emblem}
-                    </div>
-                    <p className="card-subtitle" id="card-subtitle">
-                      {currentCard.subtitle}
-                    </p>
-                    <div className="card-metric">
-                      <span className="metric-value" id="metric-value">
-                        {currentCard.metricValue}
-                      </span>
-                      <span className="metric-unit" id="metric-unit">
-                        {currentCard.metricUnit}
-                      </span>
+                  <div className="profile-body">
+                    <div className="card-banner profile-banner">
+                      <img
+                        src={currentCard.banner}
+                        alt=""
+                        style={{ objectPosition: currentCard.bannerPosition ?? 'center' }}
+                      />
                     </div>
 
-                    <div className="card-panel">
-                      {currentCard.rows.map(([label, value], i) => (
-                        <div className="panel-row" key={label}>
-                          <span className="row-label" id={`row-${i}-label`}>
-                            {label}
-                          </span>
-                          <span className="row-value" id={`row-${i}-value`}>
+                    <div className="profile-avatar-row">
+                      <div className="profile-avatar-wrap">
+                        <img
+                          className="profile-avatar"
+                          src={currentCard.avatar}
+                          alt={currentCard.name}
+                        />
+                        {currentCard.online && (
+                          <span className="profile-online-dot" aria-hidden="true" />
+                        )}
+                      </div>
+                      <span className="profile-badge">{currentCard.badge}</span>
+                    </div>
+
+                    <div className="profile-identity">
+                      <p className="profile-name" id="card-subtitle">
+                        {currentCard.name}
+                      </p>
+                      <p className="profile-handle">{currentCard.handle}</p>
+                      <p className="profile-bio">{currentCard.bio}</p>
+                    </div>
+
+                    <div className="profile-stats">
+                      {currentCard.stats.map(([value, label], i) => (
+                        <div className="profile-stat" key={label}>
+                          <span className="profile-stat-value" id={`row-${i}-value`}>
                             {value}
+                          </span>
+                          <span className="profile-stat-label" id={`row-${i}-label`}>
+                            {label}
                           </span>
                         </div>
                       ))}

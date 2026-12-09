@@ -85,9 +85,9 @@ const MATERIAL_MODES: readonly MaterialMode[] = [
 ];
 
 const BILLING_TABS: ReadonlyArray<{ id: BillingStateId; label: string }> = [
-  { id: 'pro', label: 'Pro' },
-  { id: 'scale', label: 'Scale' },
-  { id: 'paid', label: 'Receipt' },
+  { id: 'pro', label: 'Usage' },
+  { id: 'scale', label: 'Upgrade' },
+  { id: 'paid', label: 'Active' },
 ];
 
 function shouldIgnoreGlobalShortcut(target: EventTarget | null): boolean {
@@ -660,7 +660,7 @@ export function LiquidMercuryView({
                   borderRadius={26}
                   bleedPx={22}
                   className="dw-card"
-                  contentClassName="dw-card-inner"
+                  contentClassName="dw-card-inner is-compact"
                   aria-live="polite"
                   onSwap={handleSwap}
                   onStats={updateHud}
@@ -668,14 +668,25 @@ export function LiquidMercuryView({
                   overlay={affectButton ? undefined : ctaButton}
                   overlayClassName="dw-cta-wrap is-floating"
                 >
-                  <div className="card-body">
-                    <div className="card-emblem" id="lm-emblem" aria-hidden="true">
-                      {currentCard.emblem}
+                  <div className="usage-body">
+                    <div className="usage-header">
+                      <div className="usage-user">
+                        <img
+                          className="usage-avatar"
+                          src={currentCard.avatar}
+                          alt={currentCard.userName}
+                        />
+                        <span className="usage-username">{currentCard.userName}</span>
+                      </div>
+                      <span className="usage-pill" data-tone={currentCard.planTone}>
+                        {currentCard.planBadge}
+                      </span>
                     </div>
-                    <p className="card-subtitle" id="lm-subtitle">
+
+                    <p className="usage-subtitle" id="lm-subtitle">
                       {currentCard.subtitle}
                     </p>
-                    <div className="card-metric">
+                    <div className="usage-metric">
                       <span className="metric-value" id="lm-metric-value">
                         {currentCard.metricValue}
                       </span>
@@ -684,7 +695,18 @@ export function LiquidMercuryView({
                       </span>
                     </div>
 
-                    <div className="card-panel">
+                    <div className="usage-bar-wrap">
+                      <div className="usage-bar-track">
+                        <div
+                          className="usage-bar-fill"
+                          data-tone={currentCard.planTone}
+                          style={{ width: `${currentCard.usagePct}%` }}
+                        />
+                      </div>
+                      <p className="usage-bar-caption">{currentCard.usageLabel}</p>
+                    </div>
+
+                    <div className="card-panel is-compact">
                       {currentCard.rows.map(([label, value], i) => (
                         <div className="panel-row" key={label}>
                           <span className="row-label" id={`lm-row-${i}-label`}>
