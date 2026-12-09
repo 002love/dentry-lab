@@ -6,7 +6,7 @@ import type {
   SignalLockPresetName,
   OpticalPrismPresetName,
 } from '@dentryrocks/lab/react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { EffectId } from '@/cardStates';
 import type { PackageManager } from '@/codeGen';
 import { CommandSearch } from '@/components/CommandSearch';
@@ -96,22 +96,57 @@ export function App() {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  const scrollToSection = useCallback((sectionId: string) => {
-    setActiveSection(sectionId);
-    if (sectionId === 'overview') {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      return;
+  const scrollLockRef = useRef<{
+    locked: boolean;
+    settleTimer: number | null;
+    maxTimer: number | null;
+  }>({ locked: false, settleTimer: null, maxTimer: null });
+
+  const releaseScrollLock = useCallback(() => {
+    const lock = scrollLockRef.current;
+    lock.locked = false;
+    if (lock.settleTimer !== null) {
+      window.clearTimeout(lock.settleTimer);
+      lock.settleTimer = null;
     }
-    const el = document.getElementById(sectionId);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (lock.maxTimer !== null) {
+      window.clearTimeout(lock.maxTimer);
+      lock.maxTimer = null;
     }
   }, []);
+
+  const lockScrollSpy = useCallback(() => {
+    releaseScrollLock();
+    const lock = scrollLockRef.current;
+    lock.locked = true;
+    lock.settleTimer = window.setTimeout(releaseScrollLock, 150);
+    lock.maxTimer = window.setTimeout(releaseScrollLock, 1200);
+  }, [releaseScrollLock]);
+
+  useEffect(() => releaseScrollLock, [releaseScrollLock]);
+
+  const scrollToSection = useCallback(
+    (sectionId: string) => {
+      lockScrollSpy();
+      setActiveSection(sectionId);
+      if (sectionId === 'overview') {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+      const el = document.getElementById(sectionId);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    },
+    [lockScrollSpy]
+  );
 
   const handleSelectEffect = useCallback(
     (effectId: EffectId, sectionId = 'overview') => {
       const switching = effectId !== activeEffect;
       if (switching) {
+        lockScrollSpy();
+        setActiveSection(sectionId);
         setActiveEffect(effectId);
         setStageTab('preview');
         try {
@@ -129,6 +164,7 @@ export function App() {
           if (sectionId === 'overview') {
             window.scrollTo({ top: 0, behavior: 'auto' });
             setActiveSection('overview');
+            releaseScrollLock();
           } else {
             scrollToSection(sectionId);
           }
@@ -137,7 +173,7 @@ export function App() {
         scrollToSection(sectionId);
       }
     },
-    [activeEffect, scrollToSection]
+    [activeEffect, lockScrollSpy, releaseScrollLock, scrollToSection]
   );
 
   // Deterministic scroll-spy picking the last section whose top passed threshold
@@ -147,6 +183,7 @@ export function App() {
 
     const computeActive = () => {
       rafId = null;
+      if (scrollLockRef.current.locked) return;
       if (window.scrollY < 40) {
         setActiveSection('overview');
         return;
@@ -172,20 +209,46 @@ export function App() {
     };
 
     const onScroll = () => {
+      const lock = scrollLockRef.current;
+      if (lock.locked) {
+        if (lock.settleTimer !== null) {
+          window.clearTimeout(lock.settleTimer);
+        }
+        lock.settleTimer = window.setTimeout(releaseScrollLock, 150);
+        return;
+      }
       if (rafId === null) {
         rafId = window.requestAnimationFrame(computeActive);
       }
     };
 
+    const onScrollEnd = () => {
+      if (scrollLockRef.current.locked) {
+        releaseScrollLock();
+      }
+    };
+
+    const onUserScrollIntent = () => {
+      if (scrollLockRef.current.locked) {
+        releaseScrollLock();
+      }
+    };
+
     computeActive();
     window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('scrollend', onScrollEnd, { passive: true });
     window.addEventListener('resize', onScroll, { passive: true });
+    window.addEventListener('wheel', onUserScrollIntent, { passive: true });
+    window.addEventListener('touchmove', onUserScrollIntent, { passive: true });
     return () => {
       if (rafId !== null) window.cancelAnimationFrame(rafId);
       window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('scrollend', onScrollEnd);
       window.removeEventListener('resize', onScroll);
+      window.removeEventListener('wheel', onUserScrollIntent);
+      window.removeEventListener('touchmove', onUserScrollIntent);
     };
-  }, [activeEffect]);
+  }, [activeEffect, releaseScrollLock]);
 
   // Global Cmd/Ctrl+K shortcut
   useEffect(() => {
