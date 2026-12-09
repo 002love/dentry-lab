@@ -12,6 +12,7 @@ export default defineConfig({
         'mercury/index': fileURLToPath(new URL('src/effects/mercury/index.ts', import.meta.url)),
         'signal/index': fileURLToPath(new URL('src/effects/signal/index.ts', import.meta.url)),
         'prism/index': fileURLToPath(new URL('src/effects/prism/index.ts', import.meta.url)),
+        'spectral/index': fileURLToPath(new URL('src/effects/spectral/index.ts', import.meta.url)),
         'react/index': fileURLToPath(new URL('src/react/index.ts', import.meta.url)),
       },
       formats: ['es'],

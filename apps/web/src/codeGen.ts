@@ -4,6 +4,7 @@ import {
   DEFAULT_EMBER_CONFIG,
   DEFAULT_MERCURY_CONFIG,
   DEFAULT_PRISM_CONFIG,
+  DEFAULT_SPECTRAL_CONFIG,
   type BayerDitherConfig,
   type DitherPalette,
   DEFAULT_SIGNAL_CONFIG,
@@ -16,6 +17,8 @@ import {
   type SignalPalette,
   type OpticalPrismConfig,
   type PrismGlass,
+  type SpectralPalette,
+  type SpectralWaveConfig,
   type WavePalette,
 } from '@dentryrocks/lab';
 
@@ -25,6 +28,7 @@ export type EmberPaletteMode = 'auto' | EmberPalette;
 export type DitherPaletteMode = 'auto' | DitherPalette;
 export type SignalPaletteMode = 'auto' | SignalPalette;
 export type GlassMode = 'auto' | PrismGlass;
+export type SpectralPaletteMode = 'auto' | SpectralPalette;
 export type CodeFormat = 'react' | 'vanilla';
 export type PackageManager = 'pnpm' | 'npm' | 'bun' | 'yarn';
 export type RegistrySlug =
@@ -33,7 +37,8 @@ export type RegistrySlug =
   | 'ember-burn'
   | 'bayer-dither'
   | 'signal-lock'
-  | 'optical-prism';
+  | 'optical-prism'
+  | 'spectral-wave';
 
 export const REGISTRY_BASE_URL = 'https://lab.dentry.rocks/r';
 export const REGISTRY_ITEM_URL = `${REGISTRY_BASE_URL}/dotwave.json`;
@@ -42,6 +47,7 @@ export const EMBER_REGISTRY_ITEM_URL = `${REGISTRY_BASE_URL}/ember-burn.json`;
 export const DITHER_REGISTRY_ITEM_URL = `${REGISTRY_BASE_URL}/bayer-dither.json`;
 export const SIGNAL_REGISTRY_ITEM_URL = `${REGISTRY_BASE_URL}/signal-lock.json`;
 export const PRISM_REGISTRY_ITEM_URL = `${REGISTRY_BASE_URL}/optical-prism.json`;
+export const SPECTRAL_REGISTRY_ITEM_URL = `${REGISTRY_BASE_URL}/spectral-wave.json`;
 export const GITHUB_REPO = '002love/dentry-lab';
 export const GITHUB_URL = `https://github.com/${GITHUB_REPO}`;
 export const NPM_PACKAGE = '@dentryrocks/lab';
@@ -232,6 +238,47 @@ export const PRISM_GLOW: Record<PrismGlass, string> = {
     'radial-gradient(ellipse 56% 52% at 50% 48%, rgba(56, 203, 196, 0.13) 0%, rgba(148, 112, 245, 0.07) 44%, transparent 74%)',
   frosted:
     'radial-gradient(ellipse 56% 52% at 50% 48%, rgba(220, 222, 226, 0.12) 0%, rgba(111, 115, 124, 0.05) 44%, transparent 74%)',
+};
+
+/**
+ * Spectral Wave Oklab palette swatches mirrored from packages/lab/src/effects/spectral/shader.ts.
+ */
+export const SPECTRAL_PALETTE_SWATCHES: Record<
+  SpectralPaletteMode,
+  { label: string; gradient: string }
+> = {
+  auto: {
+    label: 'Auto (state-linked)',
+    gradient:
+      'linear-gradient(135deg, #6858f0 0%, #e35cb8 36%, #f4ae5c 48%, #0c0c0e 49%, #0c0c0e 53%, #2fd87b 56%, #56b8ff 100%)',
+  },
+  iridescent: {
+    label: 'Iridescent',
+    gradient: 'linear-gradient(135deg, #5d4ee8 0%, #e15db6 36%, #f4ae5c 68%, #63d8f0 100%)',
+  },
+  emerald: {
+    label: 'Emerald',
+    gradient: 'linear-gradient(135deg, #167a63 0%, #2fd87b 40%, #c8e96b 74%, #65dfcc 100%)',
+  },
+  azure: {
+    label: 'Azure',
+    gradient: 'linear-gradient(135deg, #274ad8 0%, #4e90f5 42%, #7ae0f7 76%, #a699f5 100%)',
+  },
+  aurora: {
+    label: 'Aurora',
+    gradient: 'linear-gradient(135deg, #6b3ee0 0%, #eb6c5e 38%, #f2d79c 72%, #d87ef2 100%)',
+  },
+};
+
+export const SPECTRAL_GLOW: Record<SpectralPalette, string> = {
+  iridescent:
+    'radial-gradient(ellipse 58% 54% at 50% 48%, rgba(225, 93, 182, 0.19) 0%, rgba(104, 88, 240, 0.09) 42%, transparent 74%)',
+  emerald:
+    'radial-gradient(ellipse 58% 54% at 50% 48%, rgba(47, 216, 123, 0.18) 0%, rgba(101, 223, 204, 0.08) 44%, transparent 74%)',
+  azure:
+    'radial-gradient(ellipse 58% 54% at 50% 48%, rgba(78, 144, 245, 0.19) 0%, rgba(122, 224, 247, 0.08) 44%, transparent 74%)',
+  aurora:
+    'radial-gradient(ellipse 58% 54% at 50% 48%, rgba(235, 108, 94, 0.18) 0%, rgba(107, 62, 224, 0.09) 44%, transparent 74%)',
 };
 
 export const PALETTE_GLOW: Record<WavePalette, string> = {
@@ -550,6 +597,51 @@ button.addEventListener('click', () => {
   });
 });`,
   },
+  'spectral-wave': {
+    reactFilename: 'TransferCard.tsx',
+    vanillaFilename: 'transfer-card.ts',
+    react: `import { useState } from 'react';
+import { SpectralWave } from '@dentryrocks/lab/react';
+
+export function TransferCard() {
+  const [step, setStep] = useState(0);
+  const settled = step % 2 === 1;
+
+  return (
+    <SpectralWave
+      trigger={step}
+      palette={settled ? 'emerald' : 'iridescent'}
+      origin="bottom"
+      className="rounded-[26px] bg-[#1b1b1b] p-6"
+    >
+      <p className="text-sm text-neutral-400">
+        {settled ? 'Sent to Maya Chen' : 'Sending to Maya Chen'}
+      </p>
+      <p className="mt-1 font-mono text-3xl">$1,250.00</p>
+      <button
+        onClick={() => setStep((s) => s + 1)}
+        className="mt-6 rounded-full bg-white px-5 py-2.5 text-sm font-medium text-black"
+      >
+        {settled ? 'Done' : 'Confirm Transfer'}
+      </button>
+    </SpectralWave>
+  );
+}`,
+    vanilla: `import { createSpectralWave } from '@dentryrocks/lab/spectral';
+
+const wave = createSpectralWave({
+  card: document.querySelector('#transfer-card')!,
+  content: document.querySelector('#transfer-content')!,
+  palette: 'iridescent',
+  origin: 'bottom',
+});
+
+button.addEventListener('click', () => {
+  wave.trigger('emerald', () => {
+    statusEl.textContent = 'Sent to Maya Chen';
+  });
+});`,
+  },
 };
 
 export interface SnippetOptions {
@@ -585,6 +677,12 @@ export interface SignalSnippetOptions {
 export interface PrismSnippetOptions {
   config: OpticalPrismConfig;
   glassMode: GlassMode;
+  affectButton: boolean;
+}
+
+export interface SpectralSnippetOptions {
+  config: SpectralWaveConfig;
+  paletteMode: SpectralPaletteMode;
   affectButton: boolean;
 }
 
@@ -1362,6 +1460,142 @@ document.querySelector('#cta')!.addEventListener('click', () => {
 });`;
 }
 
+const SPECTRAL_AUTO_PALETTE_EXPR = `step === 'settled' ? 'emerald' : step === 'credits' ? 'azure' : 'iridescent'`;
+const SPECTRAL_CTA_EXPR = `step === 'pending' ? 'Confirm Transfer' : step === 'settled' ? 'Top Up Credits' : 'New Transfer'`;
+
+export function generateSpectralPropsSnippet({
+  config,
+  paletteMode,
+  affectButton,
+}: SpectralSnippetOptions): string {
+  const lines: string[] = [];
+
+  if (paletteMode === 'auto') {
+    lines.push(`palette={${SPECTRAL_AUTO_PALETTE_EXPR}}`);
+  } else {
+    lines.push(`palette="${paletteMode}"`);
+  }
+
+  const d = DEFAULT_SPECTRAL_CONFIG;
+  if (config.origin !== d.origin) lines.push(`origin="${config.origin}"`);
+  if (config.durationMs !== d.durationMs) lines.push(`durationMs={${config.durationMs}}`);
+  if (Math.abs(config.intensity - d.intensity) > 0.005)
+    lines.push(`intensity={${fmtNum(config.intensity)}}`);
+  if (Math.abs(config.dispersion - d.dispersion) > 0.005)
+    lines.push(`dispersion={${fmtNum(config.dispersion)}}`);
+  if (Math.abs(config.blur - d.blur) > 0.005)
+    lines.push(`blur={${fmtNum(config.blur)}}`);
+  if (Math.abs(config.sparkles - d.sparkles) > 0.005)
+    lines.push(`sparkles={${fmtNum(config.sparkles)}}`);
+  if (Math.abs(config.rimGlow - d.rimGlow) > 0.005)
+    lines.push(`rimGlow={${fmtNum(config.rimGlow)}}`);
+  if (config.breathe !== d.breathe) lines.push(`breathe={${config.breathe}}`);
+  if (!affectButton) lines.push('overlay={ctaButton}');
+
+  return `<SpectralWave\n  trigger={step}\n${lines.map((l) => `  ${l}`).join('\n')}\n>\n  {/* live transfer card */}\n</SpectralWave>`;
+}
+
+function spectralReactBody(
+  { config, paletteMode, affectButton }: SpectralSnippetOptions,
+  importLine: string
+): string {
+  const props: string[] = ['trigger={step}'];
+
+  if (paletteMode === 'auto') {
+    props.push(`palette={${SPECTRAL_AUTO_PALETTE_EXPR}}`);
+  } else {
+    props.push(`palette="${paletteMode}"`);
+  }
+
+  props.push(`origin="${config.origin}"`);
+  props.push(`durationMs={${config.durationMs}}`);
+  props.push(`intensity={${fmtNum(config.intensity)}}`);
+  props.push(`dispersion={${fmtNum(config.dispersion)}}`);
+  props.push(`blur={${fmtNum(config.blur)}}`);
+  props.push(`sparkles={${fmtNum(config.sparkles)}}`);
+  props.push(`rimGlow={${fmtNum(config.rimGlow)}}`);
+  props.push(`breathe={${config.breathe}}`);
+
+  if (!affectButton) {
+    props.push(
+      `overlay={\n        <button onClick={advance}>\n          {${SPECTRAL_CTA_EXPR}}\n        </button>\n      }`
+    );
+  }
+
+  const propsBlock = props.map((p) => `      ${p}`).join('\n');
+
+  const innerCta = affectButton
+    ? `\n      <button onClick={advance}>\n        {${SPECTRAL_CTA_EXPR}}\n      </button>`
+    : '';
+
+  return `import { useState } from 'react';
+${importLine}
+
+export function TransferCard() {
+  const [step, setStep] = useState<'pending' | 'settled' | 'credits'>('pending');
+  const advance = () =>
+    setStep((s) => (s === 'pending' ? 'settled' : s === 'settled' ? 'credits' : 'pending'));
+
+  return (
+    <SpectralWave
+${propsBlock}
+    >
+      <TransferSummary step={step} />${innerCta}
+    </SpectralWave>
+  );
+}`;
+}
+
+export function generateSpectralReactSnippet(options: SpectralSnippetOptions): string {
+  return spectralReactBody(options, "import { SpectralWave } from '@dentryrocks/lab/react';");
+}
+
+export function generateSpectralShadcnSnippet(
+  options: SpectralSnippetOptions,
+  pm: PackageManager
+): string {
+  return `// ${getShadcnAddCommand(pm, 'spectral-wave')}
+// -> adds components/ui/spectral-wave.tsx (installs @dentryrocks/lab)
+
+${spectralReactBody(options, "import { SpectralWave } from '@/components/ui/spectral-wave';")}`;
+}
+
+export function generateSpectralVanillaSnippet({
+  config,
+  paletteMode,
+}: SpectralSnippetOptions): string {
+  const paletteExpr =
+    paletteMode === 'auto'
+      ? `next === 'settled' ? 'emerald' : next === 'credits' ? 'azure' : 'iridescent'`
+      : `'${paletteMode}'`;
+
+  return `import { createSpectralWave } from '@dentryrocks/lab/spectral';
+
+const wave = createSpectralWave({
+  card: document.querySelector('#transfer-card')!,
+  content: document.querySelector('#transfer-content')!,
+  origin: '${config.origin}',
+  durationMs: ${config.durationMs},
+  intensity: ${fmtNum(config.intensity)},
+  dispersion: ${fmtNum(config.dispersion)},
+  blur: ${fmtNum(config.blur)},
+  sparkles: ${fmtNum(config.sparkles)},
+  rimGlow: ${fmtNum(config.rimGlow)},
+  breathe: ${config.breathe},
+});
+
+let step: 'pending' | 'settled' | 'credits' = 'pending';
+
+document.querySelector('#cta')!.addEventListener('click', () => {
+  const next = step === 'pending' ? 'settled' : step === 'settled' ? 'credits' : 'pending';
+  // onSwap fires at the peak of the wave, progressive blur & RGB dispersion
+  wave.trigger(${paletteExpr}, () => {
+    step = next;
+    renderTransfer(next);
+  });
+});`;
+}
+
 export interface ApiPropRow {
   prop: string;
   type: string;
@@ -1923,5 +2157,117 @@ export const PRISM_API_PROPS: readonly ApiPropRow[] = [
     type: 'callbacks',
     defaultValue: '—',
     description: 'Lifecycle hooks for the hidden DOM swap and per-frame FPS telemetry.',
+  },
+];
+
+export const SPECTRAL_API_PROPS: readonly ApiPropRow[] = [
+  {
+    prop: 'trigger',
+    type: 'unknown',
+    defaultValue: '—',
+    description:
+      'Changing this value starts a Spectral Wave transition. Previous children remain mounted until the wave core + progressive blur peak (~0.41), then swap seamlessly.',
+  },
+  {
+    prop: 'palette',
+    type: "'iridescent' | 'emerald' | 'azure' | 'aurora'",
+    defaultValue: "'iridescent'",
+    description:
+      'Perceptually smooth Oklab spectral ramp with zero muddy gray midpoints.',
+  },
+  {
+    prop: 'origin',
+    type: "'bottom' | 'top' | 'left' | 'center'",
+    defaultValue: "'bottom'",
+    description:
+      'Launch geometry for the organic undulating wave front, SVG dispersion map, and curved progressive blur.',
+  },
+  {
+    prop: 'originPoint',
+    type: '[number, number] | null',
+    defaultValue: 'null',
+    description:
+      'Optional normalized DOM coordinate [x, y] in 0..1 for radial center launches from a specific button or click.',
+  },
+  {
+    prop: 'durationMs',
+    type: 'number',
+    defaultValue: '1650',
+    description:
+      'Total choreography duration in milliseconds (origin impulse, weighted sweep, and lingering border rim).',
+  },
+  {
+    prop: 'intensity',
+    type: 'number (0.4..1.8)',
+    defaultValue: '1.05',
+    description:
+      'Overall luminance of the Oklab spectral veil, live DOM refraction pull, and rim glow.',
+  },
+  {
+    prop: 'dispersion',
+    type: 'number (0..2)',
+    defaultValue: '1.1',
+    description:
+      'Crisp live-DOM R/G/B chromatic aberration along the wave crest. 0 switches to a single monochrome pass.',
+  },
+  {
+    prop: 'blur',
+    type: 'number (0..2)',
+    defaultValue: '1.0',
+    description:
+      'Dual-stage GPU localized progressive blur (masked backdrop-filter) ahead of and inside the wave front. 0 disables.',
+  },
+  {
+    prop: 'sparkles',
+    type: 'number (0..1)',
+    defaultValue: '0.9',
+    description:
+      'Procedural 2-layer micro-stardust shimmering within the wave body and softly lingering near the rim.',
+  },
+  {
+    prop: 'rimGlow',
+    type: 'number (0..1)',
+    defaultValue: '0.92',
+    description:
+      'Iridescent chromatic aura wrapping around the card borderRadius during contact and fading out after the sweep.',
+  },
+  {
+    prop: 'breathe',
+    type: 'boolean',
+    defaultValue: 'true',
+    description:
+      'Quick tactile pull/impulse on the container at launch followed by a smooth buoyancy release.',
+  },
+  {
+    prop: 'overlay',
+    type: 'ReactNode',
+    defaultValue: 'undefined',
+    description:
+      'Optional slot rendered crisp above the spectral wave and blur layers (swaps in sync at onSwap).',
+  },
+  {
+    prop: 'bgColor',
+    type: 'string | [number, number, number]',
+    defaultValue: 'auto',
+    description: 'Surface color for the opaque overscan content bleed (auto-detected if omitted).',
+  },
+  {
+    prop: 'bleedPx',
+    type: 'number',
+    defaultValue: '18',
+    description:
+      'Opaque overscan around live content so SVG chromatic refraction never samples transparent edges.',
+  },
+  {
+    prop: 'borderRadius',
+    type: 'number',
+    defaultValue: 'auto',
+    description: 'Rounded box SDF corner radius in CSS px for clipping and the lingering spectral rim.',
+  },
+  {
+    prop: 'onSwap / onStats / onComplete',
+    type: 'callbacks',
+    defaultValue: '—',
+    description: 'Lifecycle hooks for the midpoint DOM swap and per-frame FPS telemetry.',
   },
 ];

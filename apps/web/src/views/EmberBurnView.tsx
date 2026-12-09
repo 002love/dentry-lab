@@ -85,9 +85,9 @@ const PALETTE_MODES: readonly EmberPaletteMode[] = [
 ];
 
 const VAULT_TABS: ReadonlyArray<{ id: VaultStateId; label: string }> = [
-  { id: 'active', label: 'Active' },
-  { id: 'archived', label: 'Archived' },
-  { id: 'purged', label: 'Purged' },
+  { id: 'active', label: 'This Week' },
+  { id: 'archived', label: 'Peak Day' },
+  { id: 'purged', label: 'Streak' },
 ];
 
 function shouldIgnoreGlobalShortcut(target: EventTarget | null): boolean {
@@ -650,7 +650,7 @@ export function EmberBurnView({
                   borderRadius={26}
                   bleedPx={22}
                   className="dw-card"
-                  contentClassName="dw-card-inner"
+                  contentClassName="dw-card-inner is-media"
                   aria-live="polite"
                   onSwap={handleSwap}
                   onStats={updateHud}
@@ -658,14 +658,30 @@ export function EmberBurnView({
                   overlay={affectButton ? undefined : ctaButton}
                   overlayClassName="dw-cta-wrap is-floating"
                 >
-                  <div className="card-body">
-                    <div className="card-emblem" id="eb-emblem" aria-hidden="true">
-                      {currentCard.emblem}
+                  <div className="wrapped-body">
+                    <div className="card-banner wrapped-banner">
+                      <img
+                        src={currentCard.banner}
+                        alt=""
+                        style={{ objectPosition: currentCard.bannerPosition ?? 'center' }}
+                      />
+                      <div className="wrapped-banner-scrim" aria-hidden="true" />
+                      <div className="wrapped-banner-meta">
+                        <span className="wrapped-user">
+                          <img
+                            className="wrapped-avatar"
+                            src={currentCard.avatar}
+                            alt={currentCard.userHandle}
+                          />
+                          <span className="wrapped-handle">{currentCard.userHandle}</span>
+                        </span>
+                        <span className="wrapped-eyebrow" id="eb-subtitle">
+                          {currentCard.eyebrow}
+                        </span>
+                      </div>
                     </div>
-                    <p className="card-subtitle" id="eb-subtitle">
-                      {currentCard.subtitle}
-                    </p>
-                    <div className="card-metric">
+
+                    <div className="wrapped-metric">
                       <span className="metric-value" id="eb-metric-value">
                         {currentCard.metricValue}
                       </span>
@@ -674,7 +690,7 @@ export function EmberBurnView({
                       </span>
                     </div>
 
-                    <div className="card-panel">
+                    <div className="card-panel is-compact">
                       {currentCard.rows.map(([label, value], i) => (
                         <div className="panel-row" key={label}>
                           <span className="row-label" id={`eb-row-${i}-label`}>

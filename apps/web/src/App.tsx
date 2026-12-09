@@ -5,6 +5,7 @@ import type {
   LiquidMercuryPresetName,
   SignalLockPresetName,
   OpticalPrismPresetName,
+  SpectralWavePresetName,
 } from '@dentryrocks/lab/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { EffectId } from '@/cardStates';
@@ -19,6 +20,7 @@ import { EmberBurnView } from '@/views/EmberBurnView';
 import { LiquidMercuryView } from '@/views/LiquidMercuryView';
 import { SignalLockView } from '@/views/SignalLockView';
 import { OpticalPrismView } from '@/views/OpticalPrismView';
+import { SpectralWaveView } from '@/views/SpectralWaveView';
 
 const PACKAGE_MANAGERS: readonly PackageManager[] = ['pnpm', 'npm', 'bun', 'yarn'];
 const PM_STORAGE_KEY = 'dentry-lab:pm';
@@ -54,6 +56,9 @@ function readInitialEffect(): EffectId {
   if (effect === 'prism' || effect === 'optical-prism') {
     return 'prism';
   }
+  if (effect === 'spectral' || effect === 'spectral-wave') {
+    return 'spectral';
+  }
   return 'dotwave';
 }
 
@@ -78,6 +83,8 @@ export function App() {
     useState<SignalLockPresetName | null>(null);
   const [pendingPrismPreset, setPendingPrismPreset] =
     useState<OpticalPrismPresetName | null>(null);
+  const [pendingSpectralPreset, setPendingSpectralPreset] =
+    useState<SpectralWavePresetName | null>(null);
 
   useEffect(() => {
     try {
@@ -322,12 +329,23 @@ export function App() {
     [activeEffect, handleSelectEffect]
   );
 
+  const handleApplySpectralPreset = useCallback(
+    (preset: SpectralWavePresetName) => {
+      if (activeEffect !== 'spectral') {
+        handleSelectEffect('spectral', 'playground');
+      }
+      setPendingSpectralPreset(preset);
+    },
+    [activeEffect, handleSelectEffect]
+  );
+
   const consumeDotWavePreset = useCallback(() => setPendingDotWavePreset(null), []);
   const consumeMercuryPreset = useCallback(() => setPendingMercuryPreset(null), []);
   const consumeEmberPreset = useCallback(() => setPendingEmberPreset(null), []);
   const consumeDitherPreset = useCallback(() => setPendingDitherPreset(null), []);
   const consumeSignalPreset = useCallback(() => setPendingSignalPreset(null), []);
   const consumePrismPreset = useCallback(() => setPendingPrismPreset(null), []);
+  const consumeSpectralPreset = useCallback(() => setPendingSpectralPreset(null), []);
 
   return (
     <TooltipProvider delayDuration={220}>
@@ -379,6 +397,16 @@ export function App() {
                 pendingPreset={pendingPrismPreset}
                 onConsumePendingPreset={consumePrismPreset}
               />
+            ) : activeEffect === 'spectral' ? (
+              <SpectralWaveView
+                pm={pm}
+                onPmChange={setPm}
+                stageTab={stageTab}
+                onStageTabChange={setStageTab}
+                searchOpen={searchOpen}
+                pendingPreset={pendingSpectralPreset}
+                onConsumePendingPreset={consumeSpectralPreset}
+              />
             ) : activeEffect === 'ember' ? (
               <EmberBurnView
                 pm={pm}
@@ -425,6 +453,7 @@ export function App() {
           onApplyDitherPreset={handleApplyDitherPreset}
           onApplySignalPreset={handleApplySignalPreset}
           onApplyPrismPreset={handleApplyPrismPreset}
+          onApplySpectralPreset={handleApplySpectralPreset}
           pm={pm}
         />
       </div>

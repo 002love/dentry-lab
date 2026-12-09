@@ -81,9 +81,9 @@ const PALETTE_MODES: readonly DitherPaletteMode[] = [
 ];
 
 const RECORDER_TABS: ReadonlyArray<{ id: RecorderStateId; label: string }> = [
-  { id: 'armed', label: 'Armed' },
-  { id: 'recording', label: 'Recording' },
-  { id: 'saved', label: 'Saved' },
+  { id: 'armed', label: 'Now Playing' },
+  { id: 'recording', label: 'Top Track' },
+  { id: 'saved', label: 'Wrapped' },
 ];
 
 const METER_COLS = 24;
@@ -124,22 +124,6 @@ function RecorderMeter({ levels }: { levels: readonly number[] }) {
           fill={cell.lit ? '#ededed' : 'rgba(255,255,255,0.07)'}
         />
       ))}
-    </svg>
-  );
-}
-
-function DeviceGlyph() {
-  return (
-    <svg viewBox="0 0 12 12" fill="currentColor" aria-hidden="true" shapeRendering="crispEdges">
-      <rect x="0" y="0" width="3" height="3" />
-      <rect x="4.5" y="0" width="3" height="3" opacity="0.35" />
-      <rect x="9" y="0" width="3" height="3" />
-      <rect x="0" y="4.5" width="3" height="3" opacity="0.35" />
-      <rect x="4.5" y="4.5" width="3" height="3" />
-      <rect x="9" y="4.5" width="3" height="3" opacity="0.35" />
-      <rect x="0" y="9" width="3" height="3" />
-      <rect x="4.5" y="9" width="3" height="3" opacity="0.35" />
-      <rect x="9" y="9" width="3" height="3" />
     </svg>
   );
 }
@@ -691,11 +675,22 @@ export function BayerDitherView({
                   overlayClassName="dw-cta-wrap is-floating"
                 >
                   <div className="bd-body">
-                    <div className="bd-header">
-                      <span className="bd-device" id="bd-device">
-                        <DeviceGlyph />
-                        {currentCard.device}
-                      </span>
+                    <div className="bd-track-header">
+                      <div className="bd-track-info">
+                        <img
+                          className="bd-cover"
+                          src={currentCard.cover}
+                          alt={currentCard.trackTitle}
+                        />
+                        <div className="bd-track-text">
+                          <span className="bd-track-title" id="bd-device">
+                            {currentCard.trackTitle}
+                          </span>
+                          <span className="bd-track-artist" id="bd-caption">
+                            {currentCard.artistSubtitle}
+                          </span>
+                        </div>
+                      </div>
                       <span
                         className="bd-status"
                         id="bd-status"
@@ -714,9 +709,6 @@ export function BayerDitherView({
                         {currentCard.metricUnit}
                       </span>
                     </div>
-                    <p className="bd-caption" id="bd-caption">
-                      {currentCard.caption}
-                    </p>
 
                     <RecorderMeter levels={currentCard.meter} />
 
