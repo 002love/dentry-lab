@@ -82,9 +82,9 @@ const PALETTE_MODES: readonly SignalPaletteMode[] = [
 ];
 
 const SIGNAL_TABS: ReadonlyArray<{ id: SignalStateId; label: string }> = [
-  { id: 'program', label: 'Program' },
-  { id: 'uplink', label: 'Uplink' },
-  { id: 'scope', label: 'Scope' },
+  { id: 'program', label: 'Live' },
+  { id: 'uplink', label: 'Clip' },
+  { id: 'scope', label: 'Offline' },
 ];
 
 function shouldIgnoreGlobalShortcut(target: EventTarget | null): boolean {
@@ -643,7 +643,7 @@ export function SignalLockView({
                   borderRadius={26}
                   bleedPx={18}
                   className="dw-card"
-                  contentClassName="dw-card-inner"
+                  contentClassName="dw-card-inner is-media"
                   aria-live="polite"
                   onSwap={handleSwap}
                   onStats={updateHud}
@@ -651,23 +651,43 @@ export function SignalLockView({
                   overlay={affectButton ? undefined : ctaButton}
                   overlayClassName="dw-cta-wrap is-floating"
                 >
-                  <div className="card-body">
-                    <div className="card-emblem" id="sl-emblem" aria-hidden="true">
-                      {currentCard.emblem}
-                    </div>
-                    <p className="card-subtitle" id="sl-subtitle">
-                      {currentCard.subtitle}
-                    </p>
-                    <div className="card-metric">
-                      <span className="metric-value" id="sl-metric-value">
-                        {currentCard.metricValue}
-                      </span>
-                      <span className="metric-unit" id="sl-metric-unit">
-                        {currentCard.metricUnit}
-                      </span>
+                  <div className="stream-body">
+                    <div className="card-banner stream-banner">
+                      <img
+                        src={currentCard.banner}
+                        alt=""
+                        style={{ objectPosition: currentCard.bannerPosition ?? 'center' }}
+                      />
+                      <div className="stream-banner-top">
+                        <span className={cn('stream-pill', currentCard.badgeLive && 'is-live')}>
+                          {currentCard.badgeLive && (
+                            <span className="stream-live-dot" aria-hidden="true" />
+                          )}
+                          {currentCard.badgeText}
+                        </span>
+                        <span className="stream-pill" id="sl-metric-value">
+                          {currentCard.viewerText}
+                        </span>
+                      </div>
                     </div>
 
-                    <div className="card-panel">
+                    <div className="stream-creator">
+                      <img
+                        className="stream-avatar"
+                        src={currentCard.avatar}
+                        alt={currentCard.channelName}
+                      />
+                      <div className="stream-creator-text">
+                        <span className="stream-channel" id="sl-subtitle">
+                          {currentCard.channelName}
+                        </span>
+                        <span className="stream-title" id="sl-metric-unit">
+                          {currentCard.streamTitle}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="card-panel is-compact">
                       {currentCard.rows.map(([label, value], i) => (
                         <div className="panel-row" key={label}>
                           <span className="row-label" id={`sl-row-${i}-label`}>

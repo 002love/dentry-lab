@@ -77,9 +77,9 @@ const PRESET_LIST: ReadonlyArray<{
 const GLASS_MODES: readonly GlassMode[] = ['auto', 'crystal', 'smoked', 'dichroic', 'frosted'];
 
 const LENS_TABS: ReadonlyArray<{ id: LensStateId; label: string }> = [
-  { id: 'wide', label: 'Wide' },
-  { id: 'portrait', label: 'Portrait' },
-  { id: 'macro', label: 'Macro' },
+  { id: 'wide', label: 'Blue Hour' },
+  { id: 'portrait', label: 'Golden' },
+  { id: 'macro', label: 'Dusk' },
 ];
 
 function shouldIgnoreGlobalShortcut(target: EventTarget | null): boolean {
@@ -616,7 +616,7 @@ export function OpticalPrismView({
                   borderRadius={26}
                   bleedPx={18}
                   className="dw-card"
-                  contentClassName="dw-card-inner"
+                  contentClassName="dw-card-inner is-media"
                   aria-live="polite"
                   onSwap={handleSwap}
                   onStats={updateHud}
@@ -624,33 +624,41 @@ export function OpticalPrismView({
                   overlay={affectButton ? undefined : ctaButton}
                   overlayClassName="dw-cta-wrap is-floating"
                 >
-                  <div className="card-body">
-                    <div className="card-emblem" id="op-emblem" aria-hidden="true">
-                      {currentCard.emblem}
-                    </div>
-                    <p className="card-subtitle" id="op-subtitle">
-                      {currentCard.subtitle}
-                    </p>
-                    <div className="card-metric">
-                      <span className="metric-value" id="op-metric-value">
-                        {currentCard.metricValue}
-                      </span>
-                      <span className="metric-unit" id="op-metric-unit">
-                        {currentCard.metricUnit}
-                      </span>
+                  <div className="photo-body">
+                    <div className="card-banner photo-frame">
+                      <img
+                        src={currentCard.photo}
+                        alt={currentCard.title}
+                        style={{ objectPosition: currentCard.photoPosition ?? 'center' }}
+                      />
                     </div>
 
-                    <div className="card-panel">
-                      {currentCard.rows.map(([label, value], i) => (
-                        <div className="panel-row" key={label}>
-                          <span className="row-label" id={`op-row-${i}-label`}>
-                            {label}
-                          </span>
-                          <span className="row-value" id={`op-row-${i}-value`}>
-                            {value}
-                          </span>
-                        </div>
-                      ))}
+                    <div className="photo-meta">
+                      <img
+                        className="photo-avatar"
+                        src={currentCard.avatar}
+                        alt={currentCard.photographer}
+                      />
+                      <div className="photo-meta-text">
+                        <span className="photo-title" id="op-subtitle">
+                          {currentCard.title}
+                        </span>
+                        <span className="photo-sub" id="op-metric-unit">
+                          {currentCard.photographer} · {currentCard.location}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="photo-exif">
+                      <span className="photo-exif-cell" id="op-metric-value">
+                        {currentCard.focal}
+                      </span>
+                      <span className="photo-exif-cell" id="op-row-0-value">
+                        {currentCard.aperture}
+                      </span>
+                      <span className="photo-exif-cell" id="op-row-1-value">
+                        {currentCard.iso}
+                      </span>
                     </div>
                   </div>
 

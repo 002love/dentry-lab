@@ -462,3 +462,622 @@
   font-size: 12px;
   letter-spacing: -0.01em;
 }
+
+/* ── Shared realistic demo card primitives ── */
+
+.dw-card-inner.is-media {
+  padding: 12px 20px 20px;
+}
+
+.dw-card-inner.is-compact {
+  padding: 20px;
+}
+
+.card-banner {
+  position: relative;
+  width: calc(100% + 16px);
+  margin: 0 -8px;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #232323;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  flex-shrink: 0;
+}
+
+.card-banner img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.card-banner::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.09);
+  pointer-events: none;
+}
+
+.card-panel.is-compact {
+  padding: 2px 14px;
+}
+
+.card-panel.is-compact .panel-row {
+  padding: 10.5px 0;
+  font-size: 12.5px;
+}
+
+/* 1. DotWave: User profile card */
+.profile-body {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.profile-banner {
+  height: 92px;
+}
+
+.profile-avatar-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin-top: -28px;
+  padding: 0 2px;
+  position: relative;
+  z-index: 2;
+}
+
+.profile-avatar-wrap {
+  position: relative;
+  width: 56px;
+  height: 56px;
+  flex-shrink: 0;
+}
+
+.profile-avatar {
+  width: 56px;
+  height: 56px;
+  border-radius: 999px;
+  object-fit: cover;
+  display: block;
+  border: 3px solid #1b1b1b;
+  background: #232323;
+}
+
+.profile-online-dot {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  width: 11px;
+  height: 11px;
+  border-radius: 999px;
+  background: #22c55e;
+  border: 2px solid #1b1b1b;
+}
+
+.profile-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: #242424;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.09);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  color: #e4e4e7;
+  margin-bottom: 4px;
+}
+
+.profile-identity {
+  margin-top: 8px;
+  padding: 0 2px;
+}
+
+.profile-name {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  color: #f4f4f5;
+}
+
+.profile-handle {
+  margin: 2px 0 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: #8f8f96;
+}
+
+.profile-bio {
+  margin: 7px 0 0;
+  font-size: 12.5px;
+  line-height: 1.38;
+  color: #b4b4bc;
+}
+
+.profile-stats {
+  margin-top: 14px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  background: #232323;
+  border-radius: 14px;
+  padding: 11px 6px;
+}
+
+.profile-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.profile-stat + .profile-stat {
+  border-left: 1px solid rgba(255, 255, 255, 0.065);
+}
+
+.profile-stat-value {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: #f4f4f5;
+}
+
+.profile-stat-label {
+  font-size: 11px;
+  color: #8d8d94;
+}
+
+/* 2. Liquid Mercury: Usage & limits card */
+.usage-body {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.usage-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.usage-user {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.usage-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  object-fit: cover;
+  flex-shrink: 0;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+
+.usage-username {
+  font-size: 13.5px;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  color: #ededed;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.usage-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: #242424;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  font-size: 11px;
+  font-weight: 500;
+  color: #d4d4d8;
+  flex-shrink: 0;
+}
+
+.usage-pill[data-tone='gold'] {
+  background: rgba(245, 190, 90, 0.13);
+  box-shadow: inset 0 0 0 1px rgba(245, 190, 90, 0.28);
+  color: #f6cf84;
+}
+
+.usage-pill[data-tone='active'] {
+  background: rgba(34, 197, 94, 0.14);
+  box-shadow: inset 0 0 0 1px rgba(74, 222, 128, 0.28);
+  color: #86efac;
+}
+
+.usage-subtitle {
+  margin: 16px 0 4px;
+  font-size: 12.5px;
+  color: #96969c;
+}
+
+.usage-metric {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.usage-metric .metric-value {
+  font-size: 34px;
+}
+
+.usage-metric .metric-unit {
+  font-size: 13px;
+}
+
+.usage-bar-wrap {
+  margin-top: 12px;
+  margin-bottom: 14px;
+}
+
+.usage-bar-track {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.usage-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #d4d4d8, #ffffff);
+  transition: width 280ms var(--ease-ui);
+}
+
+.usage-bar-fill[data-tone='gold'] {
+  background: linear-gradient(90deg, #d99b38, #f7d98b);
+}
+
+.usage-bar-fill[data-tone='active'] {
+  background: linear-gradient(90deg, #22c55e, #86efac);
+}
+
+.usage-bar-caption {
+  margin: 6px 0 0;
+  font-size: 11.5px;
+  color: #8a8a91;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 3. Ember Burn: Weekly Wrapped card */
+.wrapped-body {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.wrapped-banner {
+  height: 78px;
+}
+
+.wrapped-banner-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(16, 16, 18, 0.08) 0%, rgba(16, 16, 18, 0.78) 100%);
+}
+
+.wrapped-banner-meta {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  z-index: 2;
+}
+
+.wrapped-user {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.wrapped-avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  object-fit: cover;
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.25);
+}
+
+.wrapped-handle {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #f4f4f5;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+}
+
+.wrapped-eyebrow {
+  font-size: 11px;
+  font-weight: 500;
+  color: rgba(244, 244, 245, 0.85);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+}
+
+.wrapped-metric {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-start;
+  gap: 8px;
+  margin: 18px 0 16px;
+}
+
+.wrapped-metric .metric-value {
+  font-size: 38px;
+}
+
+/* 4. Bayer Dither: Music / Audio Wrapped cover header */
+.bd-track-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.bd-track-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.bd-cover {
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+  object-fit: cover;
+  flex-shrink: 0;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1);
+}
+
+.bd-track-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.bd-track-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: #f4f4f5;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bd-track-artist {
+  font-size: 11.5px;
+  color: #909096;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 5. Signal Lock: Live Creator Stream card */
+.stream-body {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.stream-banner {
+  height: 112px;
+}
+
+.stream-banner-top {
+  position: absolute;
+  top: 9px;
+  left: 9px;
+  right: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  z-index: 2;
+}
+
+.stream-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: rgba(12, 12, 14, 0.72);
+  backdrop-filter: blur(8px);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: #f4f4f5;
+}
+
+.stream-pill.is-live {
+  background: rgba(220, 38, 38, 0.88);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+}
+
+.stream-live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #ffffff;
+}
+
+.stream-creator {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0;
+}
+
+.stream-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  object-fit: cover;
+  flex-shrink: 0;
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.14);
+}
+
+.stream-creator-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.stream-channel {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: #f4f4f5;
+  line-height: 1.2;
+}
+
+.stream-title {
+  margin-top: 2px;
+  font-size: 12px;
+  color: #96969d;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 6. Optical Prism: Photography Shot card */
+.photo-body {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.photo-frame {
+  height: 186px;
+}
+
+.photo-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.photo-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  object-fit: cover;
+  flex-shrink: 0;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+
+.photo-meta-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.photo-title {
+  font-size: 14.5px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: #f4f4f5;
+  line-height: 1.2;
+}
+
+.photo-sub {
+  margin-top: 2px;
+  font-size: 12px;
+  color: #909098;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.photo-exif {
+  margin-top: 12px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  background: #232323;
+  border-radius: 12px;
+  padding: 10px 6px;
+}
+
+.photo-exif-cell {
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  color: #e4e4e7;
+  font-variant-numeric: tabular-nums;
+}
+
+.photo-exif-cell + .photo-exif-cell {
+  border-left: 1px solid rgba(255, 255, 255, 0.065);
+}
+
+/* 7. Spectral Wave: Avatar with status badge */
+.transfer-avatar-wrap {
+  position: relative;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 12px;
+}
+
+.transfer-avatar {
+  width: 52px;
+  height: 52px;
+  border-radius: 999px;
+  object-fit: cover;
+  display: block;
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.14);
+}
+
+.transfer-badge {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: #262629;
+  color: #f4f4f5;
+  border: 2px solid #1b1b1b;
+  display: grid;
+  place-items: center;
+}
+
+.transfer-badge[data-tone='check'] {
+  background: #22c55e;
+  color: #052e16;
+}
+
+.transfer-handle {
+  margin: -4px 0 10px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: #84848c;
+}

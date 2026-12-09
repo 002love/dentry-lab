@@ -9,7 +9,7 @@ import {
   type SpectralWaveConfig,
   type SpectralWavePresetName,
 } from '@dentryrocks/lab/react';
-import { Check, Copy, Play, RotateCcw } from 'lucide-react';
+import { ArrowUpRight, Check, Copy, Play, RotateCcw, Wallet } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { SPECTRAL_STATES, type TransferStateId } from '@/cardStates';
 import {
@@ -87,9 +87,9 @@ const PALETTE_MODES: readonly SpectralPaletteMode[] = [
 ];
 
 const TRANSFER_TABS: ReadonlyArray<{ id: TransferStateId; label: string }> = [
-  { id: 'pending', label: 'Pending' },
-  { id: 'settled', label: 'Settled' },
-  { id: 'credits', label: 'Credits' },
+  { id: 'pending', label: 'Send' },
+  { id: 'settled', label: 'Sent' },
+  { id: 'credits', label: 'Wallet' },
 ];
 
 function shouldIgnoreGlobalShortcut(target: EventTarget | null): boolean {
@@ -645,7 +645,7 @@ export function SpectralWaveView({
                   borderRadius={26}
                   bleedPx={18}
                   className="dw-card"
-                  contentClassName="dw-card-inner"
+                  contentClassName="dw-card-inner is-compact"
                   aria-live="polite"
                   onSwap={handleSwap}
                   onStats={updateHud}
@@ -654,13 +654,31 @@ export function SpectralWaveView({
                   overlayClassName="dw-cta-wrap is-floating"
                 >
                   <div className="card-body">
-                    <div className="card-emblem" id="sw-emblem" aria-hidden="true">
-                      {currentCard.emblem}
+                    <div className="transfer-avatar-wrap" id="sw-emblem">
+                      <img
+                        className="transfer-avatar"
+                        src={currentCard.avatar}
+                        alt={currentCard.subtitle}
+                      />
+                      <span
+                        className="transfer-badge"
+                        data-tone={currentCard.badgeType}
+                        aria-hidden="true"
+                      >
+                        {currentCard.badgeType === 'check' ? (
+                          <Check className="size-3" strokeWidth={2.5} />
+                        ) : currentCard.badgeType === 'wallet' ? (
+                          <Wallet className="size-2.5" strokeWidth={2} />
+                        ) : (
+                          <ArrowUpRight className="size-3" strokeWidth={2.2} />
+                        )}
+                      </span>
                     </div>
                     <p className="card-subtitle" id="sw-subtitle">
                       {currentCard.subtitle}
                     </p>
-                    <div className="card-metric">
+                    <p className="transfer-handle">{currentCard.handle}</p>
+                    <div className="card-metric" style={{ marginBottom: 16 }}>
                       <span className="metric-value" id="sw-metric-value">
                         {currentCard.metricValue}
                       </span>
@@ -669,7 +687,7 @@ export function SpectralWaveView({
                       </span>
                     </div>
 
-                    <div className="card-panel">
+                    <div className="card-panel is-compact">
                       {currentCard.rows.map(([label, value], i) => (
                         <div className="panel-row" key={label}>
                           <span className="row-label" id={`sw-row-${i}-label`}>
