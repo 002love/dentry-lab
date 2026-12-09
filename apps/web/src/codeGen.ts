@@ -1981,7 +1981,7 @@ export const SIGNAL_API_PROPS: readonly ApiPropRow[] = [
     type: 'unknown',
     defaultValue: '—',
     description:
-      'Changing this value starts a signal relock. The old picture loses horizontal sync and collapses into a phosphor beam; children swap invisibly at ~0.24 before the new content springs into focus.',
+      'Changing this value starts a signal relock. The old picture tears, sags and collapses into a ragged phosphor beam; children swap invisibly at ~0.24, then the new content opens and hunts for sync.',
   },
   {
     prop: 'palette',
@@ -1995,41 +1995,41 @@ export const SIGNAL_API_PROPS: readonly ApiPropRow[] = [
     type: 'number',
     defaultValue: '1450',
     description:
-      'Total duration in ms. Sync loss + lock-in stay under ~0.5s; the rest is the soft phosphor afterglow (scanlines, V-sync sweep, rim).',
+      'Total duration in ms. Sync loss + lock-in stay under ~0.5s; the rest is the degauss afterglow (purity blotches, patchy scanline dissolve).',
   },
   {
     prop: 'glitchStrength',
     type: 'number (0..2)',
     defaultValue: '1.0',
     description:
-      'Horizontal sync tear: 14 procedural scan bands shifted by a single SVG feDisplacementMap pass (0 disables the tear).',
+      'Horizontal sync tear: uneven scan bands with per-row jitter plus a rolling bend, mixed into one SVG displacement map (0 disables the tear).',
   },
   {
     prop: 'scanlines',
     type: 'number (0..1)',
     defaultValue: '0.75',
     description:
-      'Visibility of the device-pixel-snapped 2px CRT scanlines, analog grain and tube vignette (no moiré at any DPR).',
+      'Visibility of the device-pixel-snapped 2px CRT scanlines and analog grain (uneven depth, dissolve in patches; no moiré at any DPR).',
   },
   {
     prop: 'rgbSplit',
     type: 'number (0..2)',
     defaultValue: '1.0',
     description:
-      'Horizontal R / B beam misconvergence (feOffset ±dx, G anchored) that springs back to exactly 0 on lock-in.',
+      'R / B misconvergence: fringes follow the tear (per-channel displacement, G anchored) and color the beam tips. Exactly 0 after lock-in.',
   },
   {
     prop: 'snapBounce',
     type: 'number (0..1.5)',
     defaultValue: '1.0',
     description:
-      'Damped lock-in spring exp(-t·9)·cos(t·44). 0 = critically damped snap, 1.5 = extra overshoot.',
+      'Lock-in hunting: the sync lands in a few uneven hops (different every relock). 0 = clean damped snap, 1.5 = rougher catch.',
   },
   {
     prop: 'breathe',
     type: 'boolean',
     defaultValue: 'true',
-    description: 'Subtle degauss “thump”: tiny squeeze on collapse and a springy rebound on lock-in.',
+    description: 'Degauss “thump”: the raster wobbles inside the still card while the purity blotches settle.',
   },
   {
     prop: 'overlay',
@@ -2055,7 +2055,7 @@ export const SIGNAL_API_PROPS: readonly ApiPropRow[] = [
     prop: 'borderRadius',
     type: 'number',
     defaultValue: 'auto',
-    description: 'Rounded box SDF corner radius in CSS px for the phosphor rim vignette.',
+    description: 'Rounded box SDF corner radius in CSS px for clipping the CRT overlay.',
   },
   {
     prop: 'onSwap / onStats / onComplete',

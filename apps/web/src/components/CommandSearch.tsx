@@ -154,7 +154,7 @@ export function CommandSearch({
         id: 'effect-signal',
         group: 'Effects',
         label: 'Signal Lock',
-        hint: 'CRT relock · Scanlines · RGB spring',
+        hint: 'CRT relock · Sync tear · Degauss',
         icon: Tv,
         action: () => onSelectEffect('signal', 'overview'),
       },

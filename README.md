@@ -18,7 +18,7 @@ Explore interactive presets, tune shader uniforms in real time, and copy ready-t
 | **Liquid Mercury** | `@dentryrocks/lab/mercury` | Coalescing metallic/ink fluid transition with specular reflections and organic viscosity |
 | **Ember Burn** | `@dentryrocks/lab/ember` | Smoldering carbon burn front with razor-thin incandescent edge, cooling rim embers, GPU sparks, and SVG heat haze |
 | **Bayer Dither** | `@dentryrocks/lab/dither` | E-ink refresh through a true ordered Bayer 8×8 / 4×4 dither mask with a razor-thin scan beam, residual edge-pixel settle, and stepped SVG line shift |
-| **Signal Lock** | `@dentryrocks/lab/signal` | Analog CRT / oscilloscope relock: SVG h-sync tear and R/B beam misconvergence, phosphor beam collapse, spring-loaded convergence snap, scanlines and a V-sync sweep |
+| **Signal Lock** | `@dentryrocks/lab/signal` | Analog CRT / oscilloscope relock: ragged SVG h-sync tear with tear-following R/B fringes, collapse into a tilted frayed phosphor beam, hunting lock-in, degauss purity blotches and patchy scanlines |
 | **Optical Prism** | `@dentryrocks/lab/prism` | Liquid-glass lens sweep: translucent crystal lens with prismatic caustics, live DOM SVG convex loupe with Cauchy dispersion, and a crystal border glint |
 
 ## Highlights

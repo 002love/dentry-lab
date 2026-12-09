@@ -3,9 +3,9 @@ import type { FrameTelemetry, Rgb01 } from '../../engine/index.js';
 export type SignalPalette = 'pvm' | 'amber' | 'phosphor' | 'vapor';
 
 /**
- * - `loss`      — 0.00 → 0.24: horizontal sync loss, beam misconvergence, collapse to the phosphor line
- * - `lock`      — 0.24 → 0.56: new content springs open and snaps into focus (Signal Lock-in)
- * - `afterglow` — 0.56 → 1.00: scanlines, V-sync sweep and the rounded phosphor vignette fade out
+ * - `loss`      — 0.00 → 0.24: ragged h-sync tear, false-start sag, collapse into a tilted, frayed beam
+ * - `lock`      — 0.24 → 0.56: new content opens overexposed and hunts for sync in uneven hops
+ * - `afterglow` — 0.56 → 1.00: degauss purity blotches settle; scanlines and grain dissolve in patches
  */
 export type SignalPhase = 'idle' | 'loss' | 'lock' | 'afterglow';
 
@@ -14,15 +14,15 @@ export type SignalFrameStats = FrameTelemetry<SignalPhase>;
 export interface SignalLockConfig {
   /** Total transition duration in ms (sync loss + lock-in + phosphor afterglow) */
   durationMs: number;
-  /** Horizontal sync tearing amount of the SVG band displacement (0 = off, 1 = default, up to 2) */
+  /** Horizontal sync tear: ragged bands, row jitter and a rolling bend (0 = off, 1 = default, up to 2) */
   glitchStrength: number;
   /** CRT scanline & grain visibility over the card (0..1) */
   scanlines: number;
-  /** Horizontal R / B beam misconvergence multiplier (0 = off, 1 = default, up to 2) */
+  /** R / B misconvergence that follows the tear, plus colour fringes at the beam tips (0 = off, up to 2) */
   rgbSplit: number;
-  /** Damped spring overshoot of the lock-in snap (0 = critically damped, 1 = default, up to 1.5) */
+  /** Lock-in hunting: uneven hops before the sync catches (0 = clean damped snap, 1 = default, up to 1.5) */
   snapBounce: number;
-  /** Subtle degauss "thump": the raster breathes inside the still card on collapse and lock-in */
+  /** Degauss "thump": the raster wobbles inside the still card while the purity blotches swirl */
   breathe: boolean;
 }
 

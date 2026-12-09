@@ -463,12 +463,12 @@ export function SignalLockView({
               Signal Lock
             </h1>
             <span className="font-mono text-[12px] text-subtle">
-              WebGL2 · CRT scanlines · spring lock-in · SVG h-sync tear
+              WebGL2 · CRT degauss · hunting lock-in · SVG h-sync tear
             </span>
           </div>
           <p className="mt-1.5 max-w-[64ch] text-[14.5px] leading-[22px] text-muted-foreground [text-wrap:pretty]">
-            Analog studio-monitor relock: the picture loses horizontal sync, collapses into a
-            phosphor beam, and the new state snaps into focus on a damped RGB spring.
+            Analog studio-monitor relock: the picture tears, sags and collapses into a ragged
+            phosphor beam, the new state hunts for sync in uneven hops, then the tube degausses.
           </p>
         </div>
 
@@ -815,7 +815,7 @@ export function SignalLockView({
                   />
 
                   <FillSlider
-                    label="Snap bounce"
+                    label="Sync hunt"
                     valueId="val-snap-bounce"
                     value={snapBouncePct}
                     defaultValue={Math.round(DEFAULT_SIGNAL_CONFIG.snapBounce * 100)}
