@@ -37,6 +37,39 @@ const SWAP_POINT = 0.40;
 /** Max frame dt integrated per tick so a single React commit / GC pause never teleports the wave */
 const MAX_FRAME_DT_MS = 34;
 
+/**
+ * Wave wipe: the spectral dome itself is the old -> new boundary. Outgoing layers stay
+ * visible ahead of the crest, incoming layers behind it, with a soft seam riding under the
+ * crest glow and the localized blur core.
+ */
+/** Seam lag behind the crest, in band widths (centers it on the blur core, -0.58..+0.42) */
+const WIPE_SEAM_LAG = 0.08;
+/** Seam crossfade half-width, in band widths (covers the shader's ±0.3 bw crest ripple) */
+const WIPE_FEATHER = 0.3;
+
+type WipeRole = 'outgoing' | 'incoming';
+
+/** Fully transparent mask: hides a finished outgoing layer until its owner removes it */
+const HIDDEN_MASK = 'linear-gradient(transparent, transparent)';
+
+function setMaskImage(el: HTMLElement, mask: string | null): void {
+  if (mask === null) {
+    el.style.removeProperty('mask-image');
+    el.style.removeProperty('-webkit-mask-image');
+  } else {
+    el.style.setProperty('mask-image', mask);
+    el.style.setProperty('-webkit-mask-image', mask);
+  }
+}
+
+interface WipeLayer {
+  el: HTMLElement;
+  role: WipeRole;
+  /** Layer border-box origin in card padding-box px */
+  ox: number;
+  oy: number;
+}
+
 function smoothstep(e0: number, e1: number, x: number): number {
   const t = clamp((x - e0) / (e1 - e0), 0, 1);
   return t * t * (3 - 2 * t);
@@ -214,6 +247,7 @@ export class SpectralWaveController {
   private appliedFilterId: string | null = null;
   private activePalette: SpectralPalette;
   private reducedMotionOverride: boolean | null = null;
+  private wipeLayers: WipeLayer[] = [];
   private seedOffset = 0.7;
   private lastStats: SpectralFrameStats = {
     phase: 'idle',
@@ -373,6 +407,110 @@ export class SpectralWaveController {
     return SWAP_POINT;
   }
 
+  /**
+   * Enables the wave wipe for the next `trigger()`: `outgoing` layers (opaque snapshot of the
+   * previous state, stacked above the live content) are shown ahead of the wave crest,
+   * `incoming` layers behind it. Both get a per-frame CSS mask that follows the dome geometry.
+   * Released automatically when the transition finishes or is cancelled.
+   */
+  public setWipeLayers(outgoing: HTMLElement[], incoming: HTMLElement[] = []): void {
+    this.clearWipeLayers();
+    for (const el of outgoing) {
+      // Re-armed layers start unmasked (fully visible outgoing state)
+      setMaskImage(el, null);
+      this.wipeLayers.push(this.measureWipeLayer(el, 'outgoing'));
+    }
+    for (const el of incoming) this.wipeLayers.push(this.measureWipeLayer(el, 'incoming'));
+  }
+
+  /**
+   * Ends the wipe: incoming layers are unmasked, outgoing layers stay fully masked out.
+   * Never unmask an outgoing layer here: the owner (e.g. React) usually removes it a task
+   * later, after the browser has painted, which would flash the old state for a frame.
+   */
+  public clearWipeLayers(): void {
+    for (const layer of this.wipeLayers) {
+      setMaskImage(layer.el, layer.role === 'outgoing' ? HIDDEN_MASK : null);
+    }
+    this.wipeLayers = [];
+  }
+
+  private measureWipeLayer(el: HTMLElement, role: WipeRole): WipeLayer {
+    // offset* ignores the breathe transform, so the mask stays locked to layout coordinates
+    let ox = 0;
+    let oy = 0;
+    let node: HTMLElement | null = el;
+    while (node && node !== this.card) {
+      ox += node.offsetLeft;
+      oy += node.offsetTop;
+      const parent = node.offsetParent as HTMLElement | null;
+      if (parent && parent !== this.card) {
+        ox += parent.clientLeft;
+        oy += parent.clientTop;
+      }
+      node = parent;
+    }
+    if (node !== this.card) {
+      const cr = this.card.getBoundingClientRect();
+      const er = el.getBoundingClientRect();
+      ox = er.left - cr.left - this.card.clientLeft;
+      oy = er.top - cr.top - this.card.clientTop;
+    }
+    return { el, role, ox, oy };
+  }
+
+  /**
+   * CSS mask for one wipe layer: `ahead` of the crest vs `behind` it, soft seam under the crest.
+   * Mirrors the shader's wave front (minus its small ripple, which the feather absorbs):
+   *   bottom: y = cy + arch * xn^2   top: y = cy - arch * xn^2   left: x = cx - arch * yn^2
+   *   center: circle of `radius` around (cx, cy)
+   */
+  private wipeMask(wave: SpectralWaveGeometry, p: number, layer: WipeLayer): string {
+    const behind = layer.role === 'outgoing' ? 'transparent' : '#000';
+    const ahead = layer.role === 'outgoing' ? '#000' : 'transparent';
+    const bw = Math.max(1, wave.bandWidth);
+    const lag = WIPE_SEAM_LAG * bw;
+    const f = WIPE_FEATHER * bw;
+    const lx = wave.cx - layer.ox;
+    const ly = wave.cy - layer.oy;
+
+    if (wave.origin === 'center') {
+      // The ring launches from a 6px seed: grow the seam in with the travel so no dot of
+      // the new state shows through the origin impulse glow
+      const grow = smoothstep(TRAVEL_START, TRAVEL_START + 0.07, p);
+      const rs = Math.max(0, wave.radius - lag) * grow;
+      const rf = f * grow;
+      return `radial-gradient(circle at ${lx.toFixed(1)}px ${ly.toFixed(1)}px, ${behind} ${Math.max(0, rs - rf).toFixed(1)}px, ${ahead} ${(rs + rf).toFixed(1)}px)`;
+    }
+
+    // Parabolic dome front approximated by the near end of a tall ellipse with matching apex
+    // curvature (b / (2 A^2) = arch / half^2). Inside the ellipse = behind the crest.
+    const arch = Math.max(0.5, wave.arch);
+    const b = Math.max(this.cardWidth, this.cardHeight) * 4;
+    const p0 = (1 - f / b) * 100;
+    const p1 = (1 + f / b) * 100;
+
+    if (wave.origin === 'left') {
+      const halfH = Math.max(1, this.cardHeight * 0.5);
+      const a = halfH * Math.sqrt(b / (2 * arch));
+      const apexX = lx - lag;
+      return `radial-gradient(ellipse ${b.toFixed(1)}px ${a.toFixed(1)}px at ${(apexX - b).toFixed(1)}px ${ly.toFixed(1)}px, ${behind} ${p0.toFixed(3)}%, ${ahead} ${p1.toFixed(3)}%)`;
+    }
+
+    const halfW = Math.max(1, this.cardWidth * 0.5);
+    const a = halfW * Math.sqrt(b / (2 * arch));
+    // bottom: behind = below the apex; top: behind = above it
+    const dir = wave.origin === 'bottom' ? 1 : -1;
+    const apexY = ly + dir * lag;
+    return `radial-gradient(ellipse ${a.toFixed(1)}px ${b.toFixed(1)}px at ${lx.toFixed(1)}px ${(apexY + dir * b).toFixed(1)}px, ${behind} ${p0.toFixed(3)}%, ${ahead} ${p1.toFixed(3)}%)`;
+  }
+
+  private applyWipe(wave: SpectralWaveGeometry, p: number): void {
+    for (const layer of this.wipeLayers) {
+      setMaskImage(layer.el, this.wipeMask(wave, p, layer));
+    }
+  }
+
   private syncSize(): void {
     let w = this.card.clientWidth;
     let h = this.card.clientHeight;
@@ -476,6 +614,10 @@ export class SpectralWaveController {
     this.seedOffset = (this.seedOffset + 1.618) % 19.0;
     this.fpsTracker.reset();
     this.canvas.style.opacity = '1';
+    // Lock wipe masks to the p = 0 state before the first paint (outgoing fully visible)
+    if (this.wipeLayers.length > 0) {
+      this.applyWipe(this.computeWave(0), 0);
+    }
 
     // Virtual dt-clamped clock: prevents frame spikes (e.g. during DOM swap commit)
     // from skipping across the middle of the wave choreography.
@@ -639,7 +781,9 @@ export class SpectralWaveController {
     const sparkles = clamp(this.config.sparkles, 0, 1);
     const rimGlow = clamp(this.config.rimGlow, 0, 1);
 
-    const swapPulse = Math.exp(-Math.pow((p - SWAP_POINT) / 0.08, 2));
+    const wipe = this.wipeLayers.length > 0;
+    // Wipe mode has no single swap moment, so the swap pulse / content dip / gather-bloom are off
+    const swapPulse = wipe ? 0 : Math.exp(-Math.pow((p - SWAP_POINT) / 0.08, 2));
     const impulseGlow = Math.exp(-Math.pow((p - 0.12) / 0.09, 2));
 
     // 1. Tactile liquid choreography:
@@ -650,7 +794,11 @@ export class SpectralWaveController {
       const lift = Math.exp(-Math.pow((p - 0.43) / 0.12, 2));
       const cardScale = 1 - press * 0.012 + lift * 0.004;
       this.card.style.transform = `scale(${cardScale.toFixed(4)})`;
+    } else if (this.card.style.transform !== '') {
+      this.card.style.transform = '';
+    }
 
+    if (this.config.breathe && !wipe && p > 0 && p < 0.78) {
       // Live DOM content gather ("pull together") -> boom expansion -> damped settle
       const gather = smoothstep(0.03, 0.30, p) * (1 - smoothstep(0.31, 0.43, p));
       let bloom = 0;
@@ -670,13 +818,12 @@ export class SpectralWaveController {
       else if (this.config.origin === 'left') tx = -pullAmt;
 
       this.content.style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0) scale(${contentScale.toFixed(4)})`;
-    } else {
-      if (this.card.style.transform !== '') this.card.style.transform = '';
-      if (this.content.style.transform !== '') this.content.style.transform = '';
+    } else if (this.content.style.transform !== '') {
+      this.content.style.transform = '';
     }
 
     // Gentle veil cross-fade right under the blurred dome peak at onSwap so text swap is seamless
-    if (p > SWAP_POINT - 0.12 && p < SWAP_POINT + 0.12) {
+    if (!wipe && p > SWAP_POINT - 0.12 && p < SWAP_POINT + 0.12) {
       const dip = Math.exp(-Math.pow((p - SWAP_POINT) / 0.04, 2));
       this.content.style.opacity = (1 - dip * 0.24).toFixed(3);
     } else if (this.content.style.opacity !== '') {
@@ -684,6 +831,11 @@ export class SpectralWaveController {
     }
 
     const wave = this.computeWave(p);
+
+    // 1b. Wave wipe: outgoing ahead of the crest, incoming behind it
+    if (wipe) {
+      this.applyWipe(wave, p);
+    }
 
     // 2. WebGL2 Oklab liquid dome, caustic ridge, micro-stardust & living wave-textured edge wake
     const tailFade = 1 - smoothstep(0.84, 1.0, p);
@@ -743,6 +895,7 @@ export class SpectralWaveController {
   }
 
   private finish(): void {
+    this.clearWipeLayers();
     this.disableFilter();
     this.clearBlurLayer();
     this.clearTransforms();
@@ -761,6 +914,7 @@ export class SpectralWaveController {
 
   public cancel(): void {
     this.scheduler.stop();
+    this.clearWipeLayers();
     this.disableFilter();
     this.clearBlurLayer();
     this.clearTransforms();
