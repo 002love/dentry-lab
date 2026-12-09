@@ -134,6 +134,35 @@
   animation: heroEnter 420ms var(--ease-ui) both;
 }
 
+/* Subtle dialog entrance (respects reduced motion) */
+@keyframes dialogOverlayIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes dialogContentIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.dialog-overlay[data-state='open'] {
+  animation: dialogOverlayIn 120ms var(--ease-ui) both;
+}
+
+.dialog-content[data-state='open'] {
+  animation: dialogContentIn 140ms var(--ease-ui) both;
+}
+
 /* Cross-fading blur/scale icon swap (Copy <-> Check) */
 .icon-swap {
   display: inline-grid;

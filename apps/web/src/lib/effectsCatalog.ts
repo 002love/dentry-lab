@@ -1,11 +1,12 @@
 import type { EffectId } from '@/cardStates';
+import type { RegistrySlug } from '@/codeGen';
 
 export interface EffectCatalogItem {
   id: EffectId;
   index: string;
   name: string;
   subpath: string;
-  registrySlug: string;
+  registrySlug: RegistrySlug;
   summary: string;
   technique: string;
   dotColor: string;
