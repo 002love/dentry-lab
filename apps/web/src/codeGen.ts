@@ -2166,7 +2166,7 @@ export const SPECTRAL_API_PROPS: readonly ApiPropRow[] = [
     type: 'unknown',
     defaultValue: '—',
     description:
-      'Changing this value starts a Spectral Wave transition. Previous children remain mounted until the wave core + progressive blur peak (~0.41), then swap seamlessly.',
+      'Changing this value starts a Spectral Wave wipe. New children render immediately; the previous ones stay on top in a masked snapshot and are wiped away exactly where the wave crest has passed.',
   },
   {
     prop: 'palette',
@@ -2243,7 +2243,7 @@ export const SPECTRAL_API_PROPS: readonly ApiPropRow[] = [
     type: 'ReactNode',
     defaultValue: 'undefined',
     description:
-      'Optional slot rendered crisp above the spectral wave and blur layers (swaps in sync at onSwap).',
+      'Optional slot rendered crisp above the spectral wave and blur layers (crossfades along the wave seam).',
   },
   {
     prop: 'bgColor',

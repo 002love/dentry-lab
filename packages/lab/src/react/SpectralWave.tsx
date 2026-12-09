@@ -42,7 +42,7 @@ export interface SpectralWaveHandle {
   isWebGLReady: () => boolean;
   /** Programmatically overrides prefers-reduced-motion detection (null restores media query) */
   setReducedMotionOverride: (value: boolean | null) => void;
-  /** Normalized progress at which children swap (peak wave + blur + dispersion) */
+  /** Normalized progress at which `onSwap` fires (peak wave + blur + dispersion) */
   getSwapPoint: () => number;
   /** Returns the underlying framework-agnostic controller */
   getController: () => SpectralWaveController | null;
@@ -50,9 +50,9 @@ export interface SpectralWaveHandle {
 
 export interface SpectralWaveProps extends Partial<SpectralWaveConfig> {
   /**
-   * Changing this value triggers a Spectral Wave transition.
-   * Previous children stay mounted until the wave core + progressive blur peak
-   * (~0.41), then swap seamlessly beneath the spectral veil.
+   * Changing this value triggers a Spectral Wave wipe.
+   * The new children render immediately; the previous children stay on top in a masked
+   * snapshot layer and are wiped away exactly where the wave crest has passed.
    */
   trigger?: unknown;
   /** Surface background color of the card (also used for the opaque content bleed) */
@@ -64,7 +64,7 @@ export interface SpectralWaveProps extends Partial<SpectralWaveConfig> {
    * never samples transparent edges (default: 18)
    */
   bleedPx?: number;
-  /** Optional slot rendered crisp ABOVE the spectral overlay (swaps in sync with `onSwap`). */
+  /** Optional slot rendered crisp ABOVE the spectral overlay (crossfades along the wave seam). */
   overlay?: ReactNode;
   /** Optional className for the overlay slot wrapper */
   overlayClassName?: string;
@@ -80,7 +80,7 @@ export interface SpectralWaveProps extends Partial<SpectralWaveConfig> {
   contentStyle?: CSSProperties;
   /** Optional aria-live attribute on the container */
   'aria-live'?: 'off' | 'polite' | 'assertive';
-  /** Called at the peak of the wave & blur (~0.41) when content swaps */
+  /** Called at the peak of the wave & blur (~0.40); informational only */
   onSwap?: () => void;
   /** Called on every animation frame with live FPS telemetry */
   onStats?: (stats: SpectralFrameStats) => void;
@@ -148,21 +148,25 @@ export const SpectralWave = forwardRef<SpectralWaveHandle, SpectralWaveProps>(
     const paletteRef = useRef<SpectralPalette>(palette);
     paletteRef.current = palette;
 
-    // Hold previously committed children/overlay until the wave core peaks
-    const [swappedTrigger, setSwappedTrigger] = useState<unknown>(trigger);
-    const activeTriggerRef = useRef<unknown>(trigger);
-    const lastCommittedChildrenRef = useRef<ReactNode>(children);
-    const lastCommittedOverlayRef = useRef<ReactNode>(overlay);
+    // Wave wipe: the new children render live right away; the previous children stay on top
+    // in an opaque "ghost" layer that the controller masks away exactly where the crest passed.
+    const ghostRef = useRef<HTMLDivElement | null>(null);
+    const ghostOverlayRef = useRef<HTMLDivElement | null>(null);
+    const overlayRef = useRef<HTMLDivElement | null>(null);
+    const [ghost, setGhost] = useState<{ children: ReactNode; overlay: ReactNode } | null>(
+      null
+    );
+    const lastTriggerRef = useRef<unknown>(trigger);
+    const lastChildrenRef = useRef<ReactNode>(children);
+    const lastOverlayRef = useRef<ReactNode>(overlay);
 
     const hasTrigger = trigger !== undefined;
-    const isPendingSwap = hasTrigger && !Object.is(trigger, swappedTrigger);
+    const triggerChanged = hasTrigger && !Object.is(trigger, lastTriggerRef.current);
 
-    const visibleChildren = isPendingSwap
-      ? lastCommittedChildrenRef.current
-      : children;
-    const visibleOverlay = isPendingSwap
-      ? lastCommittedOverlayRef.current
-      : overlay;
+    // On the very render where `trigger` changes, the ghost already shows the outgoing state
+    const ghostChildren = triggerChanged ? lastChildrenRef.current : ghost?.children;
+    const ghostOverlay = triggerChanged ? lastOverlayRef.current : ghost?.overlay;
+    const showGhost = triggerChanged || ghost !== null;
 
     // 1. Mount & destroy the WebGL2 + SVG + localized blur controller once
     useIsomorphicLayoutEffect(() => {
@@ -188,7 +192,10 @@ export const SpectralWave = forwardRef<SpectralWaveHandle, SpectralWaveProps>(
         rimGlow,
         breathe,
         onStats: (stats) => callbacksRef.current.onStats?.(stats),
-        onComplete: (summary) => callbacksRef.current.onComplete?.(summary),
+        onComplete: (summary) => {
+          setGhost(null);
+          callbacksRef.current.onComplete?.(summary);
+        },
       });
 
       controllerRef.current = controller;
@@ -237,43 +244,40 @@ export const SpectralWave = forwardRef<SpectralWaveHandle, SpectralWaveProps>(
       borderRadius,
     ]);
 
-    // 3. Commit latest stable children and launch the wave whenever `trigger` changes
+    // 3. Remember the latest children and launch the wipe whenever `trigger` changes
     useIsomorphicLayoutEffect(() => {
-      if (!isPendingSwap) {
-        lastCommittedChildrenRef.current = children;
-        lastCommittedOverlayRef.current = overlay;
+      if (triggerChanged) {
+        const outgoing = { children: lastChildrenRef.current, overlay: lastOverlayRef.current };
+        lastTriggerRef.current = trigger;
+        const controller = controllerRef.current;
+
+        if (!controller || !ghostRef.current) {
+          setGhost(null);
+          callbacksRef.current.onSwap?.();
+        } else {
+          setGhost(outgoing);
+          const outgoingLayers = [ghostRef.current];
+          const incomingLayers: HTMLElement[] = [];
+          // The floating overlay has no opaque backdrop, so it needs a two-sided crossfade
+          if (ghostOverlayRef.current) outgoingLayers.push(ghostOverlayRef.current);
+          if (overlayRef.current) incomingLayers.push(overlayRef.current);
+          controller.setWipeLayers(outgoingLayers, incomingLayers);
+          // onSwap is informational now: it fires at the peak of the wave & blur
+          controller.trigger(palette, () => callbacksRef.current.onSwap?.());
+        }
       }
 
-      if (!hasTrigger || Object.is(trigger, activeTriggerRef.current)) {
-        return;
-      }
-
-      activeTriggerRef.current = trigger;
-      const controller = controllerRef.current;
-
-      if (Object.is(trigger, swappedTrigger)) {
-        controller?.cancel();
-        return;
-      }
-
-      const targetTrigger = trigger;
-      if (!controller) {
-        setSwappedTrigger(targetTrigger);
-        callbacksRef.current.onSwap?.();
-        return;
-      }
-
-      controller.trigger(palette, () => {
-        setSwappedTrigger(targetTrigger);
-        callbacksRef.current.onSwap?.();
-      });
-    }, [trigger, swappedTrigger, isPendingSwap, hasTrigger, palette, children, overlay]);
+      lastChildrenRef.current = children;
+      lastOverlayRef.current = overlay;
+    });
 
     useImperativeHandle(
       ref,
       () => ({
         trigger: (options) => {
           const controller = controllerRef.current;
+          setGhost(null);
+          controller?.clearWipeLayers();
           if (!controller) {
             options?.onSwap?.();
             callbacksRef.current.onSwap?.();
@@ -285,14 +289,14 @@ export const SpectralWave = forwardRef<SpectralWaveHandle, SpectralWaveProps>(
           });
         },
         renderAt: (progress, forcedPalette) => {
-          setSwappedTrigger(activeTriggerRef.current);
+          setGhost(null);
           controllerRef.current?.renderAt(
             progress,
             forcedPalette ?? paletteRef.current
           );
         },
         cancel: () => {
-          setSwappedTrigger(activeTriggerRef.current);
+          setGhost(null);
           controllerRef.current?.cancel();
         },
         getStats: () => controllerRef.current?.getLastStats() ?? { ...IDLE_STATS },
@@ -347,11 +351,42 @@ export const SpectralWave = forwardRef<SpectralWaveHandle, SpectralWaveProps>(
             style={{
               width: '100%',
               height: '100%',
+              // Own stacking context so the ghost always paints above the live content
+              isolation: 'isolate',
               ...contentStyle,
             }}
           >
-            {visibleChildren}
+            {children}
           </div>
+
+          {showGhost ? (
+            <div
+              ref={ghostRef}
+              data-spectral-ghost=""
+              aria-hidden="true"
+              inert
+              style={{
+                position: 'absolute',
+                inset: 0,
+                zIndex: 1,
+                padding: bleed,
+                boxSizing: 'border-box',
+                backgroundColor: cssBg ?? 'inherit',
+                pointerEvents: 'none',
+              }}
+            >
+              <div
+                className={contentClassName}
+                style={{
+                  width: '100%',
+                  height: '100%',
+                  ...contentStyle,
+                }}
+              >
+                {ghostChildren}
+              </div>
+            </div>
+          ) : null}
         </div>
 
         <canvas
@@ -369,8 +404,9 @@ export const SpectralWave = forwardRef<SpectralWaveHandle, SpectralWaveProps>(
           }}
         />
 
-        {visibleOverlay != null ? (
+        {overlay != null ? (
           <div
+            ref={overlayRef}
             data-spectral-overlay=""
             className={overlayClassName}
             style={{
@@ -379,7 +415,25 @@ export const SpectralWave = forwardRef<SpectralWaveHandle, SpectralWaveProps>(
               ...overlayStyle,
             }}
           >
-            {visibleOverlay}
+            {overlay}
+          </div>
+        ) : null}
+
+        {showGhost && ghostOverlay != null ? (
+          <div
+            ref={ghostOverlayRef}
+            data-spectral-overlay-ghost=""
+            aria-hidden="true"
+            inert
+            className={overlayClassName}
+            style={{
+              position: 'absolute',
+              zIndex: 4,
+              pointerEvents: 'none',
+              ...overlayStyle,
+            }}
+          >
+            {ghostOverlay}
           </div>
         ) : null}
       </div>
