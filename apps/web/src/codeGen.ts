@@ -50,6 +50,9 @@ export const PRISM_REGISTRY_ITEM_URL = `${REGISTRY_BASE_URL}/optical-prism.json`
 export const SPECTRAL_REGISTRY_ITEM_URL = `${REGISTRY_BASE_URL}/spectral-wave.json`;
 export const GITHUB_REPO = '002love/dentry-lab';
 export const GITHUB_URL = `https://github.com/${GITHUB_REPO}`;
+export const NPM_PACKAGE = '@dentryrocks/lab';
+export const NPM_URL = `https://www.npmjs.com/package/${NPM_PACKAGE}`;
+export const LAB_VERSION = __LAB_VERSION__;
 
 /**
  * Palette gradient stops mirrored from packages/lab/src/effects/dotwave/shader.ts.

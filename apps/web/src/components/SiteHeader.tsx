@@ -1,8 +1,9 @@
 import { ArrowUpRight, Menu, Search, Star } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { GITHUB_REPO, GITHUB_URL } from '@/codeGen';
+import { GITHUB_REPO, GITHUB_URL, NPM_PACKAGE, NPM_URL } from '@/codeGen';
 import { BrandMark } from '@/components/BrandMark';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { useLabVersion } from '@/lib/useLabVersion';
 
 interface SiteHeaderProps {
   onOpenMobileNav: () => void;
@@ -42,6 +43,7 @@ export function SiteHeader({
   onNavigateHome,
 }: SiteHeaderProps) {
   const [stars, setStars] = useState<number | null>(null);
+  const version = useLabVersion();
   const shortcutLabel = getSearchShortcutLabel();
 
   useEffect(() => {
@@ -116,9 +118,22 @@ export function SiteHeader({
           </span>
         </a>
 
-        <span className="hidden sm:inline font-mono text-[12px] text-subtle tabular-nums">
-          v0.1
-        </span>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <a
+              id="npm-version-link"
+              href={NPM_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="hidden sm:inline-flex items-center rounded-sm px-1 py-0.5 font-mono text-[12px] text-subtle tabular-nums transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
+            >
+              v{version}
+            </a>
+          </TooltipTrigger>
+          <TooltipContent>
+            {NPM_PACKAGE} v{version} on npm
+          </TooltipContent>
+        </Tooltip>
       </div>
 
       <div className="flex items-center gap-1.5">

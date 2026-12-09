@@ -1,10 +1,18 @@
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
+const labPkg = JSON.parse(
+  readFileSync(fileURLToPath(new URL('../../packages/lab/package.json', import.meta.url)), 'utf8'),
+) as { version: string };
+
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  define: {
+    __LAB_VERSION__: JSON.stringify(labPkg.version),
+  },
   resolve: {
     alias: [
       {

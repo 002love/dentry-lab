@@ -2,6 +2,7 @@ import { ArrowUpRight, Link2 } from 'lucide-react';
 import { useState } from 'react';
 import {
   GITHUB_URL,
+  NPM_PACKAGE,
   STATIC_USAGE_SNIPPETS,
   getPackageInstallCommand,
   getShadcnAddCommand,
@@ -13,6 +14,7 @@ import {
 import { CodeBlock } from '@/components/CodeBlock';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useLabVersion } from '@/lib/useLabVersion';
 
 const PACKAGE_MANAGERS: readonly PackageManager[] = ['pnpm', 'npm', 'bun', 'yarn'];
 
@@ -37,6 +39,7 @@ export function EffectDocs({
   pm,
   onPmChange,
 }: EffectDocsProps) {
+  const version = useLabVersion();
   const [usageFormat, setUsageFormat] = useState<CodeFormat>('react');
   const registryPath = `/r/${registrySlug}.json`;
   const usageSnippet = STATIC_USAGE_SNIPPETS[registrySlug];
@@ -271,7 +274,9 @@ export function EffectDocs({
 
       {/* Page footer */}
       <footer className="border-t border-border pt-6 flex flex-wrap items-center justify-between gap-3 text-[13px] text-subtle">
-        <span>MIT License · @dentryrocks/lab 0.1.0</span>
+        <span>
+          MIT License · {NPM_PACKAGE} {version}
+        </span>
         <div className="flex items-center gap-4">
           <a
             href={registryPath}
