@@ -15,8 +15,20 @@ export interface EffectCatalogItem {
 
 export const EFFECTS_CATALOG: readonly EffectCatalogItem[] = [
   {
-    id: 'dotwave',
+    id: 'spectral',
     index: '01',
+    name: 'Spectral Wave',
+    subpath: '@dentryrocks/lab/spectral',
+    registrySlug: 'spectral-wave',
+    summary: 'Oklab spectral wave with localized blur, chromatic dispersion, and stardust.',
+    technique: 'WebGL2 · Oklab wave',
+    dotColor: '#34d399',
+    previewGradient:
+      'radial-gradient(circle at 50% 42%, rgba(56, 189, 248, 0.24), rgba(52, 211, 153, 0.14) 38%, rgba(14, 15, 17, 0.96) 74%)',
+  },
+  {
+    id: 'dotwave',
+    index: '02',
     name: 'DotWave',
     subpath: '@dentryrocks/lab/dotwave',
     registrySlug: 'dotwave',
@@ -27,20 +39,20 @@ export const EFFECTS_CATALOG: readonly EffectCatalogItem[] = [
       'radial-gradient(circle at 50% 42%, rgba(245, 158, 11, 0.24), rgba(14, 15, 17, 0.96) 72%)',
   },
   {
-    id: 'mercury',
-    index: '02',
-    name: 'Liquid Mercury',
-    subpath: '@dentryrocks/lab/mercury',
-    registrySlug: 'liquid-mercury',
-    summary: 'Coalescing metallic fluid with specular highlights and refraction.',
-    technique: 'WebGL2 · Metaballs & fBM',
-    dotColor: '#d4d4d8',
+    id: 'prism',
+    index: '03',
+    name: 'Optical Prism',
+    subpath: '@dentryrocks/lab/prism',
+    registrySlug: 'optical-prism',
+    summary: 'Convex glass lens sweep with Cauchy dispersion and border glint.',
+    technique: 'WebGL2 · Convex SVG loupe',
+    dotColor: '#38bdf8',
     previewGradient:
-      'radial-gradient(circle at 50% 42%, rgba(212, 212, 216, 0.20), rgba(14, 15, 17, 0.96) 72%)',
+      'radial-gradient(circle at 50% 42%, rgba(56, 189, 248, 0.22), rgba(14, 15, 17, 0.96) 72%)',
   },
   {
     id: 'ember',
-    index: '03',
+    index: '04',
     name: 'Ember Burn',
     subpath: '@dentryrocks/lab/ember',
     registrySlug: 'ember-burn',
@@ -51,8 +63,20 @@ export const EFFECTS_CATALOG: readonly EffectCatalogItem[] = [
       'radial-gradient(circle at 50% 42%, rgba(239, 68, 68, 0.24), rgba(14, 15, 17, 0.96) 72%)',
   },
   {
+    id: 'mercury',
+    index: '05',
+    name: 'Liquid Mercury',
+    subpath: '@dentryrocks/lab/mercury',
+    registrySlug: 'liquid-mercury',
+    summary: 'Radial & edge-coalescing metallic fluid with specular highlights and refraction.',
+    technique: 'WebGL2 · Metaballs & fBM',
+    dotColor: '#d4d4d8',
+    previewGradient:
+      'radial-gradient(circle at 50% 42%, rgba(212, 212, 216, 0.20), rgba(14, 15, 17, 0.96) 72%)',
+  },
+  {
     id: 'dither',
-    index: '04',
+    index: '06',
     name: 'Bayer Dither',
     subpath: '@dentryrocks/lab/dither',
     registrySlug: 'bayer-dither',
@@ -64,7 +88,7 @@ export const EFFECTS_CATALOG: readonly EffectCatalogItem[] = [
   },
   {
     id: 'signal',
-    index: '05',
+    index: '07',
     name: 'Signal Lock',
     subpath: '@dentryrocks/lab/signal',
     registrySlug: 'signal-lock',
@@ -73,29 +97,5 @@ export const EFFECTS_CATALOG: readonly EffectCatalogItem[] = [
     dotColor: '#22c55e',
     previewGradient:
       'radial-gradient(circle at 50% 42%, rgba(34, 197, 94, 0.20), rgba(14, 15, 17, 0.96) 72%)',
-  },
-  {
-    id: 'prism',
-    index: '06',
-    name: 'Optical Prism',
-    subpath: '@dentryrocks/lab/prism',
-    registrySlug: 'optical-prism',
-    summary: 'Convex glass lens sweep with Cauchy dispersion and border glint.',
-    technique: 'WebGL2 · Convex SVG loupe',
-    dotColor: '#38bdf8',
-    previewGradient:
-      'radial-gradient(circle at 50% 42%, rgba(56, 189, 248, 0.22), rgba(14, 15, 17, 0.96) 72%)',
-  },
-  {
-    id: 'spectral',
-    index: '07',
-    name: 'Spectral Wave',
-    subpath: '@dentryrocks/lab/spectral',
-    registrySlug: 'spectral-wave',
-    summary: 'Oklab spectral wave with localized blur and stardust dispersion.',
-    technique: 'WebGL2 · Oklab wave',
-    dotColor: '#34d399',
-    previewGradient:
-      'radial-gradient(circle at 50% 42%, rgba(52, 211, 153, 0.22), rgba(14, 15, 17, 0.96) 72%)',
   },
 ];

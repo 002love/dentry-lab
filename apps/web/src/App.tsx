@@ -56,7 +56,7 @@ function parseEffectFromUrl(): EffectId | null {
 export function App() {
   const initialEffect = parseEffectFromUrl();
   const [page, setPage] = useState<'home' | 'effect'>(initialEffect ? 'effect' : 'home');
-  const [activeEffect, setActiveEffect] = useState<EffectId>(initialEffect ?? 'dotwave');
+  const [activeEffect, setActiveEffect] = useState<EffectId>(initialEffect ?? 'spectral');
   const [stageTab, setStageTab] = useState<'preview' | 'code'>('preview');
   const [pm, setPm] = useState<PackageManager>(readStoredPm);
 

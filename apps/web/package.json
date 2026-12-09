@@ -6,6 +6,7 @@
   "license": "MIT",
   "scripts": {
     "build:registry": "node scripts/build-registry.mjs",
+    "capture:previews": "node scripts/capture-previews.mjs",
     "predev": "node scripts/build-registry.mjs",
     "prebuild": "node scripts/build-registry.mjs",
     "dev": "vite",

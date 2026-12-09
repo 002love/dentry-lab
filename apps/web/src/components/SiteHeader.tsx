@@ -168,7 +168,7 @@ export function SiteHeader({
               Overview
             </a>
             <a
-              href="?effect=dotwave"
+              href="?effect=spectral"
               aria-current={page === 'effect' ? 'page' : undefined}
               onClick={(e) => {
                 e.preventDefault();
