@@ -1,15 +1,6 @@
-import {
-  BayerDither,
-  DotWave,
-  EmberBurn,
-  LiquidMercury,
-  OpticalPrism,
-  SignalLock,
-  SpectralWave,
-} from '@dentryrocks/lab/react';
 import { ArrowRight, ArrowUpRight, Check, Copy } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CARD_STATES, type CardEnv, type EffectId } from '@/cardStates';
+import type { EffectId } from '@/cardStates';
 import {
   GITHUB_URL,
   NPM_PACKAGE,
@@ -21,10 +12,11 @@ import {
 } from '@/codeGen';
 import { BrandMark } from '@/components/BrandMark';
 import { CodeBlock, copyTextToClipboard } from '@/components/CodeBlock';
+import { EffectShowcaseCard } from '@/components/EffectShowcaseCard';
+import { HeroShowcase, type HeroScenarioId } from '@/components/HeroShowcase';
 import { SegmentedControl } from '@/components/SegmentedControl';
-import { EFFECTS_CATALOG, type EffectCatalogItem } from '@/lib/effectsCatalog';
+import { EFFECTS_CATALOG } from '@/lib/effectsCatalog';
 import { useLabVersion } from '@/lib/useLabVersion';
-import { cn } from '@/lib/utils';
 
 interface HomeViewProps {
   pm: PackageManager;
@@ -43,7 +35,7 @@ const ARCHITECTURE_ROWS: ReadonlyArray<{ title: string; body: string }> = [
   },
   {
     title: 'Tree-shakeable ESM subpaths',
-    body: 'Import only the transition you ship from @dentryrocks/lab/dotwave through ./spectral with sideEffects disabled.',
+    body: 'Import only the transition you ship from @dentryrocks/lab/spectral through ./signal with sideEffects disabled.',
   },
   {
     title: 'Reduced motion and recovery',
@@ -51,79 +43,9 @@ const ARCHITECTURE_ROWS: ReadonlyArray<{ title: string; body: string }> = [
   },
 ];
 
-function EffectVisualThumb({ effect }: { effect: EffectCatalogItem }) {
-  return (
-    <div
-      aria-hidden="true"
-      className="relative flex h-[148px] w-full items-center justify-center overflow-hidden border-b border-border"
-      style={{ background: effect.previewGradient }}
-    >
-      {effect.id === 'dotwave' ? (
-        <div
-          className="h-[88px] w-[144px] rounded-[8px] border border-white/12 shadow-[0_14px_32px_rgba(0,0,0,0.55)]"
-          style={{
-            background:
-              'radial-gradient(circle, rgba(245, 158, 11, 0.55) 1.3px, transparent 1.6px) 0 0 / 8px 8px, linear-gradient(140deg, #1d1e22 25%, #16171a 100%)',
-          }}
-        />
-      ) : effect.id === 'mercury' ? (
-        <div
-          className="h-[88px] w-[144px] rounded-[8px] border border-white/14 shadow-[0_14px_32px_rgba(0,0,0,0.55)]"
-          style={{
-            background:
-              'radial-gradient(circle at 32% 38%, rgba(255,255,255,0.45), transparent 46%), radial-gradient(circle at 68% 62%, rgba(212,212,216,0.32), transparent 50%), linear-gradient(135deg, #27282e 0%, #16171a 100%)',
-          }}
-        />
-      ) : effect.id === 'ember' ? (
-        <div
-          className="h-[88px] w-[144px] rounded-[8px] border border-white/12 shadow-[0_14px_32px_rgba(0,0,0,0.55)]"
-          style={{
-            background:
-              'linear-gradient(155deg, #1b1c20 42%, rgba(249,115,22,0.75) 54%, rgba(239,68,68,0.5) 60%, #101113 70%)',
-          }}
-        />
-      ) : effect.id === 'dither' ? (
-        <div
-          className="h-[88px] w-[144px] rounded-[8px] border border-white/12 shadow-[0_14px_32px_rgba(0,0,0,0.55)]"
-          style={{
-            background:
-              'linear-gradient(180deg, transparent 48%, rgba(255,255,255,0.65) 50%, transparent 52%), repeating-conic-gradient(#26272c 0% 25%, #151619 0% 50%) 0 0 / 8px 8px',
-          }}
-        />
-      ) : effect.id === 'signal' ? (
-        <div
-          className="h-[88px] w-[144px] rounded-[8px] border border-white/12 shadow-[0_14px_32px_rgba(0,0,0,0.55)]"
-          style={{
-            background:
-              'linear-gradient(180deg, transparent 44%, rgba(34,197,94,0.55) 49%, transparent 54%), repeating-linear-gradient(0deg, #18191d 0px, #18191d 3px, rgba(34,197,94,0.14) 4px)',
-          }}
-        />
-      ) : effect.id === 'prism' ? (
-        <div
-          className="h-[88px] w-[144px] rounded-[8px] border border-white/14 shadow-[0_14px_32px_rgba(0,0,0,0.55)]"
-          style={{
-            background:
-              'linear-gradient(115deg, #1a1b1f 22%, rgba(56,189,248,0.42) 46%, rgba(255,255,255,0.45) 52%, rgba(52,211,153,0.34) 58%, #16171a 82%)',
-          }}
-        />
-      ) : (
-        <div
-          className="h-[88px] w-[144px] rounded-[8px] border border-white/14 shadow-[0_14px_32px_rgba(0,0,0,0.55)]"
-          style={{
-            background:
-              'linear-gradient(100deg, #191a1e 16%, rgba(52,211,153,0.42) 45%, rgba(56,189,248,0.45) 62%, #151619 88%)',
-          }}
-        />
-      )}
-    </div>
-  );
-}
-
 export function HomeView({ pm, onPmChange, onSelectEffect }: HomeViewProps) {
   const version = useLabVersion();
-  const [heroEffect, setHeroEffect] = useState<EffectId>('dotwave');
-  const [heroEnv, setHeroEnv] = useState<CardEnv>('staging');
-  const [heroSeq, setHeroSeq] = useState(0);
+  const [heroEffect, setHeroEffect] = useState<HeroScenarioId>('spectral');
   const [installCopied, setInstallCopied] = useState(false);
   const [codeTab, setCodeTab] = useState<'react' | 'cli' | 'vanilla'>('react');
   const copyTimer = useRef<number | null>(null);
@@ -145,162 +67,41 @@ export function HomeView({ pm, onPmChange, onSelectEffect }: HomeViewProps) {
     }
   }, [installCmd]);
 
-  const triggerHero = useCallback(() => {
-    setHeroEnv((prev) => (prev === 'staging' ? 'production' : 'staging'));
-    setHeroSeq((s) => s + 1);
-  }, []);
-
-  const handleSelectHeroEffect = useCallback((id: EffectId) => {
-    setHeroEffect(id);
-    setHeroEnv((prev) => (prev === 'staging' ? 'production' : 'staging'));
-    setHeroSeq((s) => s + 1);
-  }, []);
-
-  const currentCard = CARD_STATES[heroEnv];
   const activeCatalogItem =
     EFFECTS_CATALOG.find((item) => item.id === heroEffect) ?? EFFECTS_CATALOG[0];
 
-  const cardInner = (
-    <>
-      <div className="profile-body">
-        <div className="card-banner profile-banner">
-          <img
-            src={currentCard.banner}
-            alt=""
-            style={{ objectPosition: currentCard.bannerPosition ?? 'center' }}
-          />
-        </div>
-
-        <div className="profile-avatar-row">
-          <div className="profile-avatar-wrap">
-            <img
-              className="profile-avatar"
-              src={currentCard.avatar}
-              alt={currentCard.name}
-            />
-            {currentCard.online ? (
-              <span className="profile-online-dot" aria-hidden="true" />
-            ) : null}
-          </div>
-          <span className="profile-badge">{currentCard.badge}</span>
-        </div>
-
-        <div className="profile-identity">
-          <p className="profile-name">{currentCard.name}</p>
-          <p className="profile-handle">{currentCard.handle}</p>
-          <p className="profile-bio">{currentCard.bio}</p>
-        </div>
-
-        <div className="profile-stats">
-          {currentCard.stats.map(([value, label]) => (
-            <div className="profile-stat" key={label}>
-              <span className="profile-stat-value">{value}</span>
-              <span className="profile-stat-label">{label}</span>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <div className="dw-cta-wrap">
-        <button className="dw-cta" type="button" onClick={triggerHero}>
-          <span className="dw-cta-label">{currentCard.cta}</span>
-        </button>
-      </div>
-    </>
-  );
-
-  const renderLiveHeroCard = () => {
-    const sharedProps = {
-      trigger: heroSeq,
-      bgColor: '#1b1b1b',
-      borderRadius: 26,
-      className: 'dw-card',
-      contentClassName: 'dw-card-inner is-media',
-    };
-
-    switch (heroEffect) {
-      case 'mercury':
-        return (
-          <LiquidMercury key="mercury" {...sharedProps} material="mercury" bleedPx={22}>
-            {cardInner}
-          </LiquidMercury>
-        );
-      case 'ember':
-        return (
-          <EmberBurn key="ember" {...sharedProps} palette="ember" bleedPx={24}>
-            {cardInner}
-          </EmberBurn>
-        );
-      case 'dither':
-        return (
-          <BayerDither key="dither" {...sharedProps} palette="eink" bleedPx={16}>
-            {cardInner}
-          </BayerDither>
-        );
-      case 'signal':
-        return (
-          <SignalLock key="signal" {...sharedProps} palette="phosphor" bleedPx={18}>
-            {cardInner}
-          </SignalLock>
-        );
-      case 'prism':
-        return (
-          <OpticalPrism key="prism" {...sharedProps} glass="crystal" bleedPx={18}>
-            {cardInner}
-          </OpticalPrism>
-        );
-      case 'spectral':
-        return (
-          <SpectralWave key="spectral" {...sharedProps} palette="emerald" bleedPx={18}>
-            {cardInner}
-          </SpectralWave>
-        );
-      default:
-        return (
-          <DotWave
-            key="dotwave"
-            {...sharedProps}
-            palette={heroEnv === 'staging' ? 'warm' : 'prism'}
-            bleedPx={18}
-          >
-            {cardInner}
-          </DotWave>
-        );
-    }
-  };
-
+  const activeSnippet = STATIC_USAGE_SNIPPETS[activeCatalogItem.registrySlug];
   const integrationCode =
     codeTab === 'react'
-      ? STATIC_USAGE_SNIPPETS.dotwave.react
+      ? activeSnippet.react
       : codeTab === 'vanilla'
-        ? STATIC_USAGE_SNIPPETS.dotwave.vanilla
-        : `${getShadcnAddCommand(pm, 'dotwave')}\n\n# Or install the full zero-dependency package\n${installCmd}`;
+        ? activeSnippet.vanilla
+        : `${getShadcnAddCommand(pm, activeCatalogItem.registrySlug)}\n\n# Or install the full zero-dependency package\n${installCmd}`;
 
   const integrationLang =
     codeTab === 'react' ? 'tsx' : codeTab === 'vanilla' ? 'typescript' : 'bash';
 
-  const firstSix = EFFECTS_CATALOG.slice(0, 6);
-  const seventh = EFFECTS_CATALOG[6];
+  const [featuredEffect, ...restEffects] = EFFECTS_CATALOG;
 
   return (
     <div id="top" className="mx-auto w-full max-w-[1280px] px-5 sm:px-8">
-      {/* Screen 1: Hero */}
-      <section className="hero-enter grid grid-cols-1 items-center gap-10 py-12 lg:min-h-[calc(100svh-3.5rem)] lg:grid-cols-12 lg:gap-12 lg:py-16">
-        <div className="lg:col-span-5 space-y-6">
+      {/* Screen 1: Centered Editorial Hero + Wide Live Interactive Showcase */}
+      <section className="hero-enter flex flex-col items-center pt-10 pb-16 sm:pt-14 sm:pb-20 lg:pt-16 lg:pb-24">
+        <div className="mx-auto flex max-w-[760px] flex-col items-center space-y-6 text-center">
           <div className="space-y-4">
-            <h1 className="text-[38px] leading-[1.04] sm:text-[52px] lg:text-[58px] font-medium tracking-[-0.04em] text-foreground [text-wrap:balance]">
+            <h1 className="text-[40px] leading-[1.02] sm:text-[54px] lg:text-[64px] font-medium tracking-[-0.045em] text-foreground [text-wrap:balance]">
               WebGL2 transitions for live React DOM.
             </h1>
-            <p className="max-w-[46ch] text-[16px] leading-[1.58] text-muted-foreground [text-wrap:pretty]">
+            <p className="mx-auto max-w-[54ch] text-[16px] leading-[1.58] text-muted-foreground sm:text-[17.5px] [text-wrap:pretty]">
               Seven GPU shader and procedural SVG effects that animate state changes on real cards and buttons without DOM snapshots or layout shift.
             </p>
           </div>
 
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div className="flex w-full flex-col items-center justify-center gap-3 sm:w-auto sm:flex-row">
             <button
               type="button"
               onClick={() => onSelectEffect(heroEffect, 'overview')}
-              className="press inline-flex h-11 items-center justify-center gap-2 rounded-[6px] bg-action px-5 text-[14.5px] font-medium text-action-foreground hover:brightness-95 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 cursor-pointer"
+              className="press inline-flex h-11 w-full items-center justify-center gap-2 rounded-[6px] bg-action px-5 text-[14.5px] font-medium text-action-foreground hover:brightness-95 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 sm:w-auto cursor-pointer"
             >
               <span>Open playground</span>
               <ArrowRight className="size-4" strokeWidth={1.75} />
@@ -310,7 +111,7 @@ export function HomeView({ pm, onPmChange, onSelectEffect }: HomeViewProps) {
               type="button"
               onClick={handleCopyInstall}
               aria-label={`Copy ${installCmd}`}
-              className="press inline-flex h-11 items-center justify-center gap-2.5 rounded-[6px] border border-border bg-card px-4 font-mono text-[13px] text-foreground/90 hover:border-border-strong hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 cursor-pointer"
+              className="press inline-flex h-11 w-full items-center justify-center gap-2.5 rounded-[6px] border border-border bg-card px-4 font-mono text-[13px] text-foreground/90 hover:border-border-strong hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 sm:w-auto cursor-pointer"
             >
               <span className="text-faint select-none">$</span>
               <span>{installCmd}</span>
@@ -329,65 +130,17 @@ export function HomeView({ pm, onPmChange, onSelectEffect }: HomeViewProps) {
             </button>
           </div>
 
-          <p className="pt-1 font-mono text-[12.5px] leading-[1.6] text-subtle">
+          <p className="font-mono text-[12px] leading-[1.6] text-subtle">
             0 runtime dependencies · 1 shared WebGL2 context · React 18+ and Vanilla TS
           </p>
         </div>
 
-        <div className="lg:col-span-7 flex flex-col gap-3">
-          <div
-            className="relative isolate flex min-h-[470px] sm:min-h-[510px] items-center justify-center overflow-hidden rounded-[8px] border border-border bg-stage px-4 py-8"
-          >
-            <div
-              aria-hidden="true"
-              style={{ background: activeCatalogItem.previewGradient }}
-              className="pointer-events-none absolute inset-0 -z-10 opacity-45 transition-all duration-500"
-            />
-            {renderLiveHeroCard()}
-          </div>
-
-          {/* Interactive effect switcher outside the stage */}
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div
-              role="group"
-              aria-label="Preview effect"
-              className="flex flex-wrap items-center gap-1.5"
-            >
-              {EFFECTS_CATALOG.map((item) => {
-                const active = item.id === heroEffect;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => handleSelectHeroEffect(item.id)}
-                    className={cn(
-                      'press inline-flex h-8 items-center gap-1.5 rounded-[6px] border px-2.5 text-[12.5px] cursor-pointer focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2',
-                      active
-                        ? 'border-border-strong bg-secondary font-medium text-foreground'
-                        : 'border-border bg-card text-muted-foreground hover:border-border-strong hover:text-foreground'
-                    )}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className="size-1.5 rounded-full"
-                      style={{ backgroundColor: item.dotColor }}
-                    />
-                    <span>{item.name}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            <button
-              type="button"
-              onClick={() => onSelectEffect(heroEffect, 'overview')}
-              className="press inline-flex h-8 items-center gap-1 rounded-[6px] px-2 text-[12.5px] font-medium text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 cursor-pointer"
-            >
-              <span>Inspect {activeCatalogItem.name}</span>
-              <ArrowUpRight className="size-3.5" strokeWidth={1.6} />
-            </button>
-          </div>
+        <div className="mt-10 w-full sm:mt-12">
+          <HeroShowcase
+            activeEffect={heroEffect}
+            onChangeEffect={setHeroEffect}
+            onInspectEffect={(id) => onSelectEffect(id, 'overview')}
+          />
         </div>
       </section>
 
@@ -399,86 +152,30 @@ export function HomeView({ pm, onPmChange, onSelectEffect }: HomeViewProps) {
               Seven transitions, one React API.
             </h2>
             <p className="max-w-[56ch] text-[15.5px] leading-[1.55] text-muted-foreground">
-              Every transition ships as a tree-shakeable ESM subpath and as a copy-paste shadcn registry component.
+              Every card below runs its real WebGL2 shader on live DOM nodes via one shared GPU context.
             </p>
           </div>
+          <p className="font-mono text-[12px] text-subtle">
+            Hover to trigger · Click to inspect
+          </p>
         </div>
 
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {firstSix.map((effect) => (
-            <button
-              key={effect.id}
-              type="button"
-              onClick={() => onSelectEffect(effect.id, 'overview')}
-              className="card-lift group flex flex-col overflow-hidden rounded-[8px] border border-border bg-card text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
-            >
-              <EffectVisualThumb effect={effect} />
-              <div className="flex flex-1 flex-col justify-between gap-4 p-5">
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono text-[12px] text-subtle">
-                        {effect.index}
-                      </span>
-                      <h3 className="text-[16px] font-medium tracking-[-0.015em] text-foreground">
-                        {effect.name}
-                      </h3>
-                    </div>
-                    <ArrowUpRight
-                      className="size-4 text-subtle transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-foreground"
-                      strokeWidth={1.6}
-                    />
-                  </div>
-                  <p className="text-[14px] leading-[1.55] text-muted-foreground">
-                    {effect.summary}
-                  </p>
-                </div>
-
-                <div className="font-mono text-[12px] text-subtle">
-                  {effect.subpath}
-                </div>
-              </div>
-            </button>
-          ))}
-
-          {/* Seventh effect spans full row cleanly on desktop so no row is half-empty */}
-          {seventh ? (
-            <button
-              type="button"
-              onClick={() => onSelectEffect(seventh.id, 'overview')}
-              className="card-lift group flex flex-col overflow-hidden rounded-[8px] border border-border bg-card text-left sm:col-span-2 lg:col-span-3 lg:flex-row cursor-pointer focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
-            >
-              <div className="lg:w-[320px] lg:shrink-0 lg:border-r lg:border-border [&>div]:lg:h-full [&>div]:lg:border-b-0">
-                <EffectVisualThumb effect={seventh} />
-              </div>
-              <div className="flex flex-1 flex-col justify-between gap-4 p-5 lg:p-6">
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono text-[12px] text-subtle">
-                        {seventh.index}
-                      </span>
-                      <h3 className="text-[16px] font-medium tracking-[-0.015em] text-foreground">
-                        {seventh.name}
-                      </h3>
-                    </div>
-                    <ArrowUpRight
-                      className="size-4 text-subtle transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-foreground"
-                      strokeWidth={1.6}
-                    />
-                  </div>
-                  <p className="max-w-[60ch] text-[14.5px] leading-[1.55] text-muted-foreground">
-                    {seventh.summary}
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[12px] text-subtle">
-                  <span>{seventh.subpath}</span>
-                  <span>{seventh.technique}</span>
-                </div>
-              </div>
-            </button>
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {featuredEffect ? (
+            <EffectShowcaseCard
+              effect={featuredEffect}
+              featured
+              onSelect={onSelectEffect}
+            />
           ) : null}
+
+          {restEffects.map((effect) => (
+            <EffectShowcaseCard
+              key={effect.id}
+              effect={effect}
+              onSelect={onSelectEffect}
+            />
+          ))}
         </div>
       </section>
 
@@ -515,9 +212,9 @@ export function HomeView({ pm, onPmChange, onSelectEffect }: HomeViewProps) {
               lang={integrationLang}
               filename={
                 codeTab === 'react'
-                  ? 'EnvironmentCard.tsx'
+                  ? activeSnippet.reactFilename
                   : codeTab === 'vanilla'
-                    ? 'transition.ts'
+                    ? activeSnippet.vanillaFilename
                     : 'terminal'
               }
               headerRight={
@@ -567,7 +264,7 @@ export function HomeView({ pm, onPmChange, onSelectEffect }: HomeViewProps) {
           <div className="flex flex-wrap items-center gap-3">
             <button
               type="button"
-              onClick={() => onSelectEffect('dotwave', 'overview')}
+              onClick={() => onSelectEffect('spectral', 'overview')}
               className="press inline-flex h-11 items-center gap-2 rounded-[6px] bg-action px-5 text-[14.5px] font-medium text-action-foreground hover:brightness-95 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 cursor-pointer"
             >
               <span>Open playground</span>
