@@ -49,6 +49,16 @@ export {
   type UseOpticalPrismResult,
 } from './useOpticalPrism.js';
 export {
+  SpectralWave,
+  type SpectralWaveHandle,
+  type SpectralWaveProps,
+  type SpectralWaveTriggerOptions,
+} from './SpectralWave.js';
+export {
+  useSpectralWave,
+  type UseSpectralWaveResult,
+} from './useSpectralWave.js';
+export {
   DEFAULT_EMBER_CONFIG,
   EMBER_BURN_PRESETS,
   EMBER_ORIGINS,
@@ -131,3 +141,16 @@ export {
   type PrismPhase,
   type PrismShape,
 } from '../effects/prism/index.js';
+export {
+  DEFAULT_SPECTRAL_CONFIG,
+  SPECTRAL_ORIGINS,
+  SPECTRAL_PALETTES,
+  SPECTRAL_WAVE_PRESETS,
+  type SpectralFrameStats,
+  type SpectralOrigin,
+  type SpectralPalette,
+  type SpectralPhase,
+  type SpectralWaveConfig,
+  type SpectralWavePreset,
+  type SpectralWavePresetName,
+} from '../effects/spectral/index.js';

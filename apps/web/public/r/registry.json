@@ -98,6 +98,22 @@
           "type": "registry:ui"
         }
       ]
+    },
+    {
+      "name": "spectral-wave",
+      "type": "registry:ui",
+      "title": "Spectral Wave",
+      "description": "Zero-dependency spectral refraction wave over live DOM: perceptually smooth Oklab iridescent WebGL2 wave with procedural micro-stardust and rounded-border rim glow, synchronized dual-stage localized progressive blur, and SVG R/G/B chromatic dispersion.",
+      "dependencies": [
+        "@dentryrocks/lab"
+      ],
+      "files": [
+        {
+          "path": "registry/spectral-wave/spectral-wave.tsx",
+          "target": "components/ui/spectral-wave.tsx",
+          "type": "registry:ui"
+        }
+      ]
     }
   ]
 }
