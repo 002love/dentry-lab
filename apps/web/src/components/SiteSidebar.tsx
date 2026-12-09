@@ -1,192 +1,135 @@
-import { Search, X } from 'lucide-react';
+import { ArrowLeft, Search, X } from 'lucide-react';
 import type { EffectId } from '@/cardStates';
 import { BrandMark } from '@/components/BrandMark';
+import { EFFECTS_CATALOG } from '@/lib/effectsCatalog';
 import { cn } from '@/lib/utils';
 
 interface SidebarProps {
   activeEffect: EffectId;
   activeSection: string;
+  onNavigateHome: () => void;
   onSelectEffect: (effectId: EffectId, sectionId?: string) => void;
   onOpenSearch: () => void;
   mobileOpen: boolean;
   onCloseMobile: () => void;
 }
 
-interface EffectEntry {
-  id: EffectId;
-  name: string;
-  anchors: ReadonlyArray<{ id: string; label: string }>;
-}
-
-const EFFECTS: readonly EffectEntry[] = [
-  {
-    id: 'dotwave',
-    name: 'DotWave',
-    anchors: [
-      { id: 'playground', label: 'Playground' },
-      { id: 'installation', label: 'Installation' },
-      { id: 'usage', label: 'Usage' },
-      { id: 'api-reference', label: 'API Reference' },
-    ],
-  },
-  {
-    id: 'mercury',
-    name: 'Liquid Mercury',
-    anchors: [
-      { id: 'playground', label: 'Playground' },
-      { id: 'installation', label: 'Installation' },
-      { id: 'usage', label: 'Usage' },
-      { id: 'api-reference', label: 'API Reference' },
-    ],
-  },
-  {
-    id: 'ember',
-    name: 'Ember Burn',
-    anchors: [
-      { id: 'playground', label: 'Playground' },
-      { id: 'installation', label: 'Installation' },
-      { id: 'usage', label: 'Usage' },
-      { id: 'api-reference', label: 'API Reference' },
-    ],
-  },
-  {
-    id: 'dither',
-    name: 'Bayer Dither',
-    anchors: [
-      { id: 'playground', label: 'Playground' },
-      { id: 'installation', label: 'Installation' },
-      { id: 'usage', label: 'Usage' },
-      { id: 'api-reference', label: 'API Reference' },
-    ],
-  },
-  {
-    id: 'signal',
-    name: 'Signal Lock',
-    anchors: [
-      { id: 'playground', label: 'Playground' },
-      { id: 'installation', label: 'Installation' },
-      { id: 'usage', label: 'Usage' },
-      { id: 'api-reference', label: 'API Reference' },
-    ],
-  },
-  {
-    id: 'prism',
-    name: 'Optical Prism',
-    anchors: [
-      { id: 'playground', label: 'Playground' },
-      { id: 'installation', label: 'Installation' },
-      { id: 'usage', label: 'Usage' },
-      { id: 'api-reference', label: 'API Reference' },
-    ],
-  },
-  {
-    id: 'spectral',
-    name: 'Spectral Wave',
-    anchors: [
-      { id: 'playground', label: 'Playground' },
-      { id: 'installation', label: 'Installation' },
-      { id: 'usage', label: 'Usage' },
-      { id: 'api-reference', label: 'API Reference' },
-    ],
-  },
+const PAGE_ANCHORS: ReadonlyArray<{ id: string; label: string }> = [
+  { id: 'playground', label: 'Playground' },
+  { id: 'installation', label: 'Installation' },
+  { id: 'usage', label: 'Usage' },
+  { id: 'api-reference', label: 'API Reference' },
 ];
 
-function SidebarNav({
+function SidebarContent({
   activeEffect,
   activeSection,
+  onNavigateHome,
   onSelectEffect,
 }: {
   activeEffect: EffectId;
   activeSection: string;
+  onNavigateHome: () => void;
   onSelectEffect: (effectId: EffectId, sectionId?: string) => void;
 }) {
   return (
     <div className="flex h-full flex-col">
-      <nav
-        aria-label="Effects navigation"
-        className="flex-1 overflow-y-auto px-3 py-5"
-      >
-        <p className="mb-2 px-2 text-[12px] font-normal text-subtle">
+      <nav aria-label="Effects navigation" className="flex-1 overflow-y-auto py-6 pr-5">
+        <a
+          href="/"
+          onClick={(e) => {
+            e.preventDefault();
+            onNavigateHome();
+          }}
+          className="mb-5 inline-flex h-8 w-full items-center gap-2 rounded-[6px] px-2.5 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-1"
+        >
+          <ArrowLeft className="size-3.5 text-subtle" strokeWidth={1.6} />
+          <span>Overview</span>
+        </a>
+
+        <p className="mb-2 px-2.5 text-[12px] font-medium text-subtle">
           Effects
         </p>
 
-        <div className="space-y-1.5">
-          {EFFECTS.map((effect) => {
-            const isCurrentEffect = activeEffect === effect.id;
-            const isOverview = isCurrentEffect && activeSection === 'overview';
+        <div className="space-y-0.5">
+          {EFFECTS_CATALOG.map((effect) => {
+            const isActive = activeEffect === effect.id;
             return (
-              <div key={effect.id} className="space-y-0.5">
-                <a
-                  href={`?effect=${effect.id}#overview`}
-                  data-effect-nav={effect.id}
-                  aria-current={isOverview ? 'page' : undefined}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    onSelectEffect(effect.id, 'overview');
-                  }}
+              <a
+                key={effect.id}
+                href={`?effect=${effect.id}`}
+                data-effect-nav={effect.id}
+                aria-current={isActive ? 'page' : undefined}
+                onClick={(e) => {
+                  e.preventDefault();
+                  onSelectEffect(effect.id, 'overview');
+                }}
+                className={cn(
+                  'relative flex h-9 items-center justify-between rounded-[6px] px-2.5 text-[13.5px] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-1',
+                  isActive
+                    ? 'bg-secondary font-medium text-foreground'
+                    : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground'
+                )}
+              >
+                {isActive ? (
+                  <span
+                    aria-hidden="true"
+                    className="absolute left-0 top-2 bottom-2 w-[2px] rounded-full bg-action"
+                  />
+                ) : null}
+                <span className="inline-flex items-center gap-2.5 min-w-0">
+                  <span
+                    aria-hidden="true"
+                    className="size-1.5 shrink-0 rounded-full"
+                    style={{ backgroundColor: effect.dotColor, opacity: isActive ? 1 : 0.55 }}
+                  />
+                  <span className="truncate">{effect.name}</span>
+                </span>
+                <span
                   className={cn(
-                    'relative flex h-8 items-center rounded-md px-2 text-[13px] font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-1',
-                    isOverview
-                      ? 'bg-secondary text-foreground'
-                      : isCurrentEffect
-                        ? 'text-foreground hover:bg-secondary/60'
-                        : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground'
+                    'font-mono text-[11px] tabular-nums',
+                    isActive ? 'text-muted-foreground' : 'text-faint'
                   )}
                 >
-                  {isOverview ? (
-                    <span
-                      aria-hidden="true"
-                      className="absolute left-0 top-1.5 bottom-1.5 w-[2px] rounded-full bg-foreground"
-                    />
-                  ) : null}
-                  <span className="pl-1">{effect.name}</span>
-                </a>
-
-                {isCurrentEffect ? (
-                  <div className="ml-2.5 border-l border-border pt-0.5 pb-1 space-y-0.5">
-                    {effect.anchors.map((anchor) => {
-                      const isActive = activeSection === anchor.id;
-                      return (
-                        <a
-                          key={anchor.id}
-                          href={`#${anchor.id}`}
-                          aria-current={isActive ? 'location' : undefined}
-                          onClick={(e) => {
-                            e.preventDefault();
-                            onSelectEffect(effect.id, anchor.id);
-                          }}
-                          className={cn(
-                            'relative flex h-7 items-center pl-3.5 pr-2 text-[13px] font-normal transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-1 rounded-r-md',
-                            isActive
-                              ? 'text-foreground'
-                              : 'text-muted-foreground hover:text-foreground'
-                          )}
-                        >
-                          {isActive ? (
-                            <span
-                              aria-hidden="true"
-                              className="absolute -left-[1px] top-1.5 bottom-1.5 w-[2px] rounded-full bg-foreground"
-                            />
-                          ) : null}
-                          <span>{anchor.label}</span>
-                        </a>
-                      );
-                    })}
-                  </div>
-                ) : null}
-              </div>
+                  {effect.index}
+                </span>
+              </a>
             );
           })}
         </div>
 
-        <p className="mt-4 px-2 text-[12px] text-subtle">
-          More effects in progress
-        </p>
+        <div className="mt-7 border-t border-border pt-5">
+          <p className="mb-2 px-2.5 text-[12px] font-medium text-subtle">
+            On this page
+          </p>
+          <div className="space-y-0.5">
+            {PAGE_ANCHORS.map((anchor) => {
+              const isCurrent =
+                activeSection === anchor.id ||
+                (anchor.id === 'playground' && activeSection === 'overview');
+              return (
+                <a
+                  key={anchor.id}
+                  href={`#${anchor.id}`}
+                  aria-current={isCurrent ? 'location' : undefined}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onSelectEffect(activeEffect, anchor.id);
+                  }}
+                  className={cn(
+                    'flex h-8 items-center rounded-[6px] px-2.5 text-[13px] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-1',
+                    isCurrent
+                      ? 'text-foreground font-medium'
+                      : 'text-muted-foreground hover:text-foreground'
+                  )}
+                >
+                  {anchor.label}
+                </a>
+              );
+            })}
+          </div>
+        </div>
       </nav>
-
-      <div className="border-t border-border px-4 py-3 text-[12px] text-subtle">
-        <span className="font-mono">@dentryrocks/lab</span>
-      </div>
     </div>
   );
 }
@@ -194,6 +137,7 @@ function SidebarNav({
 export function SiteSidebar({
   activeEffect,
   activeSection,
+  onNavigateHome,
   onSelectEffect,
   onOpenSearch,
   mobileOpen,
@@ -203,12 +147,13 @@ export function SiteSidebar({
     <>
       <aside
         aria-label="Lab navigation"
-        className="hidden lg:block lg:w-[216px] lg:shrink-0 border-r border-border bg-background"
+        className="hidden lg:block lg:w-[224px] lg:shrink-0 border-r border-border"
       >
-        <div className="sticky top-12 h-[calc(100dvh-3rem)]">
-          <SidebarNav
+        <div className="sticky top-14 h-[calc(100dvh-3.5rem)]">
+          <SidebarContent
             activeEffect={activeEffect}
             activeSection={activeSection}
+            onNavigateHome={onNavigateHome}
             onSelectEffect={onSelectEffect}
           />
         </div>
@@ -221,21 +166,29 @@ export function SiteSidebar({
             onClick={onCloseMobile}
             aria-hidden="true"
           />
-          <aside className="fixed inset-y-0 left-0 z-10 flex w-[268px] flex-col border-r border-border bg-background">
-            <div className="flex h-12 items-center justify-between border-b border-border px-4">
-              <div className="inline-flex items-center gap-2">
-                <BrandMark className="size-3.5 text-foreground" />
-                <span className="font-mono text-[13px] font-medium tracking-[-0.02em] text-foreground">
+          <aside className="fixed inset-y-0 left-0 z-10 flex w-[280px] flex-col border-r border-border bg-background">
+            <div className="flex h-14 items-center justify-between border-b border-border px-4">
+              <a
+                href="/"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigateHome();
+                  onCloseMobile();
+                }}
+                className="inline-flex items-center gap-2 text-foreground no-underline"
+              >
+                <BrandMark className="size-4 text-foreground" />
+                <span className="font-mono text-[14px] font-medium tracking-[-0.02em]">
                   dentry<span className="text-subtle">/</span>lab
                 </span>
-              </div>
+              </a>
               <button
                 type="button"
                 onClick={onCloseMobile}
                 aria-label="Close navigation"
-                className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 cursor-pointer"
+                className="inline-flex size-10 items-center justify-center rounded-[6px] text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 cursor-pointer"
               >
-                <X className="size-4" strokeWidth={1.5} />
+                <X className="size-4" strokeWidth={1.6} />
               </button>
             </div>
 
@@ -246,17 +199,21 @@ export function SiteSidebar({
                   onCloseMobile();
                   onOpenSearch();
                 }}
-                className="flex h-9 w-full items-center gap-2 rounded-md border border-border bg-card px-3 text-[13px] text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 cursor-pointer"
+                className="flex h-10 w-full items-center gap-2 rounded-[6px] border border-border bg-card px-3 text-[13px] text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 cursor-pointer"
               >
                 <Search className="size-3.5" strokeWidth={1.5} />
-                <span>Search effects, presets...</span>
+                <span>Search effects and presets</span>
               </button>
             </div>
 
-            <div className="min-h-0 flex-1">
-              <SidebarNav
+            <div className="min-h-0 flex-1 pl-3">
+              <SidebarContent
                 activeEffect={activeEffect}
                 activeSection={activeSection}
+                onNavigateHome={() => {
+                  onNavigateHome();
+                  onCloseMobile();
+                }}
                 onSelectEffect={(effectId, sectionId) => {
                   onSelectEffect(effectId, sectionId);
                   onCloseMobile();

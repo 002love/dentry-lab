@@ -150,7 +150,7 @@ export function CodeBlock({
       <div
         className={cn(
           'flex items-center justify-between gap-2 px-4 py-3',
-          !borderless && 'rounded-xl border border-border bg-card',
+          !borderless && 'rounded-[8px] border border-border bg-card',
           className
         )}
       >

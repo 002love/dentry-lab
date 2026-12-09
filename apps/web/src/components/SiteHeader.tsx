@@ -1,14 +1,18 @@
-import { ArrowUpRight, Menu, Search, Star } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Menu, Search, Star } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { GITHUB_REPO, GITHUB_URL, NPM_PACKAGE, NPM_URL } from '@/codeGen';
 import { BrandMark } from '@/components/BrandMark';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useLabVersion } from '@/lib/useLabVersion';
+import { cn } from '@/lib/utils';
 
 interface SiteHeaderProps {
+  page: 'home' | 'effect';
+  mobileNavOpen: boolean;
   onOpenMobileNav: () => void;
   onOpenSearch: () => void;
   onNavigateHome: () => void;
+  onNavigateEffects: () => void;
 }
 
 function GitHubIcon({ className }: { className?: string }) {
@@ -38,9 +42,12 @@ function getSearchShortcutLabel(): string {
 }
 
 export function SiteHeader({
+  page,
+  mobileNavOpen,
   onOpenMobileNav,
   onOpenSearch,
   onNavigateHome,
+  onNavigateEffects,
 }: SiteHeaderProps) {
   const [stars, setStars] = useState<number | null>(null);
   const version = useLabVersion();
@@ -93,99 +100,152 @@ export function SiteHeader({
   }, []);
 
   return (
-    <header className="sticky top-0 z-30 flex h-12 w-full items-center justify-between border-b border-border bg-background/85 px-4 backdrop-blur-md lg:px-5">
-      <div className="flex items-center gap-3 min-w-0">
-        <button
-          type="button"
-          onClick={onOpenMobileNav}
-          aria-label="Open navigation"
-          className="press inline-flex size-8 -ml-1.5 items-center justify-center rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 lg:hidden cursor-pointer"
-        >
-          <Menu className="size-4" strokeWidth={1.5} />
-        </button>
-
-        <a
-          href="#overview"
-          onClick={(e) => {
-            e.preventDefault();
-            onNavigateHome();
-          }}
-          className="inline-flex items-center gap-2 text-foreground no-underline focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 rounded-sm"
-        >
-          <BrandMark className="size-3.5 text-foreground shrink-0" />
-          <span className="font-mono text-[13px] font-medium tracking-[-0.02em]">
-            dentry<span className="text-subtle">/</span>lab
-          </span>
+    <header className="sticky top-0 z-30 h-14 w-full border-b border-border bg-background">
+      <div className="relative mx-auto flex h-full w-full max-w-[1280px] items-center justify-between px-5 sm:px-8">
+        <a className="skip-link" href="#top">
+          Skip to content
         </a>
 
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <a
-              id="npm-version-link"
-              href={NPM_URL}
-              target="_blank"
-              rel="noreferrer"
-              className="hidden sm:inline-flex items-center rounded-sm px-1 py-0.5 font-mono text-[12px] text-subtle tabular-nums transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
-            >
-              v{version}
-            </a>
-          </TooltipTrigger>
-          <TooltipContent>
-            {NPM_PACKAGE} v{version} on npm
-          </TooltipContent>
-        </Tooltip>
-      </div>
-
-      <div className="flex items-center gap-1.5">
-        <Tooltip>
-          <TooltipTrigger asChild>
+        <div className="flex h-full items-center gap-6 min-w-0">
+          <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
-              id="btn-command-search"
-              onClick={onOpenSearch}
-              aria-label={`Search lab (${shortcutLabel})`}
-              className="press inline-flex h-8 items-center gap-2 rounded-md px-2 text-[13px] text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 cursor-pointer"
+              onClick={onOpenMobileNav}
+              aria-label="Open navigation"
+              aria-expanded={mobileNavOpen}
+              className="press inline-flex size-10 -ml-2 items-center justify-center rounded-[6px] text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 lg:hidden cursor-pointer"
             >
-              <Search className="size-3.5" strokeWidth={1.5} />
-              <span className="hidden sm:inline">Search</span>
-              <kbd className="hidden sm:inline-flex items-center rounded border border-border bg-card px-1.5 py-0.5 font-mono text-[11px] leading-none text-subtle">
-                {shortcutLabel}
-              </kbd>
+              <Menu className="size-4" strokeWidth={1.6} />
             </button>
-          </TooltipTrigger>
-          <TooltipContent>Search effects &amp; presets ({shortcutLabel})</TooltipContent>
-        </Tooltip>
 
-        <span className="h-3.5 w-px bg-border" aria-hidden="true" />
-
-        <Tooltip>
-          <TooltipTrigger asChild>
             <a
-              id="github-link"
-              href={GITHUB_URL}
-              target="_blank"
-              rel="noreferrer"
-              className="press inline-flex h-8 items-center gap-2 rounded-md px-2 text-[13px] text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
+              href="/"
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigateHome();
+              }}
+              className="inline-flex items-center gap-2 text-foreground no-underline focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 rounded-[4px]"
             >
-              <GitHubIcon className="size-3.5 text-foreground/90" />
-              {stars !== null ? (
-                <span className="inline-flex items-center gap-1 font-mono text-[12px] tabular-nums text-foreground/90">
-                  <Star className="size-3 text-subtle" strokeWidth={1.5} />
-                  <span id="github-stars">{formatStars(stars)}</span>
-                </span>
-              ) : (
-                <>
-                  <span className="hidden sm:inline text-foreground/90">GitHub</span>
-                  <span id="github-stars" className="sr-only">
-                    Star on GitHub
-                  </span>
-                  <ArrowUpRight className="size-3.5 text-subtle" strokeWidth={1.5} />
-                </>
-              )}
+              <BrandMark className="size-4 text-foreground shrink-0" />
+              <span className="font-mono text-[14px] font-medium tracking-[-0.02em]">
+                dentry<span className="text-subtle">/</span>lab
+              </span>
             </a>
-          </TooltipTrigger>
-          <TooltipContent>{GITHUB_REPO} on GitHub</TooltipContent>
-        </Tooltip>
+
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <a
+                  id="npm-version-link"
+                  href={NPM_URL}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="hidden sm:inline-flex items-center rounded-[4px] border border-border bg-card px-1.5 py-0.5 font-mono text-[12px] text-muted-foreground tabular-nums transition-colors hover:border-border-strong hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
+                >
+                  v{version}
+                </a>
+              </TooltipTrigger>
+              <TooltipContent>
+                {NPM_PACKAGE} v{version} on npm
+              </TooltipContent>
+            </Tooltip>
+          </div>
+
+          <nav aria-label="Primary" className="hidden h-full items-center gap-1 md:flex">
+            <a
+              href="/"
+              aria-current={page === 'home' ? 'page' : undefined}
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigateHome();
+              }}
+              className={cn(
+                'relative inline-flex h-full items-center px-3 text-[14px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-[-4px]',
+                page === 'home'
+                  ? 'text-foreground after:absolute after:inset-x-3 after:bottom-0 after:h-[2px] after:bg-action'
+                  : 'text-muted-foreground hover:text-foreground'
+              )}
+            >
+              Overview
+            </a>
+            <a
+              href="?effect=dotwave"
+              aria-current={page === 'effect' ? 'page' : undefined}
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigateEffects();
+              }}
+              className={cn(
+                'relative inline-flex h-full items-center px-3 text-[14px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-[-4px]',
+                page === 'effect'
+                  ? 'text-foreground after:absolute after:inset-x-3 after:bottom-0 after:h-[2px] after:bg-action'
+                  : 'text-muted-foreground hover:text-foreground'
+              )}
+            >
+              Playground
+            </a>
+          </nav>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                type="button"
+                id="btn-command-search"
+                onClick={onOpenSearch}
+                aria-label={`Search effects (${shortcutLabel})`}
+                className="press inline-flex h-9 items-center gap-2 rounded-[6px] border border-border bg-card px-2.5 text-[13px] text-muted-foreground hover:border-border-strong hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 cursor-pointer"
+              >
+                <Search className="size-3.5" strokeWidth={1.5} />
+                <span className="hidden sm:inline">Search</span>
+                <kbd className="hidden sm:inline-flex items-center rounded-[4px] border border-border bg-background px-1.5 py-0.5 font-mono text-[11px] leading-none text-subtle">
+                  {shortcutLabel}
+                </kbd>
+              </button>
+            </TooltipTrigger>
+            <TooltipContent>Search effects and presets ({shortcutLabel})</TooltipContent>
+          </Tooltip>
+
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <a
+                id="github-link"
+                href={GITHUB_URL}
+                target="_blank"
+                rel="noreferrer"
+                className="press inline-flex h-9 items-center gap-2 rounded-[6px] px-2.5 text-[13px] font-medium text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
+              >
+                <GitHubIcon className="size-4 text-foreground" />
+                {stars !== null ? (
+                  <span className="inline-flex items-center gap-1 font-mono text-[12px] tabular-nums text-foreground">
+                    <Star className="size-3 text-subtle" strokeWidth={1.5} />
+                    <span id="github-stars">{formatStars(stars)}</span>
+                  </span>
+                ) : (
+                  <>
+                    <span className="hidden sm:inline text-foreground">GitHub</span>
+                    <span id="github-stars" className="sr-only">
+                      GitHub repository
+                    </span>
+                    <ArrowUpRight className="size-3.5 text-subtle" strokeWidth={1.5} />
+                  </>
+                )}
+              </a>
+            </TooltipTrigger>
+            <TooltipContent>{GITHUB_REPO} on GitHub</TooltipContent>
+          </Tooltip>
+
+          {page === 'home' ? (
+            <button
+              type="button"
+              onClick={onNavigateEffects}
+              className="press hidden sm:inline-flex h-9 items-center gap-1.5 rounded-[6px] bg-action px-3.5 text-[13px] font-medium text-action-foreground hover:brightness-95 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 cursor-pointer"
+            >
+              <span>Open playground</span>
+              <ArrowRight className="size-3.5" strokeWidth={1.75} />
+            </button>
+          ) : null}
+        </div>
       </div>
     </header>
   );
