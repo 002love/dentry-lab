@@ -570,10 +570,10 @@ export function HeroShowcase({
     if (new URLSearchParams(window.location.search).has('capture-previews')) return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-    autoPlayedRef.current = true;
     const timer = window.setTimeout(() => {
-      setStep(1);
-      setSeq(1);
+      autoPlayedRef.current = true;
+      setStep((s) => (s === 0 ? 1 : s));
+      setSeq((n) => (n === 0 ? 1 : n));
     }, 650);
 
     return () => window.clearTimeout(timer);
