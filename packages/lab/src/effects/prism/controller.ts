@@ -36,6 +36,41 @@ const SWAP_POINT = TRAVEL_START + (TRAVEL_END - TRAVEL_START) * 0.5;
 
 const SQRT1_2 = Math.SQRT1_2;
 
+/**
+ * Lens wipe: the glass itself is the old -> new boundary. Outgoing layers stay visible
+ * ahead of the lens, incoming layers behind it, with a soft seam riding under the glass.
+ */
+/** Seam crossfade half-width for bar / dome, in lens half-widths (keeps the seam under the glass) */
+const WIPE_FEATHER = 0.2;
+/** Orb: seam radius and crossfade half-width as fractions of the drop radius */
+const WIPE_ORB_SEAM = 0.85;
+const WIPE_ORB_FEATHER = 0.07;
+
+type WipeRole = 'outgoing' | 'incoming';
+
+/** Fully transparent mask: hides a finished outgoing layer until its owner removes it */
+const HIDDEN_MASK = 'linear-gradient(transparent, transparent)';
+
+function setMaskImage(el: HTMLElement, mask: string | null): void {
+  if (mask === null) {
+    el.style.removeProperty('mask-image');
+    el.style.removeProperty('-webkit-mask-image');
+  } else {
+    el.style.setProperty('mask-image', mask);
+    el.style.setProperty('-webkit-mask-image', mask);
+  }
+}
+
+interface WipeLayer {
+  el: HTMLElement;
+  role: WipeRole;
+  /** Layer border-box origin in card padding-box px */
+  ox: number;
+  oy: number;
+  w: number;
+  h: number;
+}
+
 function smoothstep(e0: number, e1: number, x: number): number {
   const t = clamp((x - e0) / (e1 - e0), 0, 1);
   return t * t * (3 - 2 * t);
@@ -104,6 +139,7 @@ export class OpticalPrismController {
   private appliedFilterId: string | null = null;
   private activeGlass: PrismGlass;
   private reducedMotionOverride: boolean | null = null;
+  private wipeLayers: WipeLayer[] = [];
   private seedOffset = 0.4;
   private lastStats: PrismFrameStats = {
     phase: 'idle',
@@ -252,6 +288,101 @@ export class OpticalPrismController {
     return SWAP_POINT;
   }
 
+  /**
+   * Enables the lens wipe for the next `trigger()`: `outgoing` layers (opaque snapshot of the
+   * previous state, stacked above the live content) are shown ahead of the glass, `incoming`
+   * layers behind it. Both get a per-frame CSS mask that follows the lens geometry.
+   * Released automatically when the transition finishes or is cancelled.
+   */
+  public setWipeLayers(outgoing: HTMLElement[], incoming: HTMLElement[] = []): void {
+    this.clearWipeLayers();
+    for (const el of outgoing) {
+      // Re-armed layers start unmasked (fully visible outgoing state)
+      setMaskImage(el, null);
+      this.wipeLayers.push(this.measureWipeLayer(el, 'outgoing'));
+    }
+    for (const el of incoming) this.wipeLayers.push(this.measureWipeLayer(el, 'incoming'));
+  }
+
+  /**
+   * Ends the wipe: incoming layers are unmasked, outgoing layers stay fully masked out.
+   * Never unmask an outgoing layer here: the owner (e.g. React) usually removes it a task
+   * later, after the browser has painted, which would flash the old state for a frame.
+   */
+  public clearWipeLayers(): void {
+    for (const layer of this.wipeLayers) {
+      setMaskImage(layer.el, layer.role === 'outgoing' ? HIDDEN_MASK : null);
+    }
+    this.wipeLayers = [];
+  }
+
+  private measureWipeLayer(el: HTMLElement, role: WipeRole): WipeLayer {
+    // offset* ignores the breathe transform, so the mask stays locked to layout coordinates
+    let ox = 0;
+    let oy = 0;
+    let node: HTMLElement | null = el;
+    while (node && node !== this.card) {
+      ox += node.offsetLeft;
+      oy += node.offsetTop;
+      const parent = node.offsetParent as HTMLElement | null;
+      if (parent && parent !== this.card) {
+        ox += parent.clientLeft;
+        oy += parent.clientTop;
+      }
+      node = parent;
+    }
+    if (node !== this.card) {
+      const cr = this.card.getBoundingClientRect();
+      const er = el.getBoundingClientRect();
+      ox = er.left - cr.left - this.card.clientLeft;
+      oy = er.top - cr.top - this.card.clientTop;
+    }
+    return { el, role, ox, oy, w: el.offsetWidth, h: el.offsetHeight };
+  }
+
+  /** CSS mask for one wipe layer: `ahead` of the lens vs `behind` it, soft seam under the glass. */
+  private wipeMask(lens: PrismLensGeometry, p: number, layer: WipeLayer): string {
+    const behind = layer.role === 'outgoing' ? 'transparent' : '#000';
+    const ahead = layer.role === 'outgoing' ? '#000' : 'transparent';
+    const lx = lens.cx - layer.ox;
+    const ly = lens.cy - layer.oy;
+    const hw = Math.max(1, lens.halfWidth);
+
+    if (lens.shape === 'bar') {
+      // Straight seam through the crest, perpendicular to the sweep direction
+      const deg = (Math.atan2(lens.dirX, -lens.dirY) * 180) / Math.PI;
+      const len = Math.abs(layer.w * lens.dirX) + Math.abs(layer.h * lens.dirY);
+      const s0 = (lx - layer.w / 2) * lens.dirX + (ly - layer.h / 2) * lens.dirY + len / 2;
+      const f = WIPE_FEATHER * hw;
+      return `linear-gradient(${deg.toFixed(2)}deg, ${behind} ${(s0 - f).toFixed(1)}px, ${ahead} ${(s0 + f).toFixed(1)}px)`;
+    }
+
+    if (lens.shape === 'dome') {
+      // Arched seam y = apex + arch * xn^2, approximated by the top of a tall ellipse with
+      // matching apex curvature (b / (2 A^2) = arch / halfW^2). Inside the ellipse = behind.
+      const halfW = Math.max(1, this.cardWidth * 0.5);
+      const arch = Math.max(0.5, lens.arch);
+      const b = Math.max(this.cardWidth, this.cardHeight) * 4;
+      const a = Math.sqrt((b * halfW * halfW) / (2 * arch));
+      const f = WIPE_FEATHER * hw;
+      const p0 = (1 - f / b) * 100;
+      const p1 = (1 + f / b) * 100;
+      return `radial-gradient(ellipse ${a.toFixed(1)}px ${b.toFixed(1)}px at ${lx.toFixed(1)}px ${(ly + b).toFixed(1)}px, ${behind} ${p0.toFixed(3)}%, ${ahead} ${p1.toFixed(3)}%)`;
+    }
+
+    // Orb: new state blooms inside the drop; seam rides the outer flank toward the rim
+    const grow = smoothstep(0.05, 0.16, p);
+    const rs = WIPE_ORB_SEAM * hw * grow;
+    const f = WIPE_ORB_FEATHER * hw * grow;
+    return `radial-gradient(circle at ${lx.toFixed(1)}px ${ly.toFixed(1)}px, ${behind} ${Math.max(0, rs - f).toFixed(1)}px, ${ahead} ${(rs + f).toFixed(1)}px)`;
+  }
+
+  private applyWipe(lens: PrismLensGeometry, p: number): void {
+    for (const layer of this.wipeLayers) {
+      setMaskImage(layer.el, this.wipeMask(lens, p, layer));
+    }
+  }
+
   private syncSize(): void {
     // client* ignores the breathe transform, so geometry stays stable mid-transition
     let w = this.card.clientWidth;
@@ -338,6 +469,10 @@ export class OpticalPrismController {
     this.seedOffset = (this.seedOffset + 1.73) % 17.0;
     this.fpsTracker.reset();
     this.canvas.style.opacity = '1';
+    // Lock wipe masks to the p = 0 state before the first paint (outgoing fully visible)
+    if (this.wipeLayers.length > 0) {
+      this.applyWipe(this.computeLens(0), 0);
+    }
 
     this.scheduler.start(({ elapsedMs, deltaMs }) => {
       if (elapsedMs > 0) {
@@ -463,7 +598,9 @@ export class OpticalPrismController {
   }
 
   private applyFrame(p: number, timeSec: number): void {
-    const swapPulse = Math.exp(-Math.pow((p - SWAP_POINT) / 0.04, 2));
+    const wipe = this.wipeLayers.length > 0;
+    // Wipe mode has no single swap moment, so the swap pulse / dip / refocus blur are off
+    const swapPulse = wipe ? 0 : Math.exp(-Math.pow((p - SWAP_POINT) / 0.04, 2));
 
     // 1. Tactile "inhale" while the glass enters, gentle release as it glides
     if (this.config.breathe && p > 0 && p < 0.7) {
@@ -476,7 +613,7 @@ export class OpticalPrismController {
     }
 
     // 2. Short soft dip exactly at the DOM swap (beneath max refraction + micro-blur)
-    if (p > SWAP_POINT - 0.09 && p < SWAP_POINT + 0.09) {
+    if (!wipe && p > SWAP_POINT - 0.09 && p < SWAP_POINT + 0.09) {
       const dip = Math.exp(-Math.pow((p - SWAP_POINT) / 0.024, 2));
       this.content.style.opacity = (1 - dip * 0.3).toFixed(3);
     } else if (this.content.style.opacity !== '') {
@@ -484,6 +621,11 @@ export class OpticalPrismController {
     }
 
     const lens = this.computeLens(p);
+
+    // 2b. Lens wipe: outgoing ahead of the glass, incoming behind it
+    if (wipe) {
+      this.applyWipe(lens, p);
+    }
 
     // 3. WebGL2 translucent glass, caustics, contact shadow and border glint
     const glintT = clamp((p - 0.62) / 0.34, 0, 1);
@@ -537,6 +679,7 @@ export class OpticalPrismController {
   }
 
   private finish(): void {
+    this.clearWipeLayers();
     this.disableFilter();
     this.card.style.transform = '';
     this.content.style.opacity = '';
@@ -555,6 +698,7 @@ export class OpticalPrismController {
 
   public cancel(): void {
     this.scheduler.stop();
+    this.clearWipeLayers();
     this.disableFilter();
     this.card.style.transform = '';
     this.content.style.opacity = '';
