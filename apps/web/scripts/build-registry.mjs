@@ -347,7 +347,7 @@ const signalItem = {
   title: 'Signal Lock',
   author: 'dentry-lab <https://lab.dentry.rocks>',
   description:
-    'Zero-dependency analog CRT signal relock: SVG horizontal-sync tear and R/B beam misconvergence over live DOM, collapse into a phosphor beam, damped spring lock-in, and WebGL2 scanlines with a V-sync sweep and rounded phosphor vignette.',
+    'Zero-dependency analog CRT signal relock: ragged SVG horizontal-sync tear with tear-following R/B fringes over live DOM, a false-start sag and collapse into a tilted, frayed phosphor beam, hunting lock-in, and a WebGL2 degauss afterglow with patchy scanlines.',
   dependencies: ['@dentryrocks/lab'],
   devDependencies: [],
   registryDependencies: [],
@@ -359,7 +359,7 @@ const signalItem = {
       content: SIGNAL_LOCK_WRAPPER,
     },
   ],
-  docs: 'Import { SignalLock } from "@/components/ui/signal-lock" and pass a changing `trigger` prop: the old picture loses sync and collapses into a phosphor beam, children swap invisibly at ~0.24, then the new state snaps into focus.',
+  docs: 'Import { SignalLock } from "@/components/ui/signal-lock" and pass a changing `trigger` prop: the old picture tears and collapses into a ragged phosphor beam, children swap invisibly at ~0.24, then the new state hunts for sync and the tube degausses.',
 };
 
 const prismItem = {

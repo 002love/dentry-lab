@@ -28,28 +28,44 @@ import {
 // ---------------------------------------------------------------------------
 /** Invisible DOM swap point — the raster is fully squeezed into the phosphor beam */
 const SWAP_P = 0.24;
+/** False start: the vertical deflection hiccups and recovers before it really gives up */
+const SAG_START = 0.07;
+const SAG_END = 0.142;
 /** Vertical collapse toward the beam starts */
-const COLLAPSE_START = 0.158;
+const COLLAPSE_START = 0.155;
 /** Raster fully squeezed (content hidden behind the beam until OPEN_START) */
 const COLLAPSE_FULL = 0.226;
-/** New content starts springing open from the beam (>= 1 frame after the swap commits) */
+/** New content starts opening from the beam (>= 1 frame after the swap commits) */
 const OPEN_START = 0.252;
 /** Vertical opening finished */
 const OPEN_END = 0.298;
-/** Tear + misconvergence converge to exactly 0 and the SVG filter is removed */
+/** Every lock-in hop has landed by here */
+const HUNT_END = 0.468;
+/** Tear + misconvergence are exactly 0 and the SVG filter is removed */
 const LOCK_ZERO = 0.52;
-/** Lock-in ends, phosphor afterglow begins */
+/** Lock-in ends, afterglow begins */
 const AFTERGLOW_START = 0.56;
+/** Degauss thump: the picture wobbles while purity blotches swirl (overlay mirrors this) */
+const DEGAUSS_START = 0.34;
+const DEGAUSS_END = 0.9;
 
 /** Shapes are authored against the 1450 ms nominal duration (seconds) */
 const NOMINAL_SEC = 1.45;
 /** Tear band re-jump period during sync loss (nominal seconds) */
 const JUMP_PERIOD_SEC = 0.048;
 
-/** Peak horizontal band tear at glitchStrength = 1 (CSS px) */
-const BAND_SHIFT_PX = 8;
-/** Peak R / B beam misconvergence at rgbSplit = 1 (CSS px, each direction) */
-const RGB_SHIFT_PX = 6;
+/** Peak band tear at glitchStrength = 1 (CSS px) */
+const BAND_SHIFT_PX = 7;
+/** Peak bend-wave (hook) amplitude at glitchStrength = 1 (CSS px) */
+const WAVE_SHIFT_PX = 4.5;
+/** Whole-picture horizontal hold drift / lock-in jump at glitchStrength = 1 (CSS px) */
+const HOLD_SHIFT_PX = 2.6;
+/** Vertical hold catch on lock-in (CSS px) */
+const VHOLD_PX = 5;
+/** Extra R / B displacement ratio at rgbSplit = 1: fringes follow the tear */
+const CHROMA_RATIO = 0.42;
+/** Uniform R / B misconvergence at rgbSplit = 1 (CSS px, each direction) */
+const RGB_SHIFT_PX = 2.2;
 /** Content scaleY at full collapse */
 const COLLAPSED_SCALE = 0.012;
 
@@ -63,20 +79,140 @@ function hash1(n: number): number {
   return s - Math.floor(s);
 }
 
-/**
- * Damped lock-in spring. `t` = nominal seconds since the picture starts opening.
- * bounce = 1 → exp(-t*9) * cos(t*44); bounce → 0 blends into a critically damped snap.
- */
-function lockSpring(t: number, bounce: number): number {
-  const b = clamp(bounce, 0, 1.5);
-  const osc = Math.exp(-t * 9) * Math.cos(t * 44);
-  const snap = Math.exp(-t * 20);
-  return b * osc + Math.max(0, 1 - b) * snap;
+function mulberry32(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
 }
 
-/** Quadrature (sin) companion of the spring, used for the tactile vertical overshoot */
-function lockSpringSin(t: number): number {
-  return Math.exp(-t * 9) * Math.sin(t * 44);
+/** One landing of the hunting sync: from `t` (nominal s after OPEN_START) the value is `v` */
+interface Hop {
+  t: number;
+  v: number;
+}
+
+/** Per-trigger randomness: every relock tears, tilts, hunts and degausses differently */
+interface RelockShape {
+  /** Beam line offset from the card's vertical center (fraction of card height) */
+  beamOffset: number;
+  /** Yoke twist of the squeezed raster at full collapse (degrees) */
+  tiltDeg: number;
+  /** False-start sag depth (fraction of height) */
+  sagAmp: number;
+  huntX: Hop[];
+  huntY: Hop[];
+  wobblePhase: number;
+  /** Degauss corner weights: TL, TR, BL, BR */
+  corners: [number, number, number, number];
+}
+
+/**
+ * Hunting sequence: the PLL overshoots and lands in a few uneven hops instead of a
+ * textbook spring. Magnitudes shrink irregularly, signs mostly alternate, the last hop
+ * lands on exactly 0.
+ */
+function buildHops(rand: () => number, count: number, windowSec: number): Hop[] {
+  const durs: number[] = [];
+  for (let i = 0; i < count; i++) {
+    durs.push(0.55 + rand() * 1.1);
+  }
+  const total = durs.reduce((sum, d) => sum + d, 0);
+  const span = windowSec * (0.78 + 0.22 * rand());
+  const hops: Hop[] = [{ t: 0, v: 1 }];
+  let t = 0;
+  let mag = 1;
+  let sign = 1;
+  for (let i = 0; i < count; i++) {
+    t += (durs[i] / total) * span;
+    if (i === count - 1) {
+      hops.push({ t, v: 0 });
+      break;
+    }
+    sign = rand() < 0.76 ? -sign : sign;
+    mag *= 0.3 + 0.38 * rand();
+    hops.push({ t, v: sign * mag });
+  }
+  return hops;
+}
+
+function buildShape(seed: number): RelockShape {
+  const rand = mulberry32(Math.floor(seed * 2147483647) ^ 0x51a7);
+  const window = (HUNT_END - OPEN_START) * NOMINAL_SEC;
+
+  // One dominant corner, one secondary, the rest barely touched — shuffled per trigger
+  const weights = [1, 0.45 + 0.35 * rand(), 0.08 + 0.2 * rand(), 0.05 * rand()];
+  for (let i = weights.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [weights[i], weights[j]] = [weights[j], weights[i]];
+  }
+
+  return {
+    beamOffset: (rand() - 0.5) * 0.15,
+    tiltDeg: (rand() < 0.5 ? -1 : 1) * (0.55 + 0.8 * rand()),
+    sagAmp: 0.035 + 0.045 * rand(),
+    huntX: buildHops(rand, 4 + Math.floor(rand() * 2), window),
+    huntY: buildHops(rand, 2 + Math.floor(rand() * 2), window * 0.7),
+    wobblePhase: rand() * Math.PI * 2,
+    corners: [weights[0], weights[1], weights[2], weights[3]],
+  };
+}
+
+interface HuntSample {
+  /** Signed offset, 1 = fully torn at the moment the picture opens */
+  v: number;
+  /** 0..1 impulse right after each landing */
+  jolt: number;
+  /** Index of the current hop (re-seeds which rows tear) */
+  index: number;
+}
+
+const HOP_EASE_SEC = 0.012;
+
+/**
+ * Samples the hunting lock-in at `t` nominal seconds after the picture opens.
+ * bounce = 1 → the full hop sequence; bounce → 0 blends into a clean critically damped
+ * snap; bounce > 1 exaggerates the later hops.
+ */
+function huntAt(hops: Hop[], t: number, bounce: number): HuntSample {
+  const b = clamp(bounce, 0, 1.5);
+  const gain = Math.max(1, b);
+  let v = hops[0].v;
+  let jolt = 0;
+  let index = 0;
+  for (let i = 1; i < hops.length; i++) {
+    const dt = t - hops[i].t;
+    if (dt < 0) break;
+    const prev = i === 1 ? hops[0].v : hops[i - 1].v * gain;
+    const next = hops[i].v * gain;
+    const delta = next - prev;
+    v += delta * smoothstep(0, HOP_EASE_SEC, dt);
+    jolt = Math.max(jolt, Math.min(1, Math.abs(delta)) * Math.exp(-dt / 0.035));
+    index = i;
+  }
+  // While a hop is held the picture still trembles a little — never frozen
+  if (index < hops.length - 1) {
+    v += 0.05 * Math.abs(v) * Math.sin(t * 157 + index * 2.1);
+  }
+  const snap = Math.exp(-t * 20);
+  return {
+    v: Math.min(b, 1) * v + Math.max(0, 1 - b) * snap,
+    jolt: Math.min(b, 1) * jolt,
+    index,
+  };
+}
+
+/** False-start sag (0..1 of shape.sagAmp): quick droop, slower uneven recovery */
+function sagAt(p: number): number {
+  if (p <= SAG_START || p >= SAG_END) return 0;
+  const u = (p - SAG_START) / (SAG_END - SAG_START);
+  if (u < 0.28) return smoothstep(0, 1, u / 0.28);
+  const r = (u - 0.28) / 0.72;
+  return (1 - smoothstep(0, 1, r)) * (1 + 0.25 * Math.sin(r * Math.PI * 3) * (1 - r));
 }
 
 /** Vertical collapse amount (0 = full raster, 1 = squeezed into the beam) */
@@ -138,9 +274,17 @@ export class SignalLockController {
   private activePalette: SignalPalette;
   private reducedMotionOverride: boolean | null = null;
   private seed = 0.37;
+  private shape: RelockShape = buildShape(0.37);
   private contentWidth = 456;
   private contentHeight = 442;
+  private contentLeft = -18;
+  private contentTop = -18;
   private cardInnerWidth = 420;
+  private cardInnerHeight = 406;
+  private cardWidth = 420;
+  private cardHeight = 406;
+  /** Inline transform-origin the host set before we started moving it around */
+  private initialOrigin = '';
   private lastStats: SignalFrameStats = {
     phase: 'idle',
     progress: 0,
@@ -155,6 +299,7 @@ export class SignalLockController {
   constructor(options: SignalLockOptions) {
     this.card = options.card;
     this.content = options.content;
+    this.initialOrigin = this.content.style.transformOrigin;
     if (options.canvas) {
       this.canvas = options.canvas;
       this.ownsCanvas = false;
@@ -300,9 +445,23 @@ export class SignalLockController {
     const contentW = this.content.offsetWidth || width;
     const contentH = this.content.offsetHeight || height;
     const innerW = this.card.clientWidth || width;
+    const innerH = this.card.clientHeight || height;
     this.contentWidth = contentW;
     this.contentHeight = contentH;
     this.cardInnerWidth = innerW;
+    this.cardInnerHeight = innerH;
+    this.cardWidth = width;
+    this.cardHeight = height;
+    if (this.content.offsetParent === this.card) {
+      this.contentLeft = this.content.offsetLeft;
+      this.contentTop = this.content.offsetTop;
+    } else {
+      // Called with transforms reset, so the rects are layout-true here
+      const cardRect = this.card.getBoundingClientRect();
+      const contentRect = this.content.getBoundingClientRect();
+      this.contentLeft = contentRect.left - cardRect.left - this.card.clientLeft;
+      this.contentTop = contentRect.top - cardRect.top - this.card.clientTop;
+    }
     this.svgFilter.setSize(contentW, contentH);
 
     if (this.autoDetectBg) {
@@ -353,8 +512,9 @@ export class SignalLockController {
     this.syncSize();
     this.activePalette = palette;
     this.swapped = false;
-    // Every relock tears differently
+    // Every relock tears, tilts, hunts and degausses differently
     this.seed = (this.seed + 0.6180339) % 1;
+    this.shape = buildShape(this.seed);
     this.fpsTracker.reset();
     this.canvas.style.opacity = '1';
 
@@ -408,30 +568,53 @@ export class SignalLockController {
     const glitch = clamp(glitchStrength, 0, 2);
     const split = clamp(rgbSplit, 0, 2);
     const bounce = clamp(snapBounce, 0, 1.5);
+    const shape = this.shape;
+    const tNom = p * NOMINAL_SEC;
 
     const c = collapseAt(p);
     const tLock = Math.max(0, p - OPEN_START) * NOMINAL_SEC;
-    const springSin = p >= OPEN_START ? lockSpringSin(tLock) : 0;
+    // Hard guarantee that everything has converged to exactly 0 at LOCK_ZERO
+    const lockFade = 1 - smoothstep(0.44, LOCK_ZERO, p);
+    const locking = p >= OPEN_START && p < LOCK_ZERO;
+    const hx: HuntSample = locking
+      ? huntAt(shape.huntX, tLock, bounce)
+      : { v: 0, jolt: 0, index: 0 };
+    const hy: HuntSample = locking
+      ? huntAt(shape.huntY, tLock, bounce)
+      : { v: 0, jolt: 0, index: 0 };
 
-    // 1. Raster "breathing" (HV sag on collapse, springy rebound on lock-in). It lives on
-    //    the picture, not the bezel: real tubes breathe inside a still frame, and an
-    //    animated ancestor transform makes Firefox re-rasterize the SVG filter every frame.
+    // 1. Picture geometry. The raster collapses toward an off-center, slightly twisted
+    //    line (never the exact middle), after a false start where it sags and recovers.
+    const sag = sagAt(p) * shape.sagAmp;
+    let scaleY = (1 - sag) * (1 - (1 - COLLAPSED_SCALE) * c);
+    if (locking) {
+      // V-hold catches with a slight stretch on each vertical hop
+      scaleY *= 1 + 0.012 * hy.v * lockFade;
+    }
+    const skewDeg = shape.tiltDeg * smoothstep(0.15, 1, c);
+
+    // Degauss thump: the raster wobbles inside the still frame and settles
     let rasterScale = 1;
-    if (breathe && p > 0 && p < AFTERGLOW_START) {
-      rasterScale = 1 - 0.006 * c + 0.0045 * Math.min(bounce, 1.2) * springSin;
+    let wobX = 0;
+    let wobY = 0;
+    if (breathe && p > 0 && p < DEGAUSS_END) {
+      rasterScale = 1 - 0.006 * c;
+      const tD = (p - DEGAUSS_START) * NOMINAL_SEC;
+      if (tD > 0) {
+        const amp =
+          Math.exp(-tD * 3.4) * smoothstep(0, 0.03, tD) * (1 - smoothstep(0.78, DEGAUSS_END, p));
+        const ph = shape.wobblePhase;
+        wobX = 0.9 * amp * Math.sin(tD * Math.PI * 2 * 7.3 + ph);
+        wobY = 0.45 * amp * Math.sin(tD * Math.PI * 2 * 4.1 + ph * 1.7);
+        rasterScale *= 1 + 0.0045 * amp * Math.sin(tD * Math.PI * 2 * 5.2 + ph * 0.6);
+      }
       // Never shrink the picture past its bleed, so the card surface never peeks through
       const minScale = Math.min(1, (this.cardInnerWidth + 3) / Math.max(1, this.contentWidth));
       rasterScale = Math.max(rasterScale, minScale);
     }
 
-    // 2. Vertical raster collapse into the phosphor beam & snap-open of the new content
-    let scaleY = 1;
     let opacity: number | null = null;
     if (p > COLLAPSE_START && p < OPEN_END + 0.04) {
-      scaleY = 1 - (1 - COLLAPSED_SCALE) * c;
-      if (p >= OPEN_START) {
-        scaleY *= 1 + 0.014 * Math.min(bounce, 1.5) * springSin;
-      }
       if (p < COLLAPSE_FULL) {
         opacity = (1 - 0.22 * c) * (1 - smoothstep(0.86, 1.0, c));
       } else if (p < OPEN_START) {
@@ -440,12 +623,80 @@ export class SignalLockController {
         opacity = smoothstep(0, 0.32, 1 - c);
       }
     }
+
+    // 2. SVG sync tear (bands + rolling bend) and tear-following R/B fringes
+    let bandPx = 0;
+    let wavePx = 0;
+    let tearSign = 1;
+    let rgbPx = 0;
+    let bandDy = 0;
+    let holdX = 0;
+    const wavePhase = tNom * 1.9 + this.seed * 3.7;
+    if (p < SWAP_P) {
+      const step = Math.floor(tNom / JUMP_PERIOD_SEC);
+      const s = step + this.seed * 97.0;
+      const lossAmp = smoothstep(0, 0.05, p) * (0.7 + 0.3 * smoothstep(0.06, 0.2, p));
+      bandPx = BAND_SHIFT_PX * glitch * lossAmp * (0.5 + 0.5 * hash1(s));
+      wavePx = WAVE_SHIFT_PX * glitch * lossAmp * (0.7 + 0.3 * Math.sin(tNom * 11 + this.seed * 20));
+      tearSign = hash1(s * 1.7 + 4.1) < 0.32 ? -1 : 1;
+      bandDy = (hash1(s * 2.3 + 9.2) - 0.5) * this.contentHeight * 0.9;
+      rgbPx = RGB_SHIFT_PX * split * smoothstep(0, 0.09, p) * (0.65 + 0.35 * hash1(s + 2.7));
+      holdX = HOLD_SHIFT_PX * glitch * lossAmp * (hash1(s * 3.1 + 1.9) - 0.5) * 1.2;
+    } else if (locking) {
+      // The torn pattern hunts with the sync: each hop re-tears different rows
+      const amp = hx.v * lockFade;
+      tearSign = amp < 0 ? -1 : 1;
+      bandPx = BAND_SHIFT_PX * glitch * 0.85 * Math.abs(amp);
+      wavePx = WAVE_SHIFT_PX * glitch * (0.25 * Math.abs(amp) + 0.5 * Math.exp(-tLock * 7)) * lockFade;
+      bandDy =
+        (hash1(this.seed * 53.1 + 1.3 + hx.index * 7.7) - 0.5) * this.contentHeight * 0.6;
+      rgbPx = RGB_SHIFT_PX * split * (0.6 * amp + 0.4 * Math.exp(-tLock * 6) * lockFade);
+      holdX = HOLD_SHIFT_PX * glitch * amp;
+    }
+
+    // Zero-jump budget: never pull transparent pixels from beyond the overscan bleed.
+    // The filter works in the content's local space, so measure the bleed left after the
+    // raster scale (local px) rather than the raw layout overscan.
     const sx = rasterScale;
     const sy = rasterScale * scaleY;
-    if (sx !== 1 || sy !== 1) {
-      this.content.style.transform = `scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`;
+    const chroma = CHROMA_RATIO * split;
+    const visibleOverscan = Math.max(
+      0,
+      this.contentWidth * 0.5 - this.cardInnerWidth / (2 * Math.max(0.5, sx))
+    );
+    const budget = Math.max(4, visibleOverscan - 1.5);
+    let tx = holdX + wobX;
+    const total = (bandPx + wavePx) * (1 + chroma) + Math.abs(rgbPx) + Math.abs(tx);
+    if (total > budget) {
+      const k = budget / total;
+      bandPx *= k;
+      wavePx *= k;
+      rgbPx *= k;
+      tx *= k;
+    }
+    const overscanY = Math.max(0, (this.contentHeight - this.cardInnerHeight) * 0.5);
+    const tyLimit = Math.max(2, overscanY - 1);
+    const ty = clamp(
+      VHOLD_PX * (0.4 + 0.6 * Math.min(glitch, 1)) * hy.v * lockFade + wobY,
+      -tyLimit,
+      tyLimit
+    );
+
+    // 3. Apply transform around the (off-center) beam point
+    const beamX = this.cardWidth * 0.5;
+    const beamY = this.cardHeight * (0.5 + shape.beamOffset);
+    const isIdentity =
+      sx === 1 && sy === 1 && skewDeg === 0 && Math.abs(tx) < 1e-4 && Math.abs(ty) < 1e-4;
+    if (!isIdentity) {
+      this.content.style.transformOrigin = `${(beamX - this.contentLeft).toFixed(1)}px ${(
+        beamY - this.contentTop
+      ).toFixed(1)}px`;
+      this.content.style.transform =
+        `translate(${tx.toFixed(2)}px, ${ty.toFixed(2)}px) ` +
+        `skewY(${skewDeg.toFixed(3)}deg) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`;
     } else if (this.content.style.transform !== '') {
       this.content.style.transform = '';
+      this.content.style.transformOrigin = this.initialOrigin;
     }
     if (opacity !== null) {
       this.content.style.opacity = opacity.toFixed(3);
@@ -453,53 +704,27 @@ export class SignalLockController {
       this.content.style.opacity = '';
     }
 
-    // 3. SVG horizontal sync tear + R/B beam misconvergence over the live DOM
-    let shiftPx = 0;
-    let rgbPx = 0;
-    let bandDy = 0;
-    if (p < SWAP_P) {
-      const step = Math.floor((p * NOMINAL_SEC) / JUMP_PERIOD_SEC);
-      const s = step + this.seed * 97.0;
-      const lossAmp = smoothstep(0, 0.05, p) * (0.7 + 0.3 * smoothstep(0.06, 0.2, p));
-      const jitter = 0.55 + 0.45 * hash1(s);
-      const sign = hash1(s * 1.7 + 4.1) < 0.32 ? -1 : 1;
-      shiftPx = BAND_SHIFT_PX * glitch * lossAmp * jitter * sign;
-      bandDy = (hash1(s * 2.3 + 9.2) - 0.5) * this.contentHeight * 0.9;
-      rgbPx =
-        RGB_SHIFT_PX * split * smoothstep(0, 0.09, p) * (0.82 + 0.18 * hash1(s + 2.7));
-    } else if (p < LOCK_ZERO) {
-      // Frozen tear pattern; the whole picture springs back into alignment
-      const spring = lockSpring(tLock, bounce) * (1 - smoothstep(0.44, LOCK_ZERO, p));
-      shiftPx = BAND_SHIFT_PX * glitch * 0.85 * spring;
-      rgbPx = RGB_SHIFT_PX * split * spring;
-      bandDy = (hash1(this.seed * 53.1 + 1.3) - 0.5) * this.contentHeight * 0.6;
-    }
-
-    // Zero-jump budget: never pull transparent pixels from beyond the overscan bleed.
-    // The filter works in the content's local space, so measure the bleed left after the
-    // raster scale (local px) rather than the raw layout overscan.
-    const visibleOverscan = Math.max(
-      0,
-      this.contentWidth * 0.5 - this.cardInnerWidth / (2 * Math.max(0.5, sx))
-    );
-    const budget = Math.max(4, visibleOverscan - 1.5);
-    const total = Math.abs(shiftPx) + Math.abs(rgbPx);
-    if (total > budget) {
-      const k = budget / total;
-      shiftPx *= k;
-      rgbPx *= k;
-    }
-
-    const filterActive =
-      p > 0.002 && p < LOCK_ZERO && (glitch > 0.01 || split > 0.01);
+    const filterActive = p > 0.002 && p < LOCK_ZERO && (glitch > 0.01 || split > 0.01);
     if (filterActive) {
       this.enableFilter();
-      this.svgFilter.update(shiftPx / SIGNAL_BAND_MAP_REACH, rgbPx, bandDy);
+      const mainPx = bandPx + wavePx;
+      this.svgFilter.update({
+        scale: (tearSign * mainPx) / SIGNAL_BAND_MAP_REACH,
+        chroma,
+        rgbDx: rgbPx,
+        bandDy,
+        bandMix: mainPx > 1e-4 ? bandPx / mainPx : 0.5,
+        wavePhase,
+      });
     } else {
       this.disableFilter();
     }
 
-    // 4. WebGL2 CRT overlay: scanlines, grain, collapse beam, V-sync sweep, phosphor rim
+    // 4. WebGL2 CRT overlay: grain, scanlines, ragged beam, persistence, degauss blotches
+    const slopeFull = Math.tan((shape.tiltDeg * Math.PI) / 180);
+    const slopeNow = Math.tan((skewDeg * Math.PI) / 180);
+    const originToTop = beamY - this.contentTop;
+    const originToBottom = this.contentTop + this.contentHeight - beamY;
     this.renderer.render({
       progress: p,
       time: timeSec,
@@ -511,12 +736,18 @@ export class SignalLockController {
       rgbSplit: split,
       collapse: c,
       seed: this.seed,
+      beam: [beamX + tx, beamY + ty, slopeNow, slopeFull],
+      band: [Math.max(1.2, originToTop * sy), Math.max(1.2, originToBottom * sy)],
+      sag: shape.sagAmp > 0 ? sag / 0.08 : 0,
+      jolt: Math.max(hx.jolt, hy.jolt * 0.6) * lockFade * Math.min(1, glitch + 0.3),
+      corners: shape.corners,
     });
   }
 
   private resetStyles(): void {
     this.disableFilter();
     this.content.style.transform = '';
+    this.content.style.transformOrigin = this.initialOrigin;
     this.content.style.opacity = '';
   }
 

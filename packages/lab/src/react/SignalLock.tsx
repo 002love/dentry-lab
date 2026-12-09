@@ -50,7 +50,7 @@ export interface SignalLockProps extends Partial<SignalLockConfig> {
   /**
    * Changing this value triggers a Signal Lock transition.
    * Previous children stay mounted while the picture loses sync and collapses into the
-   * phosphor beam, then swap invisibly at ~0.24 before the new content snaps into focus.
+   * phosphor beam, then swap invisibly at ~0.24 before the new content hunts for sync.
    */
   trigger?: unknown;
   /** Phosphor palette (default: 'pvm') */

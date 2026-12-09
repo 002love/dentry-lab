@@ -129,7 +129,7 @@ export function RecorderCard() {
 
 ### Signal Lock / CRT Relock
 
-A cinematic analog relock: horizontal sync tear and R/B beam misconvergence over the live DOM, a collapse into a thin phosphor beam, then a spring-loaded convergence snap with a V-sync sweep. Every element in the container, CTA included, goes through the relock.
+A cinematic analog relock that is never the same twice: a ragged horizontal sync tear with R/B fringes that follow it, a false-start sag, a collapse into a tilted, frayed phosphor beam, a lock-in that hunts for sync in uneven hops, and a degauss afterglow of colour-purity blotches. Every element in the container, CTA included, goes through the relock.
 
 ```tsx
 import { useState } from 'react';
