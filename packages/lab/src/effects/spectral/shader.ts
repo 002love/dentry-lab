@@ -457,8 +457,15 @@ void main() {
       ? exp(-sq(u / 1.35))
       : exp(-sq(u / 2.25));
 
+    // For the radial ring alongNorm = angle / PI wraps from +1 to -1 across the atan branch
+    // cut (the ray pointing left from the center), so every along-wave term must be periodic
+    // there: exactly one ramp cycle and one sine period per revolution, or that ray shows a seam.
+    bool radialRing = uOrigin > 2.5;
+    float alongHue = alongNorm * (radialRing ? 0.5 : 0.32);
+    float alongPhase = alongNorm * (radialRing ? PI : 3.1);
+
     // Oklab hue sweeps smoothly across the wave thickness AND organically along its width
-    float hueT = 0.32 * alongNorm
+    float hueT = alongHue
                + 0.38 * u
                + 0.46 * flowNoise
                + uTime * 0.12
@@ -466,7 +473,7 @@ void main() {
     vec3 bandCol = spectralRamp(hueT, uPalette);
     vec3 deepWakeCol = spectralRamp(hueT - 0.22, uPalette) * 0.72;
 
-    float silk = 0.84 + 0.16 * sin(alongNorm * 3.1 + flowNoise * 5.2 - uTime * 1.25);
+    float silk = 0.84 + 0.16 * sin(alongPhase + flowNoise * 5.2 - uTime * 1.25);
 
     // 1a. Deep velvety trailing mist behind the dome (holds the starry night-sky feel)
     float wakeMist = smoothstep(0.4, -0.3, u) * mistHalo;
