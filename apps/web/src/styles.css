@@ -484,7 +484,9 @@
   flex-shrink: 0;
 }
 
-.card-banner img {
+/* Direct child only: the cover image. Nested images (e.g. avatars in an
+   overlay) must keep their own sizing. */
+.card-banner > img {
   width: 100%;
   height: 100%;
   object-fit: cover;
