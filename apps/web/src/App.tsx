@@ -3,8 +3,8 @@ import type {
   DotWavePresetName,
   EmberBurnPresetName,
   LiquidMercuryPresetName,
-  SignalLockPresetName,
   OpticalPrismPresetName,
+  SignalLockPresetName,
   SpectralWavePresetName,
 } from '@dentryrocks/lab/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -17,9 +17,10 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { BayerDitherView } from '@/views/BayerDitherView';
 import { DotWaveView } from '@/views/DotWaveView';
 import { EmberBurnView } from '@/views/EmberBurnView';
+import { HomeView } from '@/views/HomeView';
 import { LiquidMercuryView } from '@/views/LiquidMercuryView';
-import { SignalLockView } from '@/views/SignalLockView';
 import { OpticalPrismView } from '@/views/OpticalPrismView';
+import { SignalLockView } from '@/views/SignalLockView';
 import { SpectralWaveView } from '@/views/SpectralWaveView';
 
 const PACKAGE_MANAGERS: readonly PackageManager[] = ['pnpm', 'npm', 'bun', 'yarn'];
@@ -37,33 +38,25 @@ function readStoredPm(): PackageManager {
   return 'pnpm';
 }
 
-function readInitialEffect(): EffectId {
-  if (typeof window === 'undefined') return 'dotwave';
+function parseEffectFromUrl(): EffectId | null {
+  if (typeof window === 'undefined') return null;
   const params = new URLSearchParams(window.location.search);
   const effect = params.get('effect');
-  if (effect === 'mercury' || effect === 'liquid-mercury') {
-    return 'mercury';
-  }
-  if (effect === 'ember' || effect === 'ember-burn') {
-    return 'ember';
-  }
-  if (effect === 'dither' || effect === 'bayer-dither') {
-    return 'dither';
-  }
-  if (effect === 'signal' || effect === 'signal-lock') {
-    return 'signal';
-  }
-  if (effect === 'prism' || effect === 'optical-prism') {
-    return 'prism';
-  }
-  if (effect === 'spectral' || effect === 'spectral-wave') {
-    return 'spectral';
-  }
+  if (!effect) return null;
+  if (effect === 'dotwave') return 'dotwave';
+  if (effect === 'mercury' || effect === 'liquid-mercury') return 'mercury';
+  if (effect === 'ember' || effect === 'ember-burn') return 'ember';
+  if (effect === 'dither' || effect === 'bayer-dither') return 'dither';
+  if (effect === 'signal' || effect === 'signal-lock') return 'signal';
+  if (effect === 'prism' || effect === 'optical-prism') return 'prism';
+  if (effect === 'spectral' || effect === 'spectral-wave') return 'spectral';
   return 'dotwave';
 }
 
 export function App() {
-  const [activeEffect, setActiveEffect] = useState<EffectId>(readInitialEffect);
+  const initialEffect = parseEffectFromUrl();
+  const [page, setPage] = useState<'home' | 'effect'>(initialEffect ? 'effect' : 'home');
+  const [activeEffect, setActiveEffect] = useState<EffectId>(initialEffect ?? 'spectral');
   const [stageTab, setStageTab] = useState<'preview' | 'code'>('preview');
   const [pm, setPm] = useState<PackageManager>(readStoredPm);
 
@@ -97,7 +90,13 @@ export function App() {
   // Sync browser back/forward with ?effect= param
   useEffect(() => {
     const onPopState = () => {
-      setActiveEffect(readInitialEffect());
+      const next = parseEffectFromUrl();
+      if (next) {
+        setPage('effect');
+        setActiveEffect(next);
+      } else {
+        setPage('home');
+      }
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
@@ -148,21 +147,32 @@ export function App() {
     [lockScrollSpy]
   );
 
+  const handleNavigateHome = useCallback(() => {
+    setPage('home');
+    setActiveSection('overview');
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('effect');
+      url.hash = '';
+      window.history.pushState({}, '', url.toString());
+    } catch {
+      // Ignore history API restrictions
+    }
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, []);
+
   const handleSelectEffect = useCallback(
     (effectId: EffectId, sectionId = 'overview') => {
-      const switching = effectId !== activeEffect;
+      const switching = page !== 'effect' || effectId !== activeEffect;
       if (switching) {
         lockScrollSpy();
+        setPage('effect');
         setActiveSection(sectionId);
         setActiveEffect(effectId);
         setStageTab('preview');
         try {
           const url = new URL(window.location.href);
-          if (effectId === 'dotwave') {
-            url.searchParams.delete('effect');
-          } else {
-            url.searchParams.set('effect', effectId);
-          }
+          url.searchParams.set('effect', effectId);
           window.history.pushState({}, '', url.toString());
         } catch {
           // Ignore history API restrictions
@@ -180,11 +190,12 @@ export function App() {
         scrollToSection(sectionId);
       }
     },
-    [activeEffect, lockScrollSpy, releaseScrollLock, scrollToSection]
+    [page, activeEffect, lockScrollSpy, releaseScrollLock, scrollToSection]
   );
 
-  // Deterministic scroll-spy picking the last section whose top passed threshold
+  // Deterministic scroll-spy for effect pages
   useEffect(() => {
+    if (page !== 'effect') return;
     const ids = ['overview', 'playground', 'installation', 'usage', 'api-reference'] as const;
     let rafId: number | null = null;
 
@@ -229,12 +240,6 @@ export function App() {
       }
     };
 
-    const onScrollEnd = () => {
-      if (scrollLockRef.current.locked) {
-        releaseScrollLock();
-      }
-    };
-
     const onUserScrollIntent = () => {
       if (scrollLockRef.current.locked) {
         releaseScrollLock();
@@ -243,19 +248,19 @@ export function App() {
 
     computeActive();
     window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('scrollend', onScrollEnd, { passive: true });
+    window.addEventListener('scrollend', onUserScrollIntent, { passive: true });
     window.addEventListener('resize', onScroll, { passive: true });
     window.addEventListener('wheel', onUserScrollIntent, { passive: true });
     window.addEventListener('touchmove', onUserScrollIntent, { passive: true });
     return () => {
       if (rafId !== null) window.cancelAnimationFrame(rafId);
       window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('scrollend', onScrollEnd);
+      window.removeEventListener('scrollend', onUserScrollIntent);
       window.removeEventListener('resize', onScroll);
       window.removeEventListener('wheel', onUserScrollIntent);
       window.removeEventListener('touchmove', onUserScrollIntent);
     };
-  }, [activeEffect, releaseScrollLock]);
+  }, [page, activeEffect, releaseScrollLock]);
 
   // Global Cmd/Ctrl+K shortcut
   useEffect(() => {
@@ -271,72 +276,58 @@ export function App() {
 
   const handleApplyDotWavePreset = useCallback(
     (preset: DotWavePresetName) => {
-      if (activeEffect !== 'dotwave') {
-        handleSelectEffect('dotwave', 'playground');
-      }
+      handleSelectEffect('dotwave', 'playground');
       setPendingDotWavePreset(preset);
     },
-    [activeEffect, handleSelectEffect]
+    [handleSelectEffect]
   );
 
   const handleApplyMercuryPreset = useCallback(
     (preset: LiquidMercuryPresetName) => {
-      if (activeEffect !== 'mercury') {
-        handleSelectEffect('mercury', 'playground');
-      }
+      handleSelectEffect('mercury', 'playground');
       setPendingMercuryPreset(preset);
     },
-    [activeEffect, handleSelectEffect]
+    [handleSelectEffect]
   );
 
   const handleApplyEmberPreset = useCallback(
     (preset: EmberBurnPresetName) => {
-      if (activeEffect !== 'ember') {
-        handleSelectEffect('ember', 'playground');
-      }
+      handleSelectEffect('ember', 'playground');
       setPendingEmberPreset(preset);
     },
-    [activeEffect, handleSelectEffect]
+    [handleSelectEffect]
   );
 
   const handleApplyDitherPreset = useCallback(
     (preset: BayerDitherPresetName) => {
-      if (activeEffect !== 'dither') {
-        handleSelectEffect('dither', 'playground');
-      }
+      handleSelectEffect('dither', 'playground');
       setPendingDitherPreset(preset);
     },
-    [activeEffect, handleSelectEffect]
+    [handleSelectEffect]
   );
 
   const handleApplySignalPreset = useCallback(
     (preset: SignalLockPresetName) => {
-      if (activeEffect !== 'signal') {
-        handleSelectEffect('signal', 'playground');
-      }
+      handleSelectEffect('signal', 'playground');
       setPendingSignalPreset(preset);
     },
-    [activeEffect, handleSelectEffect]
+    [handleSelectEffect]
   );
 
   const handleApplyPrismPreset = useCallback(
     (preset: OpticalPrismPresetName) => {
-      if (activeEffect !== 'prism') {
-        handleSelectEffect('prism', 'playground');
-      }
+      handleSelectEffect('prism', 'playground');
       setPendingPrismPreset(preset);
     },
-    [activeEffect, handleSelectEffect]
+    [handleSelectEffect]
   );
 
   const handleApplySpectralPreset = useCallback(
     (preset: SpectralWavePresetName) => {
-      if (activeEffect !== 'spectral') {
-        handleSelectEffect('spectral', 'playground');
-      }
+      handleSelectEffect('spectral', 'playground');
       setPendingSpectralPreset(preset);
     },
-    [activeEffect, handleSelectEffect]
+    [handleSelectEffect]
   );
 
   const consumeDotWavePreset = useCallback(() => setPendingDotWavePreset(null), []);
@@ -351,100 +342,128 @@ export function App() {
     <TooltipProvider delayDuration={220}>
       <div className="min-h-screen bg-background text-foreground">
         <SiteHeader
+          page={page}
+          mobileNavOpen={mobileNavOpen}
           onOpenMobileNav={() => setMobileNavOpen(true)}
           onOpenSearch={() => setSearchOpen(true)}
-          onNavigateHome={() => handleSelectEffect(activeEffect, 'overview')}
+          onNavigateHome={handleNavigateHome}
+          onNavigateEffects={() => handleSelectEffect(activeEffect, 'overview')}
         />
 
-        <div className="flex min-h-[calc(100dvh-3rem)]">
-          <SiteSidebar
-            activeEffect={activeEffect}
-            activeSection={activeSection}
-            onSelectEffect={handleSelectEffect}
-            onOpenSearch={() => setSearchOpen(true)}
-            mobileOpen={mobileNavOpen}
-            onCloseMobile={() => setMobileNavOpen(false)}
-          />
+        {page === 'home' ? (
+          <>
+            <main>
+              <HomeView
+                pm={pm}
+                onPmChange={setPm}
+                onSelectEffect={handleSelectEffect}
+              />
+            </main>
+            {mobileNavOpen ? (
+              <SiteSidebar
+                activeEffect={activeEffect}
+                activeSection={activeSection}
+                onNavigateHome={handleNavigateHome}
+                onSelectEffect={handleSelectEffect}
+                onOpenSearch={() => setSearchOpen(true)}
+                mobileOpen={mobileNavOpen}
+                onCloseMobile={() => setMobileNavOpen(false)}
+              />
+            ) : null}
+          </>
+        ) : (
+          <div className="mx-auto flex min-h-[calc(100dvh-3.5rem)] w-full max-w-[1280px] px-5 sm:px-8">
+            <SiteSidebar
+              activeEffect={activeEffect}
+              activeSection={activeSection}
+              onNavigateHome={handleNavigateHome}
+              onSelectEffect={handleSelectEffect}
+              onOpenSearch={() => setSearchOpen(true)}
+              mobileOpen={mobileNavOpen}
+              onCloseMobile={() => setMobileNavOpen(false)}
+            />
 
-          <main className="min-w-0 flex-1 px-4 pt-5 pb-16 sm:px-6 lg:px-8 lg:pt-6">
-            {activeEffect === 'dotwave' ? (
-              <DotWaveView
-                pm={pm}
-                onPmChange={setPm}
-                stageTab={stageTab}
-                onStageTabChange={setStageTab}
-                searchOpen={searchOpen}
-                pendingPreset={pendingDotWavePreset}
-                onConsumePendingPreset={consumeDotWavePreset}
-              />
-            ) : activeEffect === 'mercury' ? (
-              <LiquidMercuryView
-                pm={pm}
-                onPmChange={setPm}
-                stageTab={stageTab}
-                onStageTabChange={setStageTab}
-                searchOpen={searchOpen}
-                pendingPreset={pendingMercuryPreset}
-                onConsumePendingPreset={consumeMercuryPreset}
-              />
-            ) : activeEffect === 'prism' ? (
-              <OpticalPrismView
-                pm={pm}
-                onPmChange={setPm}
-                stageTab={stageTab}
-                onStageTabChange={setStageTab}
-                searchOpen={searchOpen}
-                pendingPreset={pendingPrismPreset}
-                onConsumePendingPreset={consumePrismPreset}
-              />
-            ) : activeEffect === 'spectral' ? (
-              <SpectralWaveView
-                pm={pm}
-                onPmChange={setPm}
-                stageTab={stageTab}
-                onStageTabChange={setStageTab}
-                searchOpen={searchOpen}
-                pendingPreset={pendingSpectralPreset}
-                onConsumePendingPreset={consumeSpectralPreset}
-              />
-            ) : activeEffect === 'ember' ? (
-              <EmberBurnView
-                pm={pm}
-                onPmChange={setPm}
-                stageTab={stageTab}
-                onStageTabChange={setStageTab}
-                searchOpen={searchOpen}
-                pendingPreset={pendingEmberPreset}
-                onConsumePendingPreset={consumeEmberPreset}
-              />
-            ) : activeEffect === 'dither' ? (
-              <BayerDitherView
-                pm={pm}
-                onPmChange={setPm}
-                stageTab={stageTab}
-                onStageTabChange={setStageTab}
-                searchOpen={searchOpen}
-                pendingPreset={pendingDitherPreset}
-                onConsumePendingPreset={consumeDitherPreset}
-              />
-            ) : (
-              <SignalLockView
-                pm={pm}
-                onPmChange={setPm}
-                stageTab={stageTab}
-                onStageTabChange={setStageTab}
-                searchOpen={searchOpen}
-                pendingPreset={pendingSignalPreset}
-                onConsumePendingPreset={consumeSignalPreset}
-              />
-            )}
-          </main>
-        </div>
+            <main id="top" className="min-w-0 flex-1 pt-7 pb-20 lg:pl-10 lg:pt-8">
+              {activeEffect === 'dotwave' ? (
+                <DotWaveView
+                  pm={pm}
+                  onPmChange={setPm}
+                  stageTab={stageTab}
+                  onStageTabChange={setStageTab}
+                  searchOpen={searchOpen}
+                  pendingPreset={pendingDotWavePreset}
+                  onConsumePendingPreset={consumeDotWavePreset}
+                />
+              ) : activeEffect === 'mercury' ? (
+                <LiquidMercuryView
+                  pm={pm}
+                  onPmChange={setPm}
+                  stageTab={stageTab}
+                  onStageTabChange={setStageTab}
+                  searchOpen={searchOpen}
+                  pendingPreset={pendingMercuryPreset}
+                  onConsumePendingPreset={consumeMercuryPreset}
+                />
+              ) : activeEffect === 'prism' ? (
+                <OpticalPrismView
+                  pm={pm}
+                  onPmChange={setPm}
+                  stageTab={stageTab}
+                  onStageTabChange={setStageTab}
+                  searchOpen={searchOpen}
+                  pendingPreset={pendingPrismPreset}
+                  onConsumePendingPreset={consumePrismPreset}
+                />
+              ) : activeEffect === 'spectral' ? (
+                <SpectralWaveView
+                  pm={pm}
+                  onPmChange={setPm}
+                  stageTab={stageTab}
+                  onStageTabChange={setStageTab}
+                  searchOpen={searchOpen}
+                  pendingPreset={pendingSpectralPreset}
+                  onConsumePendingPreset={consumeSpectralPreset}
+                />
+              ) : activeEffect === 'ember' ? (
+                <EmberBurnView
+                  pm={pm}
+                  onPmChange={setPm}
+                  stageTab={stageTab}
+                  onStageTabChange={setStageTab}
+                  searchOpen={searchOpen}
+                  pendingPreset={pendingEmberPreset}
+                  onConsumePendingPreset={consumeEmberPreset}
+                />
+              ) : activeEffect === 'dither' ? (
+                <BayerDitherView
+                  pm={pm}
+                  onPmChange={setPm}
+                  stageTab={stageTab}
+                  onStageTabChange={setStageTab}
+                  searchOpen={searchOpen}
+                  pendingPreset={pendingDitherPreset}
+                  onConsumePendingPreset={consumeDitherPreset}
+                />
+              ) : (
+                <SignalLockView
+                  pm={pm}
+                  onPmChange={setPm}
+                  stageTab={stageTab}
+                  onStageTabChange={setStageTab}
+                  searchOpen={searchOpen}
+                  pendingPreset={pendingSignalPreset}
+                  onConsumePendingPreset={consumeSignalPreset}
+                />
+              )}
+            </main>
+          </div>
+        )}
 
         <CommandSearch
           open={searchOpen}
           onOpenChange={setSearchOpen}
           activeEffect={activeEffect}
+          onNavigateHome={handleNavigateHome}
           onSelectEffect={handleSelectEffect}
           onOpenCodeTab={() => setStageTab('code')}
           onApplyDotWavePreset={handleApplyDotWavePreset}
