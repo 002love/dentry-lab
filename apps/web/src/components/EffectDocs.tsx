@@ -45,16 +45,16 @@ export function EffectDocs({
   const usageSnippet = STATIC_USAGE_SNIPPETS[registrySlug];
 
   return (
-    <div className="mt-16 space-y-16 lg:mt-20 lg:space-y-20">
+    <div className="mt-14 space-y-14 lg:mt-16 lg:space-y-16">
       {/* Installation */}
-      <section id="installation" className="scroll-mt-20 max-w-[820px] space-y-4">
+      <section id="installation" className="scroll-mt-20 space-y-4">
         <div className="space-y-1.5">
-          <h2 className="text-[20px] leading-[28px] font-semibold tracking-[-0.02em] text-foreground">
+          <h2 className="text-[20px] leading-[28px] font-medium tracking-[-0.025em] text-foreground">
             Installation
           </h2>
-          <p className="text-[14px] leading-[22px] text-muted-foreground">
+          <p className="max-w-[62ch] text-[14.5px] leading-[23px] text-muted-foreground">
             Add a thin React wrapper via the shadcn registry (installs{' '}
-            <code className="rounded-[5px] border border-border bg-muted px-1 py-px font-mono text-[12.5px] text-foreground">
+            <code className="rounded-[4px] border border-border bg-muted px-1.5 py-px font-mono text-[12.5px] text-foreground">
               @dentryrocks/lab
             </code>
             ), or install the package directly.
@@ -64,7 +64,7 @@ export function EffectDocs({
         <Tabs
           value={installTab}
           onValueChange={(v) => onInstallTabChange(v as 'cli' | 'package')}
-          className="overflow-hidden rounded-xl border border-border bg-card"
+          className="overflow-hidden rounded-[8px] border border-border bg-card"
         >
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-1.5 sm:h-11 sm:py-0">
             <TabsList aria-label="Installation method" className="h-9">
@@ -128,18 +128,18 @@ export function EffectDocs({
       </section>
 
       {/* Usage */}
-      <section id="usage" className="scroll-mt-20 max-w-[820px] space-y-4">
+      <section id="usage" className="scroll-mt-20 space-y-4">
         <div className="space-y-1.5">
-          <h2 className="text-[20px] leading-[28px] font-semibold tracking-[-0.02em] text-foreground">
+          <h2 className="text-[20px] leading-[28px] font-medium tracking-[-0.025em] text-foreground">
             Usage
           </h2>
-          <p className="text-[14px] leading-[22px] text-muted-foreground">
+          <p className="max-w-[62ch] text-[14.5px] leading-[23px] text-muted-foreground">
             Wrap any live DOM surface in{' '}
-            <code className="rounded-[5px] border border-border bg-muted px-1 py-px font-mono text-[12.5px] text-foreground">
+            <code className="rounded-[4px] border border-border bg-muted px-1.5 py-px font-mono text-[12.5px] text-foreground">
               {componentTag}
             </code>{' '}
             and increment{' '}
-            <code className="rounded-[5px] border border-border bg-muted px-1 py-px font-mono text-[12.5px] text-foreground">
+            <code className="rounded-[4px] border border-border bg-muted px-1.5 py-px font-mono text-[12.5px] text-foreground">
               trigger
             </code>{' '}
             on state change. Previous children stay mounted until the hidden midpoint swap.
@@ -170,28 +170,28 @@ export function EffectDocs({
 
       {/* API Reference */}
       <section id="api-reference" className="scroll-mt-20 space-y-5">
-        <div className="max-w-[820px] space-y-1.5">
-          <h2 className="text-[20px] leading-[28px] font-semibold tracking-[-0.02em] text-foreground">
+        <div className="space-y-1.5">
+          <h2 className="text-[20px] leading-[28px] font-medium tracking-[-0.025em] text-foreground">
             API Reference
           </h2>
-          <p className="text-[14px] leading-[22px] text-muted-foreground">
+          <p className="max-w-[62ch] text-[14.5px] leading-[23px] text-muted-foreground">
             Props accepted by{' '}
-            <code className="rounded-[5px] border border-border bg-muted px-1 py-px font-mono text-[12.5px] text-foreground">
+            <code className="rounded-[4px] border border-border bg-muted px-1.5 py-px font-mono text-[12.5px] text-foreground">
               {componentTag}
             </code>{' '}
             from{' '}
-            <code className="rounded-[5px] border border-border bg-muted px-1 py-px font-mono text-[12.5px] text-foreground">
+            <code className="rounded-[4px] border border-border bg-muted px-1.5 py-px font-mono text-[12.5px] text-foreground">
               @dentryrocks/lab/react
             </code>
             . Every visual option is mirrored in{' '}
-            <code className="rounded-[5px] border border-border bg-muted px-1 py-px font-mono text-[12.5px] text-foreground">
+            <code className="rounded-[4px] border border-border bg-muted px-1.5 py-px font-mono text-[12.5px] text-foreground">
               {factoryName}
             </code>
             .
           </p>
         </div>
 
-        <div className="hidden md:block overflow-hidden rounded-xl border border-border bg-card/50">
+        <div className="hidden md:block overflow-hidden rounded-[8px] border border-border bg-card/50">
           <table className="w-full table-fixed border-collapse text-left">
             <colgroup>
               <col className="w-[44%]" />
@@ -246,7 +246,7 @@ export function EffectDocs({
           </table>
         </div>
 
-        <dl className="md:hidden overflow-hidden rounded-xl border border-border bg-card/50 divide-y divide-border">
+        <dl className="md:hidden overflow-hidden rounded-[8px] border border-border bg-card/50 divide-y divide-border">
           {apiProps.map((row) => (
             <div key={row.prop} className="p-4 space-y-1.5">
               <div className="flex items-baseline justify-between gap-3">

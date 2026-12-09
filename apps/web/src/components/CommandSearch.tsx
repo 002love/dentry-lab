@@ -48,6 +48,7 @@ interface CommandSearchProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   activeEffect: EffectId;
+  onNavigateHome: () => void;
   onSelectEffect: (effectId: EffectId, sectionId?: string) => void;
   onOpenCodeTab: () => void;
   onApplyDotWavePreset: (preset: DotWavePresetName) => void;
@@ -73,6 +74,7 @@ export function CommandSearch({
   open,
   onOpenChange,
   activeEffect,
+  onNavigateHome,
   onSelectEffect,
   onOpenCodeTab,
   onApplyDotWavePreset,
@@ -118,6 +120,14 @@ export function CommandSearch({
                   : DOTWAVE_API_PROPS.length;
 
     return [
+      {
+        id: 'nav-overview',
+        group: 'Navigation',
+        label: 'Overview',
+        hint: 'Home page · all 7 effects',
+        icon: Layers,
+        action: () => onNavigateHome(),
+      },
       {
         id: 'effect-dotwave',
         group: 'Effects',
@@ -444,6 +454,7 @@ export function CommandSearch({
     ];
   }, [
     activeEffect,
+    onNavigateHome,
     onSelectEffect,
     onOpenCodeTab,
     onApplyDotWavePreset,

@@ -1,26 +1,28 @@
 @import "tailwindcss";
 
 @theme inline {
-  --color-background: #08090a;
+  --color-background: #0c0d0e;
   --color-foreground: #f4f4f5;
-  --color-card: #0d0e10;
+  --color-card: #121315;
   --color-card-foreground: #f4f4f5;
-  --color-stage: #121315;
-  --color-popover: #16171a;
+  --color-stage: #0e0f11;
+  --color-popover: #17181b;
   --color-popover-foreground: #f4f4f5;
   --color-primary: #f4f4f5;
-  --color-primary-foreground: #08090a;
+  --color-primary-foreground: #0c0d0e;
+  --color-action: #dafa9c;
+  --color-action-foreground: #0c0d0e;
   --color-secondary: #191a1d;
   --color-secondary-foreground: #f4f4f5;
-  --color-muted: #131416;
-  --color-muted-foreground: #9697a0;
-  --color-subtle: #80828b;
+  --color-muted: #141517;
+  --color-muted-foreground: #9b9da6;
+  --color-subtle: #82848e;
   --color-faint: #676972;
   --color-accent: #222328;
   --color-accent-foreground: #f4f4f5;
-  --color-border: rgba(255, 255, 255, 0.08);
-  --color-border-strong: rgba(255, 255, 255, 0.16);
-  --color-ring: rgba(255, 255, 255, 0.42);
+  --color-border: rgba(255, 255, 255, 0.09);
+  --color-border-strong: rgba(255, 255, 255, 0.18);
+  --color-ring: #dafa9c;
   --color-tok-type: #7cb0ff;
 
   --font-sans: 'Geist Variable', ui-sans-serif, -apple-system, BlinkMacSystemFont, sans-serif;
@@ -32,7 +34,7 @@
 @layer base {
   html {
     color-scheme: dark;
-    scroll-behavior: smooth;
+    scroll-behavior: auto;
     scroll-padding-top: 4.5rem;
     scrollbar-width: thin;
     scrollbar-color: #343434 transparent;
@@ -51,15 +53,11 @@
   }
 
   ::selection {
-    background: rgba(255, 186, 120, 0.25);
+    background: rgba(218, 250, 156, 0.24);
     color: #ffffff;
   }
 
   @media (prefers-reduced-motion: reduce) {
-    html {
-      scroll-behavior: auto;
-    }
-
     *,
     *::before,
     *::after {
@@ -69,7 +67,29 @@
   }
 }
 
-/* Tactile press feedback */
+/* Skip link: hidden off-flow until focused by keyboard */
+.skip-link {
+  position: absolute;
+  left: 16px;
+  top: 8px;
+  z-index: 60;
+  padding: 8px 14px;
+  border-radius: 6px;
+  background: var(--color-action);
+  color: var(--color-action-foreground);
+  font-size: 13px;
+  font-weight: 600;
+  transform: translateY(-200%);
+  transition: transform 150ms var(--ease-ui);
+}
+
+.skip-link:focus-visible {
+  transform: translateY(0);
+  outline: 2px solid var(--color-foreground);
+  outline-offset: 2px;
+}
+
+/* Taste-skill micro-interactions */
 .press {
   transition:
     color 150ms var(--ease-ui),
@@ -81,7 +101,37 @@
 }
 
 .press:not(:disabled):active {
-  transform: scale(0.96);
+  transform: scale(0.97);
+}
+
+.card-lift {
+  transition:
+    transform 200ms var(--ease-ui),
+    border-color 200ms var(--ease-ui),
+    background-color 200ms var(--ease-ui);
+}
+
+@media (hover: hover) {
+  .card-lift:hover {
+    transform: translateY(-2px);
+    border-color: var(--color-border-strong);
+  }
+}
+
+/* One-time hero entrance (respects reduced motion) */
+@keyframes heroEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.hero-enter {
+  animation: heroEnter 420ms var(--ease-ui) both;
 }
 
 /* Cross-fading blur/scale icon swap (Copy <-> Check) */
