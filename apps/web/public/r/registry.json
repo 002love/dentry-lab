@@ -71,7 +71,7 @@
       "name": "signal-lock",
       "type": "registry:ui",
       "title": "Signal Lock",
-      "description": "Zero-dependency analog CRT signal relock: SVG horizontal-sync tear and R/B beam misconvergence over live DOM, collapse into a phosphor beam, damped spring lock-in, and WebGL2 scanlines with a V-sync sweep and rounded phosphor vignette.",
+      "description": "Zero-dependency analog CRT signal relock: ragged SVG horizontal-sync tear with tear-following R/B fringes over live DOM, a false-start sag and collapse into a tilted, frayed phosphor beam, hunting lock-in, and a WebGL2 degauss afterglow with patchy scanlines.",
       "dependencies": [
         "@dentryrocks/lab"
       ],

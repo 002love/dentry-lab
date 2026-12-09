@@ -4,7 +4,7 @@
 
 - Playground: https://lab.dentry.rocks
 - Package: `@dentryrocks/lab` (MIT, 0 runtime dependencies, optional `react >= 18` peer dependency)
-- Effects: `DotWave` (halftone wave + RGB chromatic refraction), `LiquidMercury` (metaballs / ink / Voronoi liquid metal + convex glass droplet lensing), `EmberBurn` (smoldering carbon burn front + procedural GPU sparks + SVG convective heat haze), `BayerDither` (e-ink refresh: true ordered Bayer 8×8 / 4×4 dither mask + razor-thin scan beam + residual edge-pixel settle + stepped SVG line shift), `SignalLock` (CRT / oscilloscope relock: SVG h-sync tear + R/B beam misconvergence, phosphor beam collapse, spring-loaded convergence snap, scanlines + V-sync sweep), `OpticalPrism` (liquid-glass lens sweep: translucent WebGL2 crystal lens + live DOM SVG convex loupe with Cauchy RGB dispersion + crystal border glint)
+- Effects: `DotWave` (halftone wave + RGB chromatic refraction), `LiquidMercury` (metaballs / ink / Voronoi liquid metal + convex glass droplet lensing), `EmberBurn` (smoldering carbon burn front + procedural GPU sparks + SVG convective heat haze), `BayerDither` (e-ink refresh: true ordered Bayer 8×8 / 4×4 dither mask + razor-thin scan beam + residual edge-pixel settle + stepped SVG line shift), `SignalLock` (CRT / oscilloscope relock: ragged SVG h-sync tear + tear-following R/B fringes, collapse into a tilted frayed phosphor beam, hunting lock-in, degauss purity blotches + patchy scanlines), `OpticalPrism` (liquid-glass lens sweep: translucent WebGL2 crystal lens + live DOM SVG convex loupe with Cauchy RGB dispersion + crystal border glint)
 
 ## Install
 
