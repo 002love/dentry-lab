@@ -240,6 +240,12 @@ void evalSparkLayer(
       vec2 cellPos = cell + vec2(0.18 + 0.64 * h1.y + sway, 0.18 + 0.64 * h2.x);
       vec2 sparkPx = cellPos * cellSize + vec2(globalSway, t * riseSpeed);
 
+      // Early distance reject before evaluating lifecycle, flicker, and exponentials
+      vec2 delta = px - sparkPx;
+      delta.y *= 0.62; // slight vertical motion streak as spark rises
+      float d2 = dot(delta, delta);
+      if (d2 > 64.0) continue;
+
       // Determine spark screen UV so sparks awaken cleanly behind/near the burn front
       vec2 sparkUv = sparkPx / cssSize;
       float sparkDir = computeDirCoord(clamp(sparkUv, 0.0, 1.0), aspectNorm);
@@ -260,10 +266,6 @@ void evalSparkLayer(
       float flicker = mix(0.38, 1.0, flickWave * flickWave);
 
       // Smooth Gaussian micro-ember dot with subtle upward motion elongation (crisp cinder, not blurry bokeh)
-      vec2 delta = px - sparkPx;
-      delta.y *= 0.62; // slight vertical motion streak as spark rises
-      float d2 = dot(delta, delta);
-
       float radius = mix(0.95, 1.95, h2.x) * mix(0.55, 1.0, sqrt(life));
       float core = exp(-d2 / max(radius * radius * 0.42, 0.25));
       float halo = exp(-d2 / max(radius * radius * 2.15, 1.1)) * 0.28;

@@ -216,7 +216,10 @@ float evalMetaballRibbon(
     float d2 = dot(delta, delta);
     // Smooth Gaussian potential: gradient is 0 at center -> perfect rounded pillow dome!
     float rEff = baseR * mix(0.88, 1.18, visc);
-    potential += exp(-d2 / max(rEff * rEff, 1e-4));
+    float rEff2 = max(rEff * rEff, 1e-4);
+    if (d2 < rEff2 * 8.5) {
+      potential += exp(-d2 / rEff2);
+    }
   }
 
   // Subtle fluid connecting bridge along the wave spine controlled by viscosity
@@ -241,6 +244,9 @@ float evalInkRibbon(
   float visc,
   float sc
 ) {
+  float dCoord = computeDirCoord(uv, aspectNorm);
+  if (abs(dCoord - waveCenter) > 0.72) return 0.0;
+
   vec2 p = (uv - 0.5) * (cssSize / minDim) * (1.75 * sc);
   vec2 flow = uOrigin < 0.5 ? vec2(0.0, -t * 0.42) : vec2(0.0, t * 0.42);
 
@@ -253,7 +259,6 @@ float evalInkRibbon(
   float fluid = silkyFbm(p + warp + flow * 0.65);
   float secondary = silkyFbm(p * 1.45 - warp * 0.6 + vec2(4.2, -t * 0.32));
 
-  float dCoord = computeDirCoord(uv, aspectNorm);
   float organicEdge = (fluid - 0.5) * 0.30 + (secondary - 0.5) * 0.12;
   float dist = dCoord - waveCenter + organicEdge;
 
@@ -276,6 +281,12 @@ float evalVoronoiRibbon(
   float visc,
   float sc
 ) {
+  float dCoord = computeDirCoord(uv, aspectNorm);
+  float dist = dCoord - waveCenter;
+  float bandSigma = mix(0.13, 0.17, visc);
+  float bandEnv = exp(-sq(dist / bandSigma));
+  if (bandEnv < 0.001) return 0.0;
+
   vec2 p = (uv - 0.5) * (cssSize / minDim) * (3.1 * sc);
   vec2 flow = uOrigin < 0.5 ? vec2(0.0, -t * 0.38) : vec2(0.0, t * 0.38);
   vec2 q = p + flow;
@@ -293,15 +304,13 @@ float evalVoronoiRibbon(
       vec2 o = hash22(n + g);
       vec2 seed = 0.5 + 0.34 * sin(t * 0.95 + 6.2831 * o + vec2(0.0, 1.57));
       vec2 r = g + seed - f;
-      // Gaussian kernel on squared distance -> perfectly smooth rounded mercury beads!
-      cellSum += exp(-dot(r, r) * invSigma2);
+      float r2 = dot(r, r) * invSigma2;
+      if (r2 < 8.5) {
+        // Gaussian kernel on squared distance -> perfectly smooth rounded mercury beads!
+        cellSum += exp(-r2);
+      }
     }
   }
-
-  float dCoord = computeDirCoord(uv, aspectNorm);
-  float dist = dCoord - waveCenter;
-  float bandSigma = mix(0.13, 0.17, visc);
-  float bandEnv = exp(-sq(dist / bandSigma));
 
   // Coalesce smoothly in center of ribbon, break into discrete round Voronoi beads at edges
   return cellSum * bandEnv * 1.25;
@@ -507,6 +516,10 @@ void main() {
 
   float cardSdf = sdRoundedBox(px - cssSize * 0.5, cssSize * 0.5, uRadius);
   float cardClip = 1.0 - smoothstep(-0.75, 0.75, cardSdf);
+  if (cardClip <= 0.0005) {
+    fragColor = vec4(0.0);
+    return;
+  }
   float edgeDist = max(-cardSdf, 0.0);
 
   // =========================================================================
