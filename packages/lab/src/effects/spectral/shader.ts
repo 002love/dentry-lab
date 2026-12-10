@@ -356,6 +356,12 @@ float sparkleLayer(
   vec2 cell = floor(sp);
   vec2 local = fract(sp);
 
+  float r2 = max(radiusPx * radiusPx, 0.16);
+  float invR2 = 1.0 / r2;
+  bool hasCross = radiusPx >= 1.05;
+  // Beyond maxD2 both Gaussian core (< 0.0009) and cross arms (< 0.0003) are below 8-bit precision
+  float maxD2 = hasCross ? 144.0 : (7.0 * r2);
+
   float acc = 0.0;
   for (int oy = -1; oy <= 1; oy++) {
     for (int ox = -1; ox <= 1; ox++) {
@@ -364,16 +370,21 @@ float sparkleLayer(
       vec2 pos = vec2(float(ox), float(oy)) + 0.16 + 0.68 * rnd;
       vec2 diff = (local - pos) * cellPx;
       float d2 = dot(diff, diff);
+      if (d2 > maxD2) continue;
+
+      if (hash21(nb + vec2(17.1, seedOff * 3.1)) < 0.26) continue;
 
       float phase = hash21(nb + vec2(seedOff * 2.1, 9.7)) * TAU;
       float freq = 2.8 + 4.8 * hash21(nb + vec2(4.3, seedOff));
       float twinkle = 0.20 + 0.80 * sq(0.5 + 0.5 * sin(uTime * freq + phase));
-      float isLit = step(0.26, hash21(nb + vec2(17.1, seedOff * 3.1)));
 
-      float core = exp(-d2 / max(radiusPx * radiusPx, 0.16));
-      float starCross = exp(-abs(diff.x) * 1.65 - abs(diff.y) * 0.5) * 0.12
-                      + exp(-abs(diff.y) * 1.65 - abs(diff.x) * 0.5) * 0.12;
-      acc += (core + starCross * step(1.05, radiusPx)) * twinkle * isLit;
+      float core = exp(-d2 * invR2);
+      if (hasCross) {
+        float ax = abs(diff.x);
+        float ay = abs(diff.y);
+        core += (exp(-ax * 1.65 - ay * 0.5) + exp(-ay * 1.65 - ax * 0.5)) * 0.12;
+      }
+      acc += core * twinkle;
     }
   }
   return min(acc, 1.4);
@@ -406,7 +417,6 @@ void main() {
   vec2 uv = p / max(cssSize, vec2(1.0));
   // Smooth organic turbulence shared by the wave veil and the trailing edge wake
   float flowNoise = fbm2(uv * 2.5 + vec2(uSeed * 0.37, -uTime * 0.22));
-  float wakeNoise = fbm2(uv * 3.6 + vec2(-uTime * 0.18, uSeed * 0.71));
 
   float u = 10.0;
   float arrivalPos = 0.0;
@@ -524,6 +534,9 @@ void main() {
   if (rimAmt > 0.01 && uTailFade > 0.002) {
     // Only illuminate a border region once the wave actually reaches it (age >= -0.18)
     float wakeRise = smoothstep(-0.20, 0.06, age);
+    float wakeNoise = wakeRise > 0.001
+      ? fbm2(uv * 3.6 + vec2(-uTime * 0.18, uSeed * 0.71))
+      : 0.5;
     // Natural per-pixel exponential decay depending on how long ago the wave left this spot
     float decaySpan = 0.78 + 0.24 * (wakeNoise - 0.5);
     float wakeDecay = age > 0.0 ? exp(-age / decaySpan) : 1.0;

@@ -138,6 +138,7 @@ export class SvgEmberHeatFilter {
   private width = 368;
   private height = 442;
   private currentMapKind: 'band' | 'radial' = 'band';
+  private last: Record<string, string> = {};
 
   constructor(id = `eb-heat-filter-${Math.random().toString(36).slice(2, 8)}`) {
     this.id = id;
@@ -173,6 +174,10 @@ export class SvgEmberHeatFilter {
       in: 'heatShifted',
       in2: 'neutral',
       operator: 'over',
+      x: '0%',
+      y: '0%',
+      width: '100%',
+      height: '100%',
       result: 'dispMap',
     });
 
@@ -184,6 +189,12 @@ export class SvgEmberHeatFilter {
     this.feImage = feImage;
     this.feOffset = feOffset;
     this.dispMap = dispMap;
+  }
+
+  private setAttr(el: Element, key: string, attr: string, value: string): void {
+    if (this.last[key] === value) return;
+    el.setAttribute(attr, value);
+    this.last[key] = value;
   }
 
   private ensureMapKind(kind: 'band' | 'radial'): void {
@@ -204,10 +215,10 @@ export class SvgEmberHeatFilter {
     this.width = w;
     this.height = h;
     if (this.currentMapKind === 'band') {
-      this.feImage.setAttribute('x', '0');
-      this.feImage.setAttribute('y', '0');
-      this.feImage.setAttribute('width', String(w));
-      this.feImage.setAttribute('height', String(Math.round(h * 0.44)));
+      this.setAttr(this.feImage, 'ix', 'x', '0');
+      this.setAttr(this.feImage, 'iy', 'y', '0');
+      this.setAttr(this.feImage, 'iw', 'width', String(w));
+      this.setAttr(this.feImage, 'ih', 'height', String(Math.round(h * 0.44)));
     }
   }
 
@@ -225,10 +236,10 @@ export class SvgEmberHeatFilter {
     if (!originPoint && (origin === 'bottom' || origin === 'top')) {
       this.ensureMapKind('band');
       const bandH = Math.round(this.height * 0.44);
-      this.feImage.setAttribute('x', '0');
-      this.feImage.setAttribute('y', '0');
-      this.feImage.setAttribute('width', String(this.width));
-      this.feImage.setAttribute('height', String(bandH));
+      this.setAttr(this.feImage, 'ix', 'x', '0');
+      this.setAttr(this.feImage, 'iy', 'y', '0');
+      this.setAttr(this.feImage, 'iw', 'width', String(this.width));
+      this.setAttr(this.feImage, 'ih', 'height', String(bandH));
 
       // Place heat haze overlapping the filament and trailing into newly revealed live text
       const shiftedFront = frontPos - 0.06;
@@ -236,8 +247,8 @@ export class SvgEmberHeatFilter {
       const dy = yNorm * this.height - bandH * 0.5 + Math.cos(timeSec * 8.2) * 3.0;
       const dx = Math.sin(timeSec * 11.5) * 14.0 * Math.min(1.4, strength);
 
-      this.feOffset.setAttribute('dx', dx.toFixed(1));
-      this.feOffset.setAttribute('dy', dy.toFixed(1));
+      this.setAttr(this.feOffset, 'odx', 'dx', dx.toFixed(1));
+      this.setAttr(this.feOffset, 'ody', 'dy', dy.toFixed(1));
     } else {
       this.ensureMapKind('radial');
 
@@ -263,20 +274,20 @@ export class SvgEmberHeatFilter {
       const x = Math.round(cx - boxSize * 0.5);
       const y = Math.round(cy - boxSize * 0.5);
 
-      this.feImage.setAttribute('x', String(x));
-      this.feImage.setAttribute('y', String(y));
-      this.feImage.setAttribute('width', String(boxSize));
-      this.feImage.setAttribute('height', String(boxSize));
+      this.setAttr(this.feImage, 'ix', 'x', String(x));
+      this.setAttr(this.feImage, 'iy', 'y', String(y));
+      this.setAttr(this.feImage, 'iw', 'width', String(boxSize));
+      this.setAttr(this.feImage, 'ih', 'height', String(boxSize));
 
       const jitterX = Math.sin(timeSec * 10.5) * 5.0 * Math.min(1.4, strength);
       const jitterY = Math.cos(timeSec * 8.8) * 4.0 * Math.min(1.4, strength);
-      this.feOffset.setAttribute('dx', jitterX.toFixed(1));
-      this.feOffset.setAttribute('dy', jitterY.toFixed(1));
+      this.setAttr(this.feOffset, 'odx', 'dx', jitterX.toFixed(1));
+      this.setAttr(this.feOffset, 'ody', 'dy', jitterY.toFixed(1));
     }
 
     // Crisp hot-air shimmer amplitude (letters visibly waver like asphalt in heat while staying legible)
     const hazeScale = 12.5 * strength;
-    this.dispMap.setAttribute('scale', hazeScale.toFixed(2));
+    this.setAttr(this.dispMap, 's', 'scale', hazeScale.toFixed(2));
   }
 
   public destroy(): void {

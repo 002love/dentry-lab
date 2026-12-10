@@ -161,8 +161,10 @@ interface FilterVariant {
   filter: SVGFilterElement;
   id: string;
   feImage: SVGFEImageElement;
+  feOffset: SVGFEOffsetElement;
   dispMaps: SVGFEDisplacementMapElement[];
   origin: SpectralOrigin | null;
+  last: Record<string, string>;
 }
 
 export interface SpectralFilterFrame {
@@ -180,8 +182,10 @@ export interface SpectralFilterFrame {
 /**
  * Live-DOM liquid-glass dome refraction + crisp R/G/B chromatic aberration along the wave crest.
  *
- * Uses two lazily instantiated SVG filter variants (mono / rgb) with strict 100%
- * subregion clamping so downstream passes never inflate beyond the card bounds.
+ * Uses two lazily instantiated SVG filter variants (mono / rgb) with:
+ * - Strict 100% subregion clamping on `waveMap` so downstream passes never inflate beyond card bounds.
+ * - Fixed-size `feImage` + `feOffset` for directional sweeps so browsers cache the scaled bitmap.
+ * - Attribute diffing so unchanged DOM attributes never trigger redundant filter rebuilds.
  */
 export class SvgSpectralWaveFilter {
   private host: SvgFilterHost;
@@ -189,6 +193,8 @@ export class SvgSpectralWaveFilter {
   private variants = new Map<'mono' | 'rgb', FilterVariant>();
   private offsetX = 0;
   private offsetY = 0;
+  private contentWidth = 0;
+  private contentHeight = 0;
 
   constructor(id = `sw-wave-filter-${Math.random().toString(36).slice(2, 8)}`) {
     this.baseId = id;
@@ -201,6 +207,25 @@ export class SvgSpectralWaveFilter {
   public setContentOffset(offsetX: number, offsetY: number): void {
     this.offsetX = offsetX;
     this.offsetY = offsetY;
+  }
+
+  /** Card -> content wrapper bleed offset and content wrapper size in CSS px */
+  public setContentGeometry(
+    offsetX: number,
+    offsetY: number,
+    contentWidth: number,
+    contentHeight: number
+  ): void {
+    this.offsetX = offsetX;
+    this.offsetY = offsetY;
+    this.contentWidth = Math.max(0, contentWidth);
+    this.contentHeight = Math.max(0, contentHeight);
+  }
+
+  private setAttr(v: FilterVariant, el: Element, key: string, attr: string, value: string): void {
+    if (v.last[key] === value) return;
+    el.setAttribute(attr, value);
+    v.last[key] = value;
   }
 
   private getVariant(rgb: boolean): FilterVariant {
@@ -240,8 +265,14 @@ export class SvgSpectralWaveFilter {
       preserveAspectRatio: 'none',
       result: 'waveImg',
     });
-    const feCompMap = createSvgElement('feComposite', {
+    const feOffset = createSvgElement('feOffset', {
       in: 'waveImg',
+      dx: '0',
+      dy: '0',
+      result: 'waveShifted',
+    });
+    const feCompMap = createSvgElement('feComposite', {
+      in: 'waveShifted',
       in2: 'neutral',
       operator: 'over',
       x: '0%',
@@ -250,7 +281,7 @@ export class SvgSpectralWaveFilter {
       height: '100%',
       result: 'waveMap',
     });
-    filter.append(feFlood, feImage, feCompMap);
+    filter.append(feFlood, feImage, feOffset, feCompMap);
 
     const dispMaps: SVGFEDisplacementMapElement[] = [];
 
@@ -285,13 +316,18 @@ export class SvgSpectralWaveFilter {
       filter,
       id,
       feImage,
+      feOffset,
       dispMaps,
       origin: null,
+      last: {},
     };
   }
 
-  /** Updates the active filter variant for this frame and returns its DOM id. */
-  public update(frame: SpectralFilterFrame): string {
+  /**
+   * Updates the active filter variant for this frame and returns its DOM id,
+   * or `null` if the active wave band lies completely outside the content bounds.
+   */
+  public update(frame: SpectralFilterFrame): string | null {
     const rgb = frame.useRgb;
     const v = this.getVariant(rgb);
     const wave = frame.wave;
@@ -304,26 +340,49 @@ export class SvgSpectralWaveFilter {
     }
 
     const bw = Math.max(12, wave.bandWidth);
+    const contentW =
+      this.contentWidth > 0 ? this.contentWidth : frame.cardWidth + Math.max(0, this.offsetX * 2);
+    const contentH =
+      this.contentHeight > 0 ? this.contentHeight : frame.cardHeight + Math.max(0, this.offsetY * 2);
+
     let x = 0;
     let y = 0;
     let boxW = frame.cardWidth;
     let boxH = frame.cardHeight;
+
+    const padTrim = Math.max(0, (WAVE_PAD_UNITS - 0.05) * bw);
+    let activeX = 0;
+    let activeY = 0;
+    let activeW = contentW;
+    let activeH = contentH;
 
     if (wave.origin === 'bottom') {
       boxW = frame.cardWidth;
       boxH = WAVE_BOX_UNITS * bw;
       x = 0;
       y = wave.cy - (WAVE_PAD_UNITS + 1.6) * bw;
+      activeX = x + this.offsetX;
+      activeY = y + this.offsetY + padTrim;
+      activeW = boxW;
+      activeH = Math.max(0, boxH - padTrim * 2);
     } else if (wave.origin === 'top') {
       boxW = frame.cardWidth;
       boxH = WAVE_BOX_UNITS * bw;
       x = 0;
       y = wave.cy - (WAVE_BOX_UNITS - (WAVE_PAD_UNITS + 1.6)) * bw;
+      activeX = x + this.offsetX;
+      activeY = y + this.offsetY + padTrim;
+      activeW = boxW;
+      activeH = Math.max(0, boxH - padTrim * 2);
     } else if (wave.origin === 'left') {
       boxW = WAVE_BOX_UNITS * bw;
       boxH = frame.cardHeight;
       x = wave.cx - (WAVE_BOX_UNITS - (WAVE_PAD_UNITS + 1.6)) * bw;
       y = 0;
+      activeX = x + this.offsetX + padTrim;
+      activeY = y + this.offsetY;
+      activeW = Math.max(0, boxW - padTrim * 2);
+      activeH = boxH;
     } else {
       const r = Math.max(18, wave.radius);
       const side = r / RING_RADIUS_FRAC;
@@ -331,21 +390,48 @@ export class SvgSpectralWaveFilter {
       boxH = side;
       x = wave.cx - side * 0.5;
       y = wave.cy - side * 0.5;
+      activeX = x + this.offsetX;
+      activeY = y + this.offsetY;
+      activeW = side;
+      activeH = side;
     }
 
-    v.feImage.setAttribute('x', (x + this.offsetX).toFixed(1));
-    v.feImage.setAttribute('y', (y + this.offsetY).toFixed(1));
-    v.feImage.setAttribute('width', Math.max(1, boxW).toFixed(1));
-    v.feImage.setAttribute('height', Math.max(1, boxH).toFixed(1));
+    // Disable filter completely whenever the active band is outside the card bounds
+    if (
+      activeX + activeW <= 0 ||
+      activeX >= contentW ||
+      activeY + activeH <= 0 ||
+      activeY >= contentH
+    ) {
+      return null;
+    }
+
+    // For directional sweeps, keep feImage at fixed (0, 0, boxW, boxH) and move via feOffset
+    // so the browser caches the scaled displacement bitmap across frames.
+    if (wave.origin === 'center') {
+      this.setAttr(v, v.feImage, 'ix', 'x', (x + this.offsetX).toFixed(1));
+      this.setAttr(v, v.feImage, 'iy', 'y', (y + this.offsetY).toFixed(1));
+      this.setAttr(v, v.feImage, 'iw', 'width', Math.max(1, boxW).toFixed(1));
+      this.setAttr(v, v.feImage, 'ih', 'height', Math.max(1, boxH).toFixed(1));
+      this.setAttr(v, v.feOffset, 'odx', 'dx', '0');
+      this.setAttr(v, v.feOffset, 'ody', 'dy', '0');
+    } else {
+      this.setAttr(v, v.feImage, 'ix', 'x', '0');
+      this.setAttr(v, v.feImage, 'iy', 'y', '0');
+      this.setAttr(v, v.feImage, 'iw', 'width', Math.max(1, boxW).toFixed(1));
+      this.setAttr(v, v.feImage, 'ih', 'height', Math.max(1, boxH).toFixed(1));
+      this.setAttr(v, v.feOffset, 'odx', 'dx', (x + this.offsetX).toFixed(1));
+      this.setAttr(v, v.feOffset, 'ody', 'dy', (y + this.offsetY).toFixed(1));
+    }
 
     const rPx = frame.refractPx;
     if (rgb) {
       const dPx = frame.dispersionPx;
-      v.dispMaps[0].setAttribute('scale', (rPx + dPx).toFixed(1));
-      v.dispMaps[1].setAttribute('scale', rPx.toFixed(1));
-      v.dispMaps[2].setAttribute('scale', (rPx - dPx).toFixed(1));
+      this.setAttr(v, v.dispMaps[0], 's0', 'scale', (rPx + dPx).toFixed(1));
+      this.setAttr(v, v.dispMaps[1], 's1', 'scale', rPx.toFixed(1));
+      this.setAttr(v, v.dispMaps[2], 's2', 'scale', (rPx - dPx).toFixed(1));
     } else {
-      v.dispMaps[0].setAttribute('scale', rPx.toFixed(1));
+      this.setAttr(v, v.dispMaps[0], 's0', 'scale', rPx.toFixed(1));
     }
 
     return v.id;

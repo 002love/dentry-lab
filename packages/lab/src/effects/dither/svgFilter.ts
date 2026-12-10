@@ -138,6 +138,7 @@ export class SvgDitherScanFilter {
   private offsetX = 18;
   private offsetY = 18;
   private currentKind: MapKind | null = null;
+  private last: Record<string, string> = {};
 
   constructor(id = `bd-scan-filter-${Math.random().toString(36).slice(2, 8)}`) {
     this.id = id;
@@ -162,6 +163,10 @@ export class SvgDitherScanFilter {
       in: 'lineMap',
       in2: 'neutral',
       operator: 'over',
+      x: '0%',
+      y: '0%',
+      width: '100%',
+      height: '100%',
       result: 'dispMap',
     });
 
@@ -170,6 +175,12 @@ export class SvgDitherScanFilter {
     this.host.filter.append(feFlood, feImage, feComposite, dispMap);
     this.feImage = feImage;
     this.dispMap = dispMap;
+  }
+
+  private setAttr(el: Element, key: string, attr: string, value: string): void {
+    if (this.last[key] === value) return;
+    el.setAttribute(attr, value);
+    this.last[key] = value;
   }
 
   /**
@@ -193,11 +204,11 @@ export class SvgDitherScanFilter {
     this.feImage.setAttributeNS(XLINK_NS, 'xlink:href', url);
   }
 
-  private setRect(x: number, y: number, w: number, h: number): void {
-    this.feImage.setAttribute('x', x.toFixed(1));
-    this.feImage.setAttribute('y', y.toFixed(1));
-    this.feImage.setAttribute('width', Math.max(1, w).toFixed(1));
-    this.feImage.setAttribute('height', Math.max(1, h).toFixed(1));
+  private setImageRect(x: number, y: number, w: number, h: number): void {
+    this.setAttr(this.feImage, 'ix', 'x', x.toFixed(1));
+    this.setAttr(this.feImage, 'iy', 'y', y.toFixed(1));
+    this.setAttr(this.feImage, 'iw', 'width', Math.max(1, w).toFixed(1));
+    this.setAttr(this.feImage, 'ih', 'height', Math.max(1, h).toFixed(1));
   }
 
   public update(frame: DitherJitterFrame): void {
@@ -214,28 +225,28 @@ export class SvgDitherScanFilter {
       this.ensureKind('row');
       const yCard = direction === 'top' ? center : this.cardHeight - center;
       const y = this.offsetY + yCard - band + lineHop * STRIP_PX;
-      this.setRect(0, y, this.cardWidth + this.offsetX * 2, band * 2);
+      this.setImageRect(0, y, this.cardWidth + this.offsetX * 2, band * 2);
     } else if (direction === 'left') {
       this.ensureKind('column');
       const x = this.offsetX + center - band;
       const y = this.offsetY + lineHop * STRIP_PX;
-      this.setRect(x, y, band * 2, this.cardHeight);
+      this.setImageRect(x, y, band * 2, this.cardHeight);
     } else {
       this.ensureKind('ring');
       const radius = Math.max(4, center);
       const box = radius / 0.42;
       const cx = this.offsetX + this.cardWidth * 0.5;
       const cy = this.offsetY + this.cardHeight * 0.5 + lineHop * STRIP_PX;
-      this.setRect(cx - box * 0.5, cy - box * 0.5, box, box);
+      this.setImageRect(cx - box * 0.5, cy - box * 0.5, box, box);
     }
 
     // feDisplacementMap shifts by scale * (R - 0.5) -> ±scale/2 at full-range lines
     const scale = 2 * maxShiftPx * strength * sign;
-    this.dispMap.setAttribute('scale', scale.toFixed(2));
+    this.setAttr(this.dispMap, 's', 'scale', scale.toFixed(2));
   }
 
   public reset(): void {
-    this.dispMap.setAttribute('scale', '0');
+    this.setAttr(this.dispMap, 's', 'scale', '0');
   }
 
   public destroy(): void {
