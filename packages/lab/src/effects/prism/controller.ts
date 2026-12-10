@@ -411,7 +411,9 @@ export class OpticalPrismController {
       ox = cr.left - tr.left;
       oy = cr.top - tr.top;
     }
-    this.svgFilter.setContentOffset(ox, oy);
+    const cw = this.content.clientWidth || w + Math.max(0, ox * 2);
+    const ch = this.content.clientHeight || h + Math.max(0, oy * 2);
+    this.svgFilter.setContentGeometry(ox, oy, cw, ch);
 
     if (this.autoDetectBg) {
       this.bgColor = resolveElementBgColor(this.content);
@@ -672,7 +674,11 @@ export class OpticalPrismController {
         lensBlur,
         frosted: this.activeGlass === 'frosted',
       });
-      this.applyFilter(id);
+      if (id) {
+        this.applyFilter(id);
+      } else {
+        this.disableFilter();
+      }
     } else {
       this.disableFilter();
     }

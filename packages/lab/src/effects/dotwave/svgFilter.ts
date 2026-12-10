@@ -82,6 +82,7 @@ export class SvgWaveFilter {
   private dispB: SVGFEDisplacementMapElement;
   private width = 368;
   private height = 442;
+  private last: Record<string, string> = {};
 
   constructor(id = `dw-rgb-filter-${Math.random().toString(36).slice(2, 8)}`) {
     this.id = id;
@@ -117,6 +118,10 @@ export class SvgWaveFilter {
       in: 'waveShifted',
       in2: 'neutral',
       operator: 'over',
+      x: '0%',
+      y: '0%',
+      width: '100%',
+      height: '100%',
       result: 'dispMap',
     });
 
@@ -164,6 +169,12 @@ export class SvgWaveFilter {
     this.dispB = dispB;
   }
 
+  private setAttr(el: Element, key: string, attr: string, value: string): void {
+    if (this.last[key] === value) return;
+    el.setAttribute(attr, value);
+    this.last[key] = value;
+  }
+
   public setSize(width: number, height: number): void {
     const w = Math.max(1, Math.round(width));
     const h = Math.max(1, Math.round(height));
@@ -171,8 +182,8 @@ export class SvgWaveFilter {
     this.width = w;
     this.height = h;
     const bandH = Math.round(h * 0.72);
-    this.feImage.setAttribute('width', String(w));
-    this.feImage.setAttribute('height', String(bandH));
+    this.setAttr(this.feImage, 'iw', 'width', String(w));
+    this.setAttr(this.feImage, 'ih', 'height', String(bandH));
   }
 
   /**
@@ -200,12 +211,12 @@ export class SvgWaveFilter {
     }
 
     const dx = Math.sin(timeSec * 8.5) * 4.5 * intensity;
-    this.feOffset.setAttribute('dx', dx.toFixed(1));
-    this.feOffset.setAttribute('dy', dy.toFixed(1));
+    this.setAttr(this.feOffset, 'odx', 'dx', dx.toFixed(1));
+    this.setAttr(this.feOffset, 'ody', 'dy', dy.toFixed(1));
 
     const maxShift = 18.0 * intensity;
-    this.dispR.setAttribute('scale', (maxShift * 1.0).toFixed(2));
-    this.dispB.setAttribute('scale', (-maxShift * 1.1).toFixed(2));
+    this.setAttr(this.dispR, 'sr', 'scale', (maxShift * 1.0).toFixed(2));
+    this.setAttr(this.dispB, 'sb', 'scale', (-maxShift * 1.1).toFixed(2));
   }
 
   public destroy(): void {

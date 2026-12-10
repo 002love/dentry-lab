@@ -4,7 +4,11 @@
 [![license](https://img.shields.io/npm/l/@dentryrocks/lab?style=flat-square&color=111111)](https://github.com/002love/dentry-lab/blob/main/LICENSE)
 [![Socket Badge](https://socket.dev/api/badge/npm/package/@dentryrocks/lab)](https://socket.dev/npm/package/@dentryrocks/lab)
 
-Zero-dependency WebGL2 shader and procedural SVG transitions for live DOM elements. Interactive playground at [lab.dentry.rocks](https://lab.dentry.rocks).
+Zero-dependency WebGL2 shader and procedural SVG transitions for live DOM elements — **7 effects**, no `html2canvas`, no DOM snapshots. Interactive playground at [lab.dentry.rocks](https://lab.dentry.rocks).
+
+## Why Live DOM Shaders?
+
+Other transition libraries rasterize your DOM with `html2canvas` (slow, breaks web fonts, iframes, inputs, and text selection). `@dentryrocks/lab` renders WebGL2 + procedural SVG filters **over** your live DOM and swaps children at the hidden midpoint, keeping your UI interactive and accessible.
 
 ## Features
 
@@ -25,27 +29,59 @@ pnpm add @dentryrocks/lab
 Or add a thin React wrapper directly to `components/ui/` via the shadcn CLI (installs `@dentryrocks/lab`):
 
 ```bash
+pnpm dlx shadcn@latest add https://lab.dentry.rocks/r/spectral-wave.json
 pnpm dlx shadcn@latest add https://lab.dentry.rocks/r/dotwave.json
-pnpm dlx shadcn@latest add https://lab.dentry.rocks/r/liquid-mercury.json
+pnpm dlx shadcn@latest add https://lab.dentry.rocks/r/optical-prism.json
 pnpm dlx shadcn@latest add https://lab.dentry.rocks/r/ember-burn.json
+pnpm dlx shadcn@latest add https://lab.dentry.rocks/r/liquid-mercury.json
 pnpm dlx shadcn@latest add https://lab.dentry.rocks/r/bayer-dither.json
 pnpm dlx shadcn@latest add https://lab.dentry.rocks/r/signal-lock.json
-pnpm dlx shadcn@latest add https://lab.dentry.rocks/r/optical-prism.json
 ```
 
 ## Entry Points & Bundle Size
 
-All entry points are ESM with `"sideEffects": false` for full tree-shaking. Sizes below include required shared engine chunks (minified + gzip level 9):
+All entry points are tree-shakeable ESM with `"sideEffects": false`. Import a single effect to pay only for that shader + the shared WebGL2/SVG engine chunk (`22.53 kB` min / **6.47 kB gzip**):
 
-| Entry Point | Exports | Minified | Gzipped |
-| --- | --- | ---: | ---: |
-| `@dentryrocks/lab/dotwave` | DotWave controller, shader, SVG filter, presets | 43.71 kB | **13.12 kB** |
-| `@dentryrocks/lab/mercury` | LiquidMercury controller, shader, SVG filter, presets | 52.93 kB | **16.16 kB** |
-| `@dentryrocks/lab/dither` | BayerDither controller, shader, SVG line-shift filter, presets | 31.17 kB | **10.97 kB** |
-| `@dentryrocks/lab` | Full framework-agnostic core (both effects + engine) | 84.74 kB | **25.45 kB** |
-| `@dentryrocks/lab/react` | `"use client"` React components & hooks (both effects; tree-shakeable) | 96.12 kB | **27.55 kB** |
+| Entry Point | Exports | Effect Chunk (min) | Effect Chunk (gzip) | With Shared Engine (gzip) |
+| --- | --- | ---: | ---: | ---: |
+| `@dentryrocks/lab/dither` | BayerDither controller, shader, SVG line-shift filter, presets | 31.07 kB | **9.37 kB** | 15.84 kB |
+| `@dentryrocks/lab/dotwave` | DotWave controller, shader, SVG filter, presets | 36.07 kB | **10.33 kB** | 16.80 kB |
+| `@dentryrocks/lab/ember` | EmberBurn controller, shader, GPU sparks, SVG heat haze, presets | 41.23 kB | **11.94 kB** | 18.41 kB |
+| `@dentryrocks/lab/mercury` | LiquidMercury controller, shader, SVG droplet filter, presets | 45.72 kB | **13.24 kB** | 19.71 kB |
+| `@dentryrocks/lab/prism` | OpticalPrism controller, shader, SVG convex loupe, presets | 45.96 kB | **13.53 kB** | 20.00 kB |
+| `@dentryrocks/lab/signal` | SignalLock controller, shader, SVG h-sync tear filter, presets | 50.09 kB | **14.59 kB** | 21.06 kB |
+| `@dentryrocks/lab/spectral` | SpectralWave controller, Oklab shader, SVG chromatic wave filter, presets | 58.55 kB | **16.70 kB** | 23.17 kB |
+| `@dentryrocks/lab/react` | `"use client"` React components & hooks (tree-shakeable wrapper) | 68.62 kB | **6.28 kB** | + chosen effect(s) |
 
 ## Usage (React)
+
+### Spectral Wave (Oklab Iridescent Sweep)
+
+```tsx
+import { useState } from 'react';
+import { SpectralWave, SPECTRAL_WAVE_PRESETS } from '@dentryrocks/lab/react';
+
+export function PaymentCard() {
+  const [paid, setPaid] = useState(false);
+
+  return (
+    <SpectralWave
+      trigger={paid}
+      {...SPECTRAL_WAVE_PRESETS.prismVeil}
+      palette={paid ? 'emerald' : 'iridescent'} // 'iridescent' | 'emerald' | 'azure' | 'aurora'
+      origin="bottom" // 'bottom' | 'top' | 'left' | 'center'
+      bgColor="#161618"
+      borderRadius={26}
+    >
+      <button onClick={() => setPaid((v) => !v)}>
+        {paid ? 'Sent $1,250.00' : 'Pay $1,250.00'}
+      </button>
+    </SpectralWave>
+  );
+}
+```
+
+`SpectralWave` props: `palette` (`iridescent | emerald | azure | aurora`), `origin` (`bottom | top | left | center`), `originPoint` (`[x, y]` in `0..1` for radial launches from a pointer/button), `durationMs`, `intensity` (`0.4..1.8`), `dispersion` (`0..2`), `blur` (`0..2`), `sparkles` (`0..1`), `rimGlow` (`0..1`), `breathe`.
 
 ### DotWave
 
@@ -185,7 +221,7 @@ export function LensCard() {
 
 OpticalPrism config: `glass`, `shape`, `durationMs`, `refraction` (0..2), `dispersion` (0..2, `0` = single monochrome displacement pass), `thickness` (0.18..0.55 of the card height), `borderGlint` (0..1), `breathe`.
 
-For imperative control (`trigger`, `renderAt`, `cancel`, `getStats`), use `useDotWave()`, `useLiquidMercury()`, `useEmberBurn()`, `useBayerDither()`, `useSignalLock()`, or `useOpticalPrism()` with a `ref`.
+For imperative control (`trigger`, `renderAt`, `cancel`, `getStats`), use `useSpectralWave()`, `useDotWave()`, `useLiquidMercury()`, `useEmberBurn()`, `useBayerDither()`, `useSignalLock()`, or `useOpticalPrism()` with a `ref`.
 
 ## Usage (Vanilla JS/TS)
 
@@ -273,9 +309,27 @@ prism.trigger('crystal', () => {
 });
 ```
 
+```ts
+import { createSpectralWave, SPECTRAL_WAVE_PRESETS } from '@dentryrocks/lab/spectral';
+
+const spectral = createSpectralWave({
+  card: document.querySelector('#payment-card')!,
+  content: document.querySelector('#payment-content')!,
+  ...SPECTRAL_WAVE_PRESETS.prismVeil,
+  bgColor: '#161618',
+  borderRadius: 26,
+});
+
+spectral.trigger('emerald', () => {
+  // Swap DOM content as the Oklab spectral wave crosses the card
+});
+```
+
 ## Presets
 
-All effects include showcase presets (1.4–2.9s) and fast product-UI presets (0.9–0.95s):
+All effects include showcase presets (1.35–2.9s) and fast product-UI presets (0.9–0.95s):
+
+- **`SPECTRAL_WAVE_PRESETS`**: `azureSweep` (1350ms), `emeraldPulse` (1550ms), `prismVeil` (1650ms), `auroraMist` (1850ms)
 
 - **`DOTWAVE_PRESETS`**: `quickSwitch` (900ms), `monoMinimal` (2100ms), `auroraBurst` (2500ms), `prismDissolve` (2600ms), `solarWave` (2900ms)
 - **`LIQUID_MERCURY_PRESETS`**: `quickMelt` (950ms), `cobaltGlass` (2150ms), `quicksilver` (2200ms), `obsidianInk` (2300ms), `moltenGold` (2350ms)

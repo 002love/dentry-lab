@@ -167,6 +167,7 @@ export class SvgMercuryFilter {
   private width = 368;
   private height = 442;
   private currentMapKind: 'band' | 'radial' = 'band';
+  private last: Record<string, string> = {};
 
   constructor(id = `lm-glass-filter-${Math.random().toString(36).slice(2, 8)}`) {
     this.id = id;
@@ -202,6 +203,10 @@ export class SvgMercuryFilter {
       in: 'lensShifted',
       in2: 'neutral',
       operator: 'over',
+      x: '0%',
+      y: '0%',
+      width: '100%',
+      height: '100%',
       result: 'dispMap',
     });
 
@@ -251,6 +256,12 @@ export class SvgMercuryFilter {
     this.dispB = dispB;
   }
 
+  private setAttr(el: Element, key: string, attr: string, value: string): void {
+    if (this.last[key] === value) return;
+    el.setAttribute(attr, value);
+    this.last[key] = value;
+  }
+
   private ensureMapKind(kind: 'band' | 'radial'): void {
     if (this.currentMapKind === kind) return;
     this.currentMapKind = kind;
@@ -269,10 +280,10 @@ export class SvgMercuryFilter {
     this.width = w;
     this.height = h;
     if (this.currentMapKind === 'band') {
-      this.feImage.setAttribute('x', '0');
-      this.feImage.setAttribute('y', '0');
-      this.feImage.setAttribute('width', String(w));
-      this.feImage.setAttribute('height', String(Math.round(h * 0.56)));
+      this.setAttr(this.feImage, 'ix', 'x', '0');
+      this.setAttr(this.feImage, 'iy', 'y', '0');
+      this.setAttr(this.feImage, 'iw', 'width', String(w));
+      this.setAttr(this.feImage, 'ih', 'height', String(Math.round(h * 0.56)));
     }
   }
 
@@ -290,18 +301,18 @@ export class SvgMercuryFilter {
     if (origin === 'bottom' || origin === 'top') {
       this.ensureMapKind('band');
       const bandH = Math.round(this.height * 0.56);
-      this.feImage.setAttribute('x', '0');
-      this.feImage.setAttribute('y', '0');
-      this.feImage.setAttribute('width', String(this.width));
-      this.feImage.setAttribute('height', String(bandH));
+      this.setAttr(this.feImage, 'ix', 'x', '0');
+      this.setAttr(this.feImage, 'iy', 'y', '0');
+      this.setAttr(this.feImage, 'iw', 'width', String(this.width));
+      this.setAttr(this.feImage, 'ih', 'height', String(bandH));
 
       // WebGL uv.y=0 is bottom, DOM y=0 is top; shift slightly trailing into the revealed glass belly
       const yNorm = origin === 'bottom' ? 1.0 - (waveCenter - 0.03) : waveCenter - 0.03;
       const dy = yNorm * this.height - bandH * 0.5;
       const dx = Math.sin(timeSec * 3.2) * 10.0 * Math.min(1.25, strength);
 
-      this.feOffset.setAttribute('dx', dx.toFixed(1));
-      this.feOffset.setAttribute('dy', dy.toFixed(1));
+      this.setAttr(this.feOffset, 'odx', 'dx', dx.toFixed(1));
+      this.setAttr(this.feOffset, 'ody', 'dy', dy.toFixed(1));
     } else {
       this.ensureMapKind('radial');
       const maxDim = Math.max(this.width, this.height);
@@ -311,22 +322,22 @@ export class SvgMercuryFilter {
       const x = Math.round((this.width - boxSize) * 0.5);
       const y = Math.round((this.height - boxSize) * 0.5);
 
-      this.feImage.setAttribute('x', String(x));
-      this.feImage.setAttribute('y', String(y));
-      this.feImage.setAttribute('width', String(boxSize));
-      this.feImage.setAttribute('height', String(boxSize));
+      this.setAttr(this.feImage, 'ix', 'x', String(x));
+      this.setAttr(this.feImage, 'iy', 'y', String(y));
+      this.setAttr(this.feImage, 'iw', 'width', String(boxSize));
+      this.setAttr(this.feImage, 'ih', 'height', String(boxSize));
 
       const jitterX = Math.sin(timeSec * 3.0) * 3.5 * Math.min(1.2, strength);
       const jitterY = Math.cos(timeSec * 2.5) * 3.5 * Math.min(1.2, strength);
-      this.feOffset.setAttribute('dx', jitterX.toFixed(1));
-      this.feOffset.setAttribute('dy', jitterY.toFixed(1));
+      this.setAttr(this.feOffset, 'odx', 'dx', jitterX.toFixed(1));
+      this.setAttr(this.feOffset, 'ody', 'dy', jitterY.toFixed(1));
     }
 
     // Tactile convex water/glass lens magnification + subtle Cauchy dispersion
     const baseLens = 32.0 * strength;
-    this.dispR.setAttribute('scale', (baseLens * 1.09).toFixed(2));
-    this.dispG.setAttribute('scale', (baseLens * 1.0).toFixed(2));
-    this.dispB.setAttribute('scale', (baseLens * 0.91).toFixed(2));
+    this.setAttr(this.dispR, 'sr', 'scale', (baseLens * 1.09).toFixed(2));
+    this.setAttr(this.dispG, 'sg', 'scale', (baseLens * 1.0).toFixed(2));
+    this.setAttr(this.dispB, 'sb', 'scale', (baseLens * 0.91).toFixed(2));
   }
 
   public destroy(): void {

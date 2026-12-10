@@ -34,8 +34,10 @@ const TRAVEL_START = 0.08;
 const TRAVEL_END = 0.64;
 /** DOM swap fires at peak dome coverage + creamy localized blur (fully masks the swap) */
 const SWAP_POINT = 0.40;
-/** Max frame dt integrated per tick so a single React commit / GC pause never teleports the wave */
-const MAX_FRAME_DT_MS = 34;
+/** Max frame dt integrated per normal tick (10 FPS floor; avoids slow-mo on mobile while preventing tab-switch jumps) */
+const MAX_FRAME_DT_MS = 100;
+/** Tighter dt clamp used ONLY on the single tick after `onSwap` so a React commit never teleports the wave */
+const MAX_SWAP_FRAME_DT_MS = 34;
 
 /**
  * Wave wipe: the spectral dome itself is the old -> new boundary. Outgoing layers stay
@@ -108,12 +110,15 @@ function createBlurOverlay(card: HTMLElement, beforeNode: Node): HTMLDivElement 
   el.setAttribute('aria-hidden', 'true');
   el.setAttribute('data-spectral-blur', 'wave');
   el.style.position = 'absolute';
-  el.style.inset = '0';
+  el.style.top = '0';
+  el.style.left = '0';
+  el.style.width = '100%';
+  el.style.height = '100%';
   el.style.zIndex = '2';
   el.style.pointerEvents = 'none';
   el.style.borderRadius = 'inherit';
   el.style.display = 'none';
-  el.style.willChange = 'backdrop-filter';
+  el.style.willChange = 'transform';
   if (beforeNode.parentNode === card) {
     card.insertBefore(el, beforeNode);
   } else {
@@ -122,35 +127,13 @@ function createBlurOverlay(card: HTMLElement, beforeNode: Node): HTMLDivElement 
   return el;
 }
 
-function setMaskedBackdropBlur(
-  el: HTMLDivElement,
-  blurPx: number,
-  maskGradient: string,
-  opacity: number
-): void {
-  if (blurPx <= 0.1 || opacity <= 0.01) {
-    if (el.style.display !== 'none') {
-      el.style.display = 'none';
-      el.style.backdropFilter = '';
-      el.style.setProperty('-webkit-backdrop-filter', '');
-      el.style.maskImage = '';
-      el.style.setProperty('-webkit-mask-image', '');
-      el.style.opacity = '0';
-    }
-    return;
-  }
-
-  // Quantize to 0.25px to minimize GPU layer reallocations while staying visually continuous
-  const qBlur = Math.round(blurPx * 4) / 4;
-  const filterStr = `blur(${qBlur}px)`;
-  if (el.style.display !== 'block') {
-    el.style.display = 'block';
-  }
-  el.style.backdropFilter = filterStr;
-  el.style.setProperty('-webkit-backdrop-filter', filterStr);
-  el.style.maskImage = maskGradient;
-  el.style.setProperty('-webkit-mask-image', maskGradient);
-  el.style.opacity = clamp(opacity, 0, 1).toFixed(2);
+interface StaticBandMaskInfo {
+  key: string;
+  bandW: number;
+  bandH: number;
+  offsetX: number;
+  offsetY: number;
+  mask: string;
 }
 
 /**
@@ -162,7 +145,9 @@ function buildWaveBlurMask(
   wave: SpectralWaveGeometry,
   cardW: number,
   cardH: number,
-  swapPulse: number
+  swapPulse: number,
+  originShiftX = 0,
+  originShiftY = 0
 ): string {
   const bw = Math.max(24, wave.bandWidth);
   // Smoothly blooms slightly wider right at the swap peak, then tightens as the wave clears
@@ -182,7 +167,7 @@ function buildWaveBlurMask(
     const r3 = r + aheadCore;
     const r4 = r + aheadMid;
     const r5 = r + aheadOuter;
-    return `radial-gradient(circle at ${Math.round(wave.cx)}px ${Math.round(wave.cy)}px, transparent ${Math.round(r0)}px, rgba(0,0,0,0.22) ${Math.round(r1)}px, rgba(0,0,0,0.88) ${Math.round(r2)}px, #000 ${Math.round(r3)}px, rgba(0,0,0,0.38) ${Math.round(r4)}px, transparent ${Math.round(r5)}px)`;
+    return `radial-gradient(circle at ${Math.round(wave.cx - originShiftX)}px ${Math.round(wave.cy - originShiftY)}px, transparent ${Math.round(r0)}px, rgba(0,0,0,0.22) ${Math.round(r1)}px, rgba(0,0,0,0.88) ${Math.round(r2)}px, #000 ${Math.round(r3)}px, rgba(0,0,0,0.38) ${Math.round(r4)}px, transparent ${Math.round(r5)}px)`;
   }
 
   if (wave.origin === 'bottom' || wave.origin === 'top') {
@@ -197,7 +182,7 @@ function buildWaveBlurMask(
     const p2 = clamp(((domeR - backCore) / maxR) * 100, p1 + 0.2, 99.4);
     const p3 = clamp(((domeR + aheadCore) / maxR) * 100, p2 + 0.2, 99.6);
     const p4 = clamp(((domeR + aheadMid) / maxR) * 100, p3 + 0.2, 99.8);
-    return `radial-gradient(${Math.round(scaleX)}px ${Math.round(maxR)}px at ${Math.round(wave.cx)}px ${Math.round(anchorY)}px, transparent ${p0.toFixed(1)}%, rgba(0,0,0,0.22) ${p1.toFixed(1)}%, rgba(0,0,0,0.9) ${p2.toFixed(1)}%, #000 ${p3.toFixed(1)}%, rgba(0,0,0,0.38) ${p4.toFixed(1)}%, transparent 100%)`;
+    return `radial-gradient(${Math.round(scaleX)}px ${Math.round(maxR)}px at ${Math.round(wave.cx - originShiftX)}px ${Math.round(anchorY - originShiftY)}px, transparent ${p0.toFixed(1)}%, rgba(0,0,0,0.22) ${p1.toFixed(1)}%, rgba(0,0,0,0.9) ${p2.toFixed(1)}%, #000 ${p3.toFixed(1)}%, rgba(0,0,0,0.38) ${p4.toFixed(1)}%, transparent 100%)`;
   }
 
   // 'left' -> curved vertical dome sweeping left -> right
@@ -212,7 +197,76 @@ function buildWaveBlurMask(
   const p2 = clamp(((domeR - backCore) / maxR) * 100, p1 + 0.2, 99.4);
   const p3 = clamp(((domeR + aheadCore) / maxR) * 100, p2 + 0.2, 99.6);
   const p4 = clamp(((domeR + aheadMid) / maxR) * 100, p3 + 0.2, 99.8);
-  return `radial-gradient(${Math.round(maxR)}px ${Math.round(scaleY)}px at ${Math.round(anchorX)}px ${Math.round(wave.cy)}px, transparent ${p0.toFixed(1)}%, rgba(0,0,0,0.22) ${p1.toFixed(1)}%, rgba(0,0,0,0.9) ${p2.toFixed(1)}%, #000 ${p3.toFixed(1)}%, rgba(0,0,0,0.38) ${p4.toFixed(1)}%, transparent 100%)`;
+  return `radial-gradient(${Math.round(maxR)}px ${Math.round(scaleY)}px at ${Math.round(anchorX - originShiftX)}px ${Math.round(wave.cy - originShiftY)}px, transparent ${p0.toFixed(1)}%, rgba(0,0,0,0.22) ${p1.toFixed(1)}%, rgba(0,0,0,0.9) ${p2.toFixed(1)}%, #000 ${p3.toFixed(1)}%, rgba(0,0,0,0.38) ${p4.toFixed(1)}%, transparent 100%)`;
+}
+
+/**
+ * Computes a static-mask band box for directional wipe sweeps (swapPulse === 0).
+ * Because the gradient shape never changes across the sweep, the mask bitmap is
+ * rasterized ONCE and simply translated each frame via GPU `translate3d`.
+ */
+function buildStaticDirectionalBandMask(
+  wave: SpectralWaveGeometry,
+  cardW: number,
+  cardH: number
+): StaticBandMaskInfo {
+  const bw = Math.max(24, wave.bandWidth);
+  const aheadOuter = bw * 1.85;
+  const aheadMid = bw * 1.05;
+  const aheadCore = bw * 0.42;
+  const backCore = bw * 0.58;
+  const backMid = bw * 1.25;
+  const backOuter = bw * 2.15;
+  const key = `${wave.origin}:${Math.round(cardW)}:${Math.round(cardH)}:${bw.toFixed(1)}:${wave.arch.toFixed(1)}`;
+
+  if (wave.origin === 'bottom' || wave.origin === 'top') {
+    const domeR = clamp(Math.max(wave.arch * 5.2, cardH * 0.62), cardH * 0.55, cardH * 1.45);
+    const rxBase = cardW * 0.96;
+    const maxR = domeR + aheadOuter;
+    const scaleX = (rxBase / domeR) * maxR;
+    const innerR = Math.max(0, domeR - backOuter);
+    const innerRx = (rxBase / domeR) * innerR;
+    const halfW = cardW * 0.5;
+    const innerEdgeY =
+      innerRx > halfW ? innerR * Math.sqrt(Math.max(0, 1 - Math.pow(halfW / innerRx, 2))) : 0;
+
+    const p0 = clamp(((domeR - backOuter) / maxR) * 100, 0, 99.0);
+    const p1 = clamp(((domeR - backMid) / maxR) * 100, p0 + 0.2, 99.2);
+    const p2 = clamp(((domeR - backCore) / maxR) * 100, p1 + 0.2, 99.4);
+    const p3 = clamp(((domeR + aheadCore) / maxR) * 100, p2 + 0.2, 99.6);
+    const p4 = clamp(((domeR + aheadMid) / maxR) * 100, p3 + 0.2, 99.8);
+
+    const offsetY = wave.origin === 'bottom' ? -aheadOuter - 2 : -(domeR - innerEdgeY) - 2;
+    const bandH = Math.ceil(aheadOuter + (domeR - innerEdgeY) + 4);
+    const localAnchorY = (wave.origin === 'bottom' ? domeR : -domeR) - offsetY;
+
+    const mask = `radial-gradient(${Math.round(scaleX)}px ${Math.round(maxR)}px at ${Math.round(wave.cx)}px ${Math.round(localAnchorY)}px, transparent ${p0.toFixed(1)}%, rgba(0,0,0,0.22) ${p1.toFixed(1)}%, rgba(0,0,0,0.9) ${p2.toFixed(1)}%, #000 ${p3.toFixed(1)}%, rgba(0,0,0,0.38) ${p4.toFixed(1)}%, transparent 100%)`;
+    return { key, bandW: Math.ceil(cardW), bandH, offsetX: 0, offsetY, mask };
+  }
+
+  // 'left'
+  const domeR = clamp(Math.max(wave.arch * 5.2, cardW * 0.62), cardW * 0.55, cardW * 1.45);
+  const ryBase = cardH * 0.96;
+  const maxR = domeR + aheadOuter;
+  const scaleY = (ryBase / domeR) * maxR;
+  const innerR = Math.max(0, domeR - backOuter);
+  const innerRy = (ryBase / domeR) * innerR;
+  const halfH = cardH * 0.5;
+  const innerEdgeX =
+    innerRy > halfH ? innerR * Math.sqrt(Math.max(0, 1 - Math.pow(halfH / innerRy, 2))) : 0;
+
+  const p0 = clamp(((domeR - backOuter) / maxR) * 100, 0, 99.0);
+  const p1 = clamp(((domeR - backMid) / maxR) * 100, p0 + 0.2, 99.2);
+  const p2 = clamp(((domeR - backCore) / maxR) * 100, p1 + 0.2, 99.4);
+  const p3 = clamp(((domeR + aheadCore) / maxR) * 100, p2 + 0.2, 99.6);
+  const p4 = clamp(((domeR + aheadMid) / maxR) * 100, p3 + 0.2, 99.8);
+
+  const offsetX = -(domeR - innerEdgeX) - 2;
+  const bandW = Math.ceil(aheadOuter + (domeR - innerEdgeX) + 4);
+  const localAnchorX = -domeR - offsetX;
+
+  const mask = `radial-gradient(${Math.round(maxR)}px ${Math.round(scaleY)}px at ${Math.round(localAnchorX)}px ${Math.round(wave.cy)}px, transparent ${p0.toFixed(1)}%, rgba(0,0,0,0.22) ${p1.toFixed(1)}%, rgba(0,0,0,0.9) ${p2.toFixed(1)}%, #000 ${p3.toFixed(1)}%, rgba(0,0,0,0.38) ${p4.toFixed(1)}%, transparent 100%)`;
+  return { key, bandW, bandH: Math.ceil(cardH), offsetX, offsetY: 0, mask };
 }
 
 export class SpectralWaveController {
@@ -249,6 +303,17 @@ export class SpectralWaveController {
   private reducedMotionOverride: boolean | null = null;
   private wipeLayers: WipeLayer[] = [];
   private seedOffset = 0.7;
+  private blurVisible = false;
+  private blurFilterStr = '';
+  private blurMaskStr = '';
+  private blurOpacityStr = '';
+  private blurWidthStr = '';
+  private blurHeightStr = '';
+  private blurTransformStr = '';
+  private blurBorderRadius = true;
+  private staticBandCache: StaticBandMaskInfo | null = null;
+  private lastProgress = 0;
+  private lastDeltaMs = 16.67;
   private lastStats: SpectralFrameStats = {
     phase: 'idle',
     progress: 0,
@@ -399,6 +464,13 @@ export class SpectralWaveController {
   }
 
   public getLastStats(): SpectralFrameStats {
+    if (this.scheduler.isRunning() && !this.onStats) {
+      this.lastStats = this.fpsTracker.snapshot(
+        this.computePhase(this.lastProgress),
+        this.lastProgress,
+        this.lastDeltaMs || 16.67
+      );
+    }
     return { ...this.lastStats };
   }
 
@@ -538,7 +610,10 @@ export class SpectralWaveController {
       ox = cr.left - tr.left;
       oy = cr.top - tr.top;
     }
-    this.svgFilter.setContentOffset(ox, oy);
+    const cw = this.content.clientWidth || w + Math.max(0, ox * 2);
+    const ch = this.content.clientHeight || h + Math.max(0, oy * 2);
+    this.svgFilter.setContentGeometry(ox, oy, cw, ch);
+    this.staticBandCache = null;
 
     if (this.autoDetectBg) {
       this.bgColor = resolveElementBgColor(this.content);
@@ -561,7 +636,126 @@ export class SpectralWaveController {
   }
 
   private clearBlurLayer(): void {
-    setMaskedBackdropBlur(this.blurEl, 0, '', 0);
+    if (!this.blurVisible) return;
+    const el = this.blurEl;
+    el.style.display = 'none';
+    el.style.backdropFilter = '';
+    el.style.setProperty('-webkit-backdrop-filter', '');
+    el.style.maskImage = '';
+    el.style.setProperty('-webkit-mask-image', '');
+    el.style.opacity = '0';
+    el.style.transform = '';
+    this.blurVisible = false;
+    this.blurFilterStr = '';
+    this.blurMaskStr = '';
+    this.blurOpacityStr = '';
+    this.blurTransformStr = '';
+  }
+
+  private updateBlurLayer(
+    wave: SpectralWaveGeometry,
+    blurPx: number,
+    opacity: number,
+    swapPulse: number
+  ): void {
+    if (blurPx <= 0.1 || opacity <= 0.01) {
+      this.clearBlurLayer();
+      return;
+    }
+
+    const el = this.blurEl;
+    const cardW = this.cardWidth;
+    const cardH = this.cardHeight;
+    let widthStr = '100%';
+    let heightStr = '100%';
+    let transformStr = '';
+    let maskStr = '';
+    let useBorderRadius = true;
+
+    if (swapPulse < 0.001 && wave.origin !== 'center') {
+      // Static-mask directional band: rasterize the gradient mask ONCE, move via GPU translate3d
+      const bw = Math.max(24, wave.bandWidth);
+      const cacheKey = `${wave.origin}:${Math.round(cardW)}:${Math.round(cardH)}:${bw.toFixed(1)}:${wave.arch.toFixed(1)}`;
+      if (!this.staticBandCache || this.staticBandCache.key !== cacheKey) {
+        this.staticBandCache = buildStaticDirectionalBandMask(wave, cardW, cardH);
+      }
+      const band = this.staticBandCache;
+      const tx = wave.origin === 'left' ? Math.round((wave.cx + band.offsetX) * 2) / 2 : 0;
+      const ty = wave.origin === 'left' ? 0 : Math.round((wave.cy + band.offsetY) * 2) / 2;
+
+      if (tx >= cardW || tx + band.bandW <= 0 || ty >= cardH || ty + band.bandH <= 0) {
+        this.clearBlurLayer();
+        return;
+      }
+
+      widthStr = `${band.bandW}px`;
+      heightStr = `${band.bandH}px`;
+      transformStr = `translate3d(${tx}px, ${ty}px, 0)`;
+      maskStr = band.mask;
+      useBorderRadius = false;
+    } else if (wave.origin === 'center') {
+      // Clamp backdrop-filter box to the expanding ring's intersection with the card
+      const bw = Math.max(24, wave.bandWidth);
+      const expand = 1 + 0.68 * swapPulse;
+      const r5 = Math.max(0, wave.radius) + bw * 1.85 * expand;
+      const x0 = Math.max(0, Math.floor(wave.cx - r5 - 2));
+      const y0 = Math.max(0, Math.floor(wave.cy - r5 - 2));
+      const x1 = Math.min(Math.ceil(cardW), Math.ceil(wave.cx + r5 + 2));
+      const y1 = Math.min(Math.ceil(cardH), Math.ceil(wave.cy + r5 + 2));
+      const rw = x1 - x0;
+      const rh = y1 - y0;
+      if (rw <= 0 || rh <= 0) {
+        this.clearBlurLayer();
+        return;
+      }
+      widthStr = `${rw}px`;
+      heightStr = `${rh}px`;
+      transformStr = `translate3d(${x0}px, ${y0}px, 0)`;
+      maskStr = buildWaveBlurMask(wave, cardW, cardH, swapPulse, x0, y0);
+      useBorderRadius = false;
+    } else {
+      maskStr = buildWaveBlurMask(wave, cardW, cardH, swapPulse);
+    }
+
+    // Quantize blur to 0.5px to cut blur-kernel reallocations while staying visually smooth
+    const qBlur = Math.round(blurPx * 2) / 2;
+    const filterStr = `blur(${qBlur}px)`;
+    const opacityStr = clamp(opacity, 0, 1).toFixed(2);
+
+    if (!this.blurVisible) {
+      el.style.display = 'block';
+      this.blurVisible = true;
+    }
+    if (this.blurWidthStr !== widthStr) {
+      el.style.width = widthStr;
+      this.blurWidthStr = widthStr;
+    }
+    if (this.blurHeightStr !== heightStr) {
+      el.style.height = heightStr;
+      this.blurHeightStr = heightStr;
+    }
+    if (this.blurBorderRadius !== useBorderRadius) {
+      el.style.borderRadius = useBorderRadius ? 'inherit' : '';
+      this.blurBorderRadius = useBorderRadius;
+    }
+    if (this.blurTransformStr !== transformStr) {
+      el.style.transform = transformStr;
+      this.blurTransformStr = transformStr;
+    }
+    if (this.blurFilterStr !== filterStr) {
+      el.style.backdropFilter = filterStr;
+      el.style.setProperty('-webkit-backdrop-filter', filterStr);
+      this.blurFilterStr = filterStr;
+    }
+    if (this.blurMaskStr !== maskStr) {
+      el.style.maskImage = maskStr;
+      el.style.setProperty('-webkit-mask-image', maskStr);
+      this.blurMaskStr = maskStr;
+    }
+    if (this.blurOpacityStr !== opacityStr) {
+      el.style.opacity = opacityStr;
+      this.blurOpacityStr = opacityStr;
+    }
   }
 
   private clearTransforms(): void {
@@ -619,32 +813,40 @@ export class SpectralWaveController {
       this.applyWipe(this.computeWave(0), 0);
     }
 
-    // Virtual dt-clamped clock: prevents frame spikes (e.g. during DOM swap commit)
-    // from skipping across the middle of the wave choreography.
+    // Virtual dt-clamped clock: tight clamp only right after DOM swap commit so a React
+    // spike never skips the middle of the wave, while normal frames run at true wall-clock speed.
     let animElapsedMs = 0;
     let firstFrame = true;
+    let clampNextTick = false;
 
     this.scheduler.start(({ deltaMs }) => {
       if (firstFrame) {
         firstFrame = false;
       } else {
         this.fpsTracker.record(deltaMs);
-        animElapsedMs += Math.min(Math.max(deltaMs, 0), MAX_FRAME_DT_MS);
+        const dtCap = clampNextTick ? MAX_SWAP_FRAME_DT_MS : MAX_FRAME_DT_MS;
+        clampNextTick = false;
+        animElapsedMs += Math.min(Math.max(deltaMs, 0), dtCap);
       }
 
       const duration = Math.max(1, this.config.durationMs);
       const p = clamp(animElapsedMs / duration, 0, 1);
+      this.lastProgress = p;
+      this.lastDeltaMs = deltaMs || 16.67;
 
       if (!this.swapped && p >= SWAP_POINT) {
         this.swapped = true;
+        clampNextTick = true;
         this.onSwap?.();
       }
 
       this.applyFrame(p, animElapsedMs / 1000 + this.seedOffset);
 
-      const stats = this.fpsTracker.snapshot(this.computePhase(p), p, deltaMs || 16.67);
-      this.lastStats = stats;
-      this.onStats?.(stats);
+      if (this.onStats) {
+        const stats = this.fpsTracker.snapshot(this.computePhase(p), p, this.lastDeltaMs);
+        this.lastStats = stats;
+        this.onStats(stats);
+      }
 
       if (p < 1) {
         return true;
@@ -879,16 +1081,19 @@ export class SpectralWaveController {
         dispersionPx,
         useRgb: dispersion > 0.01,
       });
-      this.applyFilter(id);
+      if (id) {
+        this.applyFilter(id);
+      } else {
+        this.disableFilter();
+      }
     } else {
       this.disableFilter();
     }
 
-    // 4. Single-pass GPU localized progressive blur (Gaussian-feathered curved mask)
+    // 4. Single-pass GPU localized progressive blur (static-mask GPU translate3d in wipe mode)
     if (blurAmt > 0.01 && wave.presence > 0.01) {
       const blurPx = (10.5 + 5.5 * swapPulse) * blurAmt * wave.presence;
-      const mask = buildWaveBlurMask(wave, this.cardWidth, this.cardHeight, swapPulse);
-      setMaskedBackdropBlur(this.blurEl, blurPx, mask, Math.min(1, wave.presence * 1.15));
+      this.updateBlurLayer(wave, blurPx, Math.min(1, wave.presence * 1.15), swapPulse);
     } else {
       this.clearBlurLayer();
     }
@@ -902,11 +1107,7 @@ export class SpectralWaveController {
     this.renderer.clear();
     this.canvas.style.opacity = '0';
 
-    const finalStats: SpectralFrameStats = {
-      ...this.lastStats,
-      phase: 'idle',
-      progress: 1,
-    };
+    const finalStats = this.fpsTracker.snapshot('idle', 1, this.lastDeltaMs || 16.67);
     this.lastStats = finalStats;
     this.onStats?.(finalStats);
     this.onComplete?.(finalStats);

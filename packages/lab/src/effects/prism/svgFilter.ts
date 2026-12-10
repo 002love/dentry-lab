@@ -188,9 +188,11 @@ interface FilterVariant {
   filter: SVGFilterElement;
   id: string;
   feImage: SVGFEImageElement;
+  feOffset: SVGFEOffsetElement;
   dispMaps: SVGFEDisplacementMapElement[];
   blur: SVGFEGaussianBlurElement | null;
   mapKey: string | null;
+  last: Record<string, string>;
 }
 
 export interface PrismFilterFrame {
@@ -215,7 +217,8 @@ export interface PrismFilterFrame {
  * Cauchy dispersion), plus an optional single-pass refocus micro-blur around onSwap.
  *
  * Four lazily built variants (mono / rgb) x (sharp / blur) keep the per-frame filter
- * graph as small as possible, which matters a lot for Firefox's software SVG path.
+ * graph as small as possible, while fixed-size `feImage` + `feOffset` + attribute diffing
+ * let browsers reuse the decoded/scaled lens bitmap across frames.
  */
 export class SvgPrismLensFilter {
   private host: SvgFilterHost;
@@ -224,6 +227,8 @@ export class SvgPrismLensFilter {
   private activeKey: string | null = null;
   private offsetX = 0;
   private offsetY = 0;
+  private contentWidth = 0;
+  private contentHeight = 0;
 
   constructor(id = `op-lens-filter-${Math.random().toString(36).slice(2, 8)}`) {
     this.baseId = id;
@@ -237,6 +242,25 @@ export class SvgPrismLensFilter {
   public setContentOffset(offsetX: number, offsetY: number): void {
     this.offsetX = offsetX;
     this.offsetY = offsetY;
+  }
+
+  /** Card -> content coordinate offset and content wrapper size in CSS px */
+  public setContentGeometry(
+    offsetX: number,
+    offsetY: number,
+    contentWidth: number,
+    contentHeight: number
+  ): void {
+    this.offsetX = offsetX;
+    this.offsetY = offsetY;
+    this.contentWidth = Math.max(0, contentWidth);
+    this.contentHeight = Math.max(0, contentHeight);
+  }
+
+  private setAttr(v: FilterVariant, el: Element, key: string, attr: string, value: string): void {
+    if (v.last[key] === value) return;
+    el.setAttribute(attr, value);
+    v.last[key] = value;
   }
 
   private variantKey(rgb: boolean, blur: boolean): string {
@@ -281,11 +305,14 @@ export class SvgPrismLensFilter {
       preserveAspectRatio: 'none',
       result: 'lensImg',
     });
-    // Explicit subregion = filter region. Without it the default subregion is the union of
-    // the inputs, so the (often much larger) moving feImage box would inflate every
-    // downstream displacement / blend pass to its own size.
-    const feCompMap = createSvgElement('feComposite', {
+    const feOffset = createSvgElement('feOffset', {
       in: 'lensImg',
+      dx: '0',
+      dy: '0',
+      result: 'lensShifted',
+    });
+    const feCompMap = createSvgElement('feComposite', {
+      in: 'lensShifted',
       in2: 'neutral',
       operator: 'over',
       x: '0%',
@@ -294,10 +321,9 @@ export class SvgPrismLensFilter {
       height: '100%',
       result: 'lensMap',
     });
-    filter.append(feFlood, feImage, feCompMap);
+    filter.append(feFlood, feImage, feOffset, feCompMap);
 
     const dispMaps: SVGFEDisplacementMapElement[] = [];
-    let lensOut = 'lensOut';
 
     if (rgb) {
       // Coherent convex magnification on all three channels, with subtle Cauchy dispersion
@@ -317,13 +343,13 @@ export class SvgPrismLensFilter {
         in: 'dRG',
         in2: 'dB',
         mode: 'screen',
-        result: lensOut,
+        result: 'lensOut',
       });
       filter.append(matR, matG, matB, dR, dG, dB, blendRG, blendRGB);
       dispMaps.push(dR, dG, dB);
     } else {
       // Pure monochrome lens: a single displacement pass (fastest path, esp. Firefox)
-      const d = createDisplacementMap('SourceGraphic', 'lensMap', lensOut, 'R', 'G', 0);
+      const d = createDisplacementMap('SourceGraphic', 'lensMap', 'lensOut', 'R', 'G', 0);
       filter.append(d);
       dispMaps.push(d);
     }
@@ -331,10 +357,8 @@ export class SvgPrismLensFilter {
     let feBlur: SVGFEGaussianBlurElement | null = null;
     if (blur) {
       // One unmasked blur pass on the lens output: a brief whole-card refocus at the swap.
-      // Masking the blur to the glass (mask + 2 composites) measured 2x the frame cost on
-      // GPU compositing, so the in-lens emphasis comes from the WebGL body instead.
       feBlur = createSvgElement('feGaussianBlur', {
-        in: lensOut,
+        in: 'lensOut',
         stdDeviation: '0',
         result: 'prismOut',
       });
@@ -345,14 +369,19 @@ export class SvgPrismLensFilter {
       filter,
       id,
       feImage,
+      feOffset,
       dispMaps,
       blur: feBlur,
       mapKey: null,
+      last: {},
     };
   }
 
-  /** Returns the filter id to apply for the given frame (and updates that variant). */
-  public update(frame: PrismFilterFrame): string {
+  /**
+   * Returns the filter id to apply for the given frame (and updates that variant),
+   * or `null` if the lens is completely outside content bounds and no blur is active.
+   */
+  public update(frame: PrismFilterFrame): string | null {
     const rgb = frame.dispersion > 0.01;
     const blur = frame.lensBlur > 0.05;
     const v = this.getVariant(rgb, blur);
@@ -366,6 +395,11 @@ export class SvgPrismLensFilter {
       v.feImage.setAttributeNS(XLINK_NS, 'xlink:href', url);
       v.mapKey = mapKey;
     }
+
+    const contentW =
+      this.contentWidth > 0 ? this.contentWidth : frame.cardWidth + Math.max(0, this.offsetX * 2);
+    const contentH =
+      this.contentHeight > 0 ? this.contentHeight : frame.cardHeight + Math.max(0, this.offsetY * 2);
 
     let x = 0;
     let y = 0;
@@ -392,23 +426,34 @@ export class SvgPrismLensFilter {
       bh = side;
     }
 
-    v.feImage.setAttribute('x', (x + this.offsetX).toFixed(2));
-    v.feImage.setAttribute('y', (y + this.offsetY).toFixed(2));
-    v.feImage.setAttribute('width', Math.max(1, bw).toFixed(2));
-    v.feImage.setAttribute('height', Math.max(1, bh).toFixed(2));
+    const activeX = x + this.offsetX;
+    const activeY = y + this.offsetY;
+    const offCard =
+      activeX + bw <= 0 || activeX >= contentW || activeY + bh <= 0 || activeY >= contentH;
 
-    const s = frame.scale;
+    if (offCard && !blur) {
+      return null;
+    }
+
+    // Keep feImage anchored at (0, 0) with constant width/height and shift via feOffset so
+    // browsers reuse the scaled bitmap cache across frames when lens size stays constant.
+    this.setAttr(v, v.feImage, 'iw', 'width', Math.max(1, bw).toFixed(1));
+    this.setAttr(v, v.feImage, 'ih', 'height', Math.max(1, bh).toFixed(1));
+    this.setAttr(v, v.feOffset, 'odx', 'dx', activeX.toFixed(1));
+    this.setAttr(v, v.feOffset, 'ody', 'dy', activeY.toFixed(1));
+
+    const s = offCard ? 0 : frame.scale;
     if (rgb) {
       const d = Math.min(2, Math.max(0, frame.dispersion));
-      v.dispMaps[0].setAttribute('scale', (s * (1 + 0.14 * d)).toFixed(2));
-      v.dispMaps[1].setAttribute('scale', s.toFixed(2));
-      v.dispMaps[2].setAttribute('scale', (s * (1 - 0.14 * d)).toFixed(2));
+      this.setAttr(v, v.dispMaps[0], 's0', 'scale', (s * (1 + 0.14 * d)).toFixed(2));
+      this.setAttr(v, v.dispMaps[1], 's1', 'scale', s.toFixed(2));
+      this.setAttr(v, v.dispMaps[2], 's2', 'scale', (s * (1 - 0.14 * d)).toFixed(2));
     } else {
-      v.dispMaps[0].setAttribute('scale', s.toFixed(2));
+      this.setAttr(v, v.dispMaps[0], 's0', 'scale', s.toFixed(2));
     }
 
     if (v.blur) {
-      v.blur.setAttribute('stdDeviation', Math.max(0, frame.lensBlur).toFixed(2));
+      this.setAttr(v, v.blur, 'bl', 'stdDeviation', Math.max(0, frame.lensBlur).toFixed(2));
     }
 
     return v.id;
