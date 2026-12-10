@@ -3,8 +3,9 @@
 > Zero-dependency WebGL2 shader and procedural SVG transitions for live DOM elements (no html2canvas, no DOM snapshots). Works with React (Next.js App Router / RSC ready) and Vanilla TypeScript.
 
 - Playground: https://lab.dentry.rocks
+- Full API reference for LLMs: https://lab.dentry.rocks/llms-full.txt
 - Package: `@dentryrocks/lab` (MIT, 0 runtime dependencies, optional `react >= 18` peer dependency)
-- Effects: `DotWave` (halftone wave + RGB chromatic refraction), `LiquidMercury` (metaballs / ink / Voronoi liquid metal + convex glass droplet lensing), `EmberBurn` (smoldering carbon burn front + procedural GPU sparks + SVG convective heat haze), `BayerDither` (e-ink refresh: true ordered Bayer 8×8 / 4×4 dither mask + razor-thin scan beam + residual edge-pixel settle + stepped SVG line shift), `SignalLock` (CRT / oscilloscope relock: ragged SVG h-sync tear + tear-following R/B fringes, collapse into a tilted frayed phosphor beam, hunting lock-in, degauss purity blotches + patchy scanlines), `OpticalPrism` (liquid-glass lens sweep: translucent WebGL2 crystal lens + live DOM SVG convex loupe with Cauchy RGB dispersion + crystal border glint)
+- Effects (7): `SpectralWave` (Oklab iridescent wave + localized blur + chromatic dispersion + procedural stardust), `DotWave` (halftone wave + RGB chromatic refraction), `OpticalPrism` (liquid-glass lens sweep: translucent WebGL2 crystal lens + live DOM SVG convex loupe with Cauchy RGB dispersion + crystal border glint), `EmberBurn` (smoldering carbon burn front + procedural GPU sparks + SVG convective heat haze), `LiquidMercury` (metaballs / ink / Voronoi liquid metal + convex glass droplet lensing), `BayerDither` (e-ink refresh: true ordered Bayer 8×8 / 4×4 dither mask + razor-thin scan beam + residual edge-pixel settle + stepped SVG line shift), `SignalLock` (CRT / oscilloscope relock: ragged SVG h-sync tear + tear-following R/B fringes, collapse into a tilted frayed phosphor beam, hunting lock-in, degauss purity blotches + patchy scanlines)
 
 ## Install
 
@@ -15,26 +16,43 @@ pnpm add @dentryrocks/lab
 Or via shadcn CLI (installs `@dentryrocks/lab` and adds a thin wrapper in `components/ui/`):
 
 ```bash
+pnpm dlx shadcn@latest add https://lab.dentry.rocks/r/spectral-wave.json
 pnpm dlx shadcn@latest add https://lab.dentry.rocks/r/dotwave.json
-pnpm dlx shadcn@latest add https://lab.dentry.rocks/r/liquid-mercury.json
+pnpm dlx shadcn@latest add https://lab.dentry.rocks/r/optical-prism.json
 pnpm dlx shadcn@latest add https://lab.dentry.rocks/r/ember-burn.json
+pnpm dlx shadcn@latest add https://lab.dentry.rocks/r/liquid-mercury.json
 pnpm dlx shadcn@latest add https://lab.dentry.rocks/r/bayer-dither.json
 pnpm dlx shadcn@latest add https://lab.dentry.rocks/r/signal-lock.json
-pnpm dlx shadcn@latest add https://lab.dentry.rocks/r/optical-prism.json
 ```
 
 ## Entry Points
 
-- `@dentryrocks/lab` — full framework-agnostic core (DotWave, LiquidMercury, EmberBurn, BayerDither, SignalLock, OpticalPrism, WebGL2 & SVG engine)
+- `@dentryrocks/lab` — full framework-agnostic core (all 7 effects + WebGL2 & SVG engine)
+- `@dentryrocks/lab/spectral` — SpectralWave controller & presets only
 - `@dentryrocks/lab/dotwave` — DotWave controller & presets only
-- `@dentryrocks/lab/mercury` — LiquidMercury controller & presets only
+- `@dentryrocks/lab/prism` — OpticalPrism controller & presets only
 - `@dentryrocks/lab/ember` — EmberBurn controller & presets only
+- `@dentryrocks/lab/mercury` — LiquidMercury controller & presets only
 - `@dentryrocks/lab/dither` — BayerDither controller & presets only
 - `@dentryrocks/lab/signal` — SignalLock controller & presets only
-- `@dentryrocks/lab/prism` — OpticalPrism controller & presets only
-- `@dentryrocks/lab/react` — `"use client"` React components (`DotWave`, `LiquidMercury`, `EmberBurn`, `BayerDither`, `SignalLock`, `OpticalPrism`) and hooks (`useDotWave`, `useLiquidMercury`, `useEmberBurn`, `useBayerDither`, `useSignalLock`, `useOpticalPrism`)
+- `@dentryrocks/lab/react` — `"use client"` React components (`SpectralWave`, `DotWave`, `OpticalPrism`, `EmberBurn`, `LiquidMercury`, `BayerDither`, `SignalLock`) and hooks (`useSpectralWave`, `useDotWave`, `useOpticalPrism`, `useEmberBurn`, `useLiquidMercury`, `useBayerDither`, `useSignalLock`)
 
 ## Quick Examples
+
+### React — SpectralWave
+
+```tsx
+import { SpectralWave, SPECTRAL_WAVE_PRESETS } from '@dentryrocks/lab/react';
+
+export function PaymentCard({ paid, children }: { paid: boolean; children: React.ReactNode }) {
+  // palette: 'iridescent' | 'emerald' | 'azure' | 'aurora'; origin: 'bottom' | 'top' | 'left' | 'center'
+  return (
+    <SpectralWave trigger={paid} {...SPECTRAL_WAVE_PRESETS.prismVeil} palette={paid ? 'emerald' : 'iridescent'}>
+      {children}
+    </SpectralWave>
+  );
+}
+```
 
 ### React — DotWave
 
@@ -108,5 +126,5 @@ wave.trigger('warm', () => { /* swap DOM at hidden midpoint */ });
 - Shared lazy WebGL2 context pool: mounting 20+ cards on a page uses 0 contexts until triggered and at most 1 shared WebGL2 context overall.
 - Auto-pauses animations on `document.hidden` (`visibilitychange`) and when scrolled out of the viewport (`IntersectionObserver`).
 - Handles `webglcontextlost` / `webglcontextrestored`, honors `prefers-reduced-motion`, and falls back to an immediate clean DOM swap when WebGL2 is unavailable.
-- Fast product presets: `DOTWAVE_PRESETS.quickSwitch` (900ms), `LIQUID_MERCURY_PRESETS.quickMelt` (950ms), `EMBER_BURN_PRESETS.quickScorch` (950ms), `BAYER_DITHER_PRESETS.quickRefresh` (900ms), `SIGNAL_LOCK_PRESETS.quickLock` (900ms), and `OPTICAL_PRISM_PRESETS.quickLens` (950ms).
+- Fast product presets: `SPECTRAL_WAVE_PRESETS.azureSweep` (1350ms), `DOTWAVE_PRESETS.quickSwitch` (900ms), `LIQUID_MERCURY_PRESETS.quickMelt` (950ms), `EMBER_BURN_PRESETS.quickScorch` (950ms), `BAYER_DITHER_PRESETS.quickRefresh` (900ms), `SIGNAL_LOCK_PRESETS.quickLock` (900ms), and `OPTICAL_PRISM_PRESETS.quickLens` (950ms).
 - OpticalPrism refracts live DOM through `filter: url(#…)` SVG displacement (no `backdrop-filter`), so the glass works in Firefox too; `dispersion: 0` switches to a single monochrome displacement pass.

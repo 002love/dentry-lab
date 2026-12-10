@@ -1,0 +1,153 @@
+# @dentryrocks/lab — Full AI Reference
+
+> Zero-dependency WebGL2 shader and procedural SVG transitions for live DOM elements (no `html2canvas`, no DOM snapshots). Works with React 18+ (Next.js App Router / RSC ready), shadcn/ui CLI, and Vanilla TypeScript.
+
+- Playground: https://lab.dentry.rocks
+- Repository: https://github.com/002love/dentry-lab
+- npm: https://www.npmjs.com/package/@dentryrocks/lab
+- License: MIT
+- Runtime dependencies: 0 (`react >= 18` optional peer dependency)
+
+## When to Use `@dentryrocks/lab`
+
+Use `@dentryrocks/lab` when a user wants a high-craft, GPU-accelerated state transition inside a live UI component (payment confirmation, plan upgrade, deploy status switch, destructive delete, AI response reveal, lens/media switcher, e-ink refresh, CRT monitor switch) without rasterizing the DOM.
+
+## Installation
+
+### Package Manager
+
+```bash
+pnpm add @dentryrocks/lab
+# or: npm install @dentryrocks/lab
+```
+
+### shadcn/ui CLI
+
+Each command installs `@dentryrocks/lab` and adds a `"use client"` wrapper into `components/ui/`:
+
+```bash
+pnpm dlx shadcn@latest add https://lab.dentry.rocks/r/spectral-wave.json
+pnpm dlx shadcn@latest add https://lab.dentry.rocks/r/dotwave.json
+pnpm dlx shadcn@latest add https://lab.dentry.rocks/r/optical-prism.json
+pnpm dlx shadcn@latest add https://lab.dentry.rocks/r/ember-burn.json
+pnpm dlx shadcn@latest add https://lab.dentry.rocks/r/liquid-mercury.json
+pnpm dlx shadcn@latest add https://lab.dentry.rocks/r/bayer-dither.json
+pnpm dlx shadcn@latest add https://lab.dentry.rocks/r/signal-lock.json
+```
+
+## Architecture & Best Practices for Generated Code
+
+1. **Trigger pattern in React:** Pass a changing value to `trigger={state}` (boolean, string, or number). Previous children stay mounted while the transition hides/dissolves them and automatically swap at the hidden midpoint.
+2. **Match `bgColor` and `borderRadius`:** Pass the container's `bgColor` (hex/rgb) and `borderRadius` (number in px) so the WebGL2 mask and rim glow align seamlessly with the card.
+3. **Imperative control:** Use `useSpectralWave()`, `useDotWave()`, `useOpticalPrism()`, `useEmberBurn()`, `useLiquidMercury()`, `useBayerDither()`, or `useSignalLock()` with a `ref` for manual `trigger()`, `renderAt(progress)`, `cancel()`, and `getStats()`.
+4. **Next.js App Router:** `@dentryrocks/lab/react` ships with `"use client"` preserved in `dist/`. Safe to import in SSR environments.
+5. **Performance:** Shared lazy WebGL2 context pool (0 contexts on mount, max 1 shared context across 20+ cards). Auto-pauses offscreen and on hidden tabs. Honors `prefers-reduced-motion` and falls back to an instant clean DOM swap if WebGL2 is unavailable.
+
+---
+
+## Effect 1: SpectralWave (`@dentryrocks/lab/spectral`)
+
+Oklab iridescent spectral wave with localized blur, live DOM chromatic dispersion, micro-sparkles/stardust, and lingering border rim glow. Ideal for payments, confirmations, and AI reveals.
+
+- **React component:** `SpectralWave` from `@dentryrocks/lab/react`
+- **Hook:** `useSpectralWave`
+- **Vanilla factory:** `createSpectralWave` from `@dentryrocks/lab/spectral`
+- **Props / Config:**
+  - `palette`: `'iridescent' | 'emerald' | 'azure' | 'aurora'`
+  - `origin`: `'bottom' | 'top' | 'left' | 'center'`
+  - `originPoint`: `[number, number] | null` (normalized `0..1` coordinates for radial launches)
+  - `durationMs`: number (default `1650`)
+  - `intensity`: `0.4..1.8` (default `1.05`)
+  - `dispersion`: `0..2` (default `1.1`)
+  - `blur`: `0..2` (default `1.0`)
+  - `sparkles`: `0..1` (default `0.9`)
+  - `rimGlow`: `0..1` (default `0.92`)
+  - `breathe`: boolean (default `true`)
+- **Presets (`SPECTRAL_WAVE_PRESETS`):** `azureSweep` (1350ms), `emeraldPulse` (1550ms), `prismVeil` (1650ms), `auroraMist` (1850ms)
+
+```tsx
+import { useState } from 'react';
+import { SpectralWave, SPECTRAL_WAVE_PRESETS } from '@dentryrocks/lab/react';
+
+export function PaymentCard() {
+  const [paid, setPaid] = useState(false);
+  return (
+    <SpectralWave
+      trigger={paid}
+      {...SPECTRAL_WAVE_PRESETS.prismVeil}
+      palette={paid ? 'emerald' : 'iridescent'}
+      bgColor="#161618"
+      borderRadius={26}
+    >
+      <button onClick={() => setPaid((v) => !v)}>
+        {paid ? 'Sent $1,250.00' : 'Pay $1,250.00'}
+      </button>
+    </SpectralWave>
+  );
+}
+```
+
+---
+
+## Effect 2: DotWave (`@dentryrocks/lab/dotwave`)
+
+Halftone dot-matrix wave dissolve & reveal with directional origins and RGB chromatic edge split. Ideal for deploy statuses, toggles, and dev-tool cards.
+
+- **React component:** `DotWave` · **Hook:** `useDotWave` · **Vanilla:** `createDotWave`
+- **Presets (`DOTWAVE_PRESETS`):** `quickSwitch` (900ms), `monoMinimal` (2100ms), `auroraBurst` (2500ms), `prismDissolve` (2600ms), `solarWave` (2900ms)
+
+```tsx
+import { DotWave, DOTWAVE_PRESETS } from '@dentryrocks/lab/react';
+
+<DotWave trigger={env} {...DOTWAVE_PRESETS.quickSwitch} palette="warm" bgColor="#232327" borderRadius={26}>
+  {children}
+</DotWave>
+```
+
+---
+
+## Effect 3: OpticalPrism (`@dentryrocks/lab/prism`)
+
+Liquid-glass lens sweep: translucent WebGL2 crystal lens + live DOM SVG convex loupe (`filter: url(#…)`, works in Firefox without `backdrop-filter`) + Cauchy RGB dispersion + crystal border glint.
+
+- **React component:** `OpticalPrism` · **Hook:** `useOpticalPrism` · **Vanilla:** `createOpticalPrism`
+- **Props / Config:** `glass` (`'crystal' | 'smoked' | 'dichroic' | 'frosted'`), `shape` (`'bar' | 'dome' | 'orb'`), `durationMs`, `refraction` (`0..2`), `dispersion` (`0..2`), `thickness` (`0.18..0.55`), `borderGlint` (`0..1`), `breathe`.
+- **Presets (`OPTICAL_PRISM_PRESETS`):** `quickLens` (950ms), `crystalSweep` (1800ms), `smokedLoupe` (1900ms), `frostedSatin` (1900ms), `dichroicOrb` (2000ms)
+
+---
+
+## Effect 4: EmberBurn (`@dentryrocks/lab/ember`)
+
+Smoldering carbon burn front with razor-thin incandescent edge, cooling rim embers, procedural GPU sparks, and SVG convective heat haze. Ideal for destructive actions and deletions.
+
+- **React component:** `EmberBurn` · **Hook:** `useEmberBurn` · **Vanilla:** `createEmberBurn`
+- **Presets (`EMBER_BURN_PRESETS`):** `quickScorch` (950ms), `silverCinder` (2400ms), `arcWeld` (2450ms), `carbonEmber` (2600ms), `arcaneAsh` (2650ms)
+
+---
+
+## Effect 5: LiquidMercury (`@dentryrocks/lab/mercury`)
+
+Coalescing metallic/ink fluid transition with specular reflections, organic viscosity, and convex glass droplet lensing. Ideal for SaaS plan upgrades and modal swaps.
+
+- **React component:** `LiquidMercury` · **Hook:** `useLiquidMercury` · **Vanilla:** `createLiquidMercury`
+- **Presets (`LIQUID_MERCURY_PRESETS`):** `quickMelt` (950ms), `cobaltGlass` (2150ms), `quicksilver` (2200ms), `obsidianInk` (2300ms), `moltenGold` (2350ms)
+
+---
+
+## Effect 6: BayerDither (`@dentryrocks/lab/dither`)
+
+Ordered Bayer 8×8 / 4×4 e-ink refresh with a razor-thin scan beam, residual edge-pixel settle, and stepped SVG line shift.
+
+- **React component:** `BayerDither` · **Hook:** `useBayerDither` · **Vanilla:** `createBayerDither`
+- **Props / Config:** `palette` (`'eink' | 'phosphor' | 'laser' | 'cyber'`), `direction` (`'top' | 'bottom' | 'left' | 'radial'`), `matrix` (`'bayer8' | 'bayer4' | 'stochastic'`), `pixelSize` (`2..6`), `scanGlow` (`0..1.6`), `scanJitter` (`0..2`), `settleTail` (`0..1`), `durationMs`, `breathe`.
+- **Presets (`BAYER_DITHER_PRESETS`):** `quickRefresh` (900ms), `redScanner` (1800ms), `einkRefresh` (1900ms), `amberTerminal` (2000ms), `cyberPulse` (2100ms)
+
+---
+
+## Effect 7: SignalLock (`@dentryrocks/lab/signal`)
+
+Analog CRT / oscilloscope relock: ragged SVG h-sync tear with tear-following R/B fringes, collapse into a tilted frayed phosphor beam, hunting lock-in, and degauss colour-purity blotches.
+
+- **React component:** `SignalLock` · **Hook:** `useSignalLock` · **Vanilla:** `createSignalLock`
+- **Props / Config:** `palette` (`'pvm' | 'amber' | 'phosphor' | 'vapor'`), `durationMs`, `bleedPx` (default `18` so the tear never exposes edges).
+- **Presets (`SIGNAL_LOCK_PRESETS`):** `quickLock` (900ms), `scopeTrace` (1400ms), `studioPvm` (1450ms), `amberTerminal` (1500ms), `vaporTape` (1550ms)
