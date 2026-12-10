@@ -1,14 +1,45 @@
 {
   "name": "@dentryrocks/lab",
   "version": "0.1.0",
-  "description": "Zero-dependency UI effects and shader transitions for lab.dentry.rocks",
+  "description": "7 zero-dependency WebGL2 shader and procedural SVG transitions for live React & DOM elements — Spectral Wave, DotWave, Optical Prism, Ember Burn, Liquid Mercury, Bayer Dither, Signal Lock. shadcn-ready.",
   "license": "MIT",
+  "keywords": [
+    "webgl",
+    "webgl2",
+    "shader",
+    "glsl",
+    "transition",
+    "transitions",
+    "animation",
+    "react",
+    "react-component",
+    "nextjs",
+    "shadcn",
+    "shadcn-ui",
+    "svg-filter",
+    "dissolve",
+    "halftone",
+    "dither",
+    "e-ink",
+    "crt",
+    "glitch",
+    "liquid-glass",
+    "oklab",
+    "spectral",
+    "ui-effects",
+    "micro-interactions",
+    "zero-dependency",
+    "typescript"
+  ],
   "type": "module",
   "sideEffects": false,
   "publishConfig": {
     "access": "public"
   },
   "homepage": "https://lab.dentry.rocks",
+  "bugs": {
+    "url": "https://github.com/002love/dentry-lab/issues"
+  },
   "repository": {
     "type": "git",
     "url": "https://github.com/002love/dentry-lab.git",
