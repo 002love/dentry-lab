@@ -88,6 +88,11 @@ export function HomeView({ pm, onPmChange, onSelectEffect }: HomeViewProps) {
       {/* Screen 1: Centered Editorial Hero + Wide Live Interactive Showcase */}
       <section className="hero-enter flex flex-col items-center pt-10 pb-16 sm:pt-14 sm:pb-20 lg:pt-16 lg:pb-24">
         <div className="mx-auto flex max-w-[760px] flex-col items-center space-y-6 text-center">
+          <div className="inline-flex items-center gap-2 rounded-[6px] border border-border bg-card px-2.5 py-1 font-mono text-[12px] text-muted-foreground">
+            <BrandMark className="size-3.5 text-foreground" />
+            <span>dentry/lab</span>
+          </div>
+
           <div className="space-y-4">
             <h1 className="text-[40px] leading-[1.02] sm:text-[54px] lg:text-[64px] font-medium tracking-[-0.045em] text-foreground [text-wrap:balance]">
               WebGL2 transitions for live React DOM.

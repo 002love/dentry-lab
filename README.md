@@ -1,3 +1,11 @@
+<p align="left">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./apps/web/public/logo-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="./apps/web/public/logo-light.svg" />
+    <img src="./apps/web/public/logo-light.svg" alt="dentry-lab logo" width="48" height="48" />
+  </picture>
+</p>
+
 # dentry-lab
 
 [![npm version](https://img.shields.io/npm/v/@dentryrocks/lab?style=flat-square&color=111111)](https://www.npmjs.com/package/@dentryrocks/lab)
