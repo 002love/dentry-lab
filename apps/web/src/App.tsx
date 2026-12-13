@@ -14,6 +14,8 @@ import { CommandSearch } from '@/components/CommandSearch';
 import { SiteHeader } from '@/components/SiteHeader';
 import { SiteSidebar } from '@/components/SiteSidebar';
 import { TooltipProvider } from '@/components/ui/tooltip';
+import { EFFECTS_CATALOG } from '@/lib/effectsCatalog';
+import docsContent from '@/lib/docs-content.json';
 import { BayerDitherView } from '@/views/BayerDitherView';
 import { DotWaveView } from '@/views/DotWaveView';
 import { EmberBurnView } from '@/views/EmberBurnView';
@@ -38,19 +40,29 @@ function readStoredPm(): PackageManager {
   return 'pnpm';
 }
 
+function normalizeEffectSlug(raw: string | null): EffectId | null {
+  if (!raw) return null;
+  const slug = raw.toLowerCase();
+  if (slug === 'dotwave') return 'dotwave';
+  if (slug === 'mercury' || slug === 'liquid-mercury') return 'mercury';
+  if (slug === 'ember' || slug === 'ember-burn') return 'ember';
+  if (slug === 'dither' || slug === 'bayer-dither') return 'dither';
+  if (slug === 'signal' || slug === 'signal-lock') return 'signal';
+  if (slug === 'prism' || slug === 'optical-prism') return 'prism';
+  if (slug === 'spectral' || slug === 'spectral-wave') return 'spectral';
+  return null;
+}
+
 function parseEffectFromUrl(): EffectId | null {
   if (typeof window === 'undefined') return null;
+  const pathMatch = window.location.pathname.match(/^\/effects\/([^/]+)\/?$/);
+  if (pathMatch) {
+    return normalizeEffectSlug(pathMatch[1] ?? null);
+  }
   const params = new URLSearchParams(window.location.search);
   const effect = params.get('effect');
   if (!effect) return null;
-  if (effect === 'dotwave') return 'dotwave';
-  if (effect === 'mercury' || effect === 'liquid-mercury') return 'mercury';
-  if (effect === 'ember' || effect === 'ember-burn') return 'ember';
-  if (effect === 'dither' || effect === 'bayer-dither') return 'dither';
-  if (effect === 'signal' || effect === 'signal-lock') return 'signal';
-  if (effect === 'prism' || effect === 'optical-prism') return 'prism';
-  if (effect === 'spectral' || effect === 'spectral-wave') return 'spectral';
-  return 'dotwave';
+  return normalizeEffectSlug(effect) ?? 'dotwave';
 }
 
 export function App() {
@@ -87,7 +99,23 @@ export function App() {
     }
   }, [pm]);
 
-  // Sync browser back/forward with ?effect= param
+  useEffect(() => {
+    if (page === 'home') {
+      document.title = 'dentry/lab: WebGL2 and SVG transitions for live DOM';
+      return;
+    }
+    const effectDoc = docsContent.effects.find((item) => item.id === activeEffect);
+    if (effectDoc) {
+      document.title = effectDoc.title;
+    } else {
+      const catalogItem = EFFECTS_CATALOG.find((item) => item.id === activeEffect);
+      if (catalogItem) {
+        document.title = `${catalogItem.name} — dentry/lab`;
+      }
+    }
+  }, [page, activeEffect]);
+
+  // Sync browser back/forward with /effects/<id>/ and ?effect= param
   useEffect(() => {
     const onPopState = () => {
       const next = parseEffectFromUrl();
@@ -151,10 +179,7 @@ export function App() {
     setPage('home');
     setActiveSection('overview');
     try {
-      const url = new URL(window.location.href);
-      url.searchParams.delete('effect');
-      url.hash = '';
-      window.history.pushState({}, '', url.toString());
+      window.history.pushState({}, '', '/');
     } catch {
       // Ignore history API restrictions
     }
@@ -171,9 +196,7 @@ export function App() {
         setActiveEffect(effectId);
         setStageTab('preview');
         try {
-          const url = new URL(window.location.href);
-          url.searchParams.set('effect', effectId);
-          window.history.pushState({}, '', url.toString());
+          window.history.pushState({}, '', `/effects/${effectId}/`);
         } catch {
           // Ignore history API restrictions
         }
