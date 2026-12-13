@@ -1,0 +1,172 @@
+{
+  "overview": {
+    "heading": "What @dentryrocks/lab is",
+    "paragraphs": [
+      "@dentryrocks/lab is a zero-dependency TypeScript and React library providing seven GPU-accelerated WebGL2 shader and procedural SVG transitions for live DOM elements.",
+      "Instead of rasterizing elements with html2canvas or replacing UI with static canvas copies, each effect wraps real interactive HTML or React children, runs a shared lazy WebGL2 overlay plus SVG displacement filter, and swaps DOM state at the shader midpoint."
+    ]
+  },
+  "formats": [
+    {
+      "label": "Input (React wrapper)",
+      "detail": "Live React children plus a trigger prop (any changing primitive or key) and optional preset/shader props from @dentryrocks/lab/react."
+    },
+    {
+      "label": "Input (Vanilla TypeScript)",
+      "detail": "Two DOM references ({ card, content }) passed to createSpectralWave, createDotWave, createOpticalPrism, createEmberBurn, createLiquidMercury, createBayerDither, or createSignalLock, plus a midpoint swap callback."
+    },
+    {
+      "label": "Output (Runtime effect)",
+      "detail": "Composited WebGL2 shader pass + procedural SVG displacement/chromatic filter over the live DOM container, using at most one shared WebGL2 context across the entire page."
+    },
+    {
+      "label": "Distribution formats",
+      "detail": "Tree-shakeable ESM subpaths (@dentryrocks/lab/<effect>, @dentryrocks/lab/react) on npm and copy-paste shadcn/ui registry JSON items at https://lab.dentry.rocks/r/<slug>.json."
+    }
+  ],
+  "concreteExample": {
+    "heading": "Concrete transition flow (input -> output)",
+    "inputLabel": "React component state change passed to SpectralWave",
+    "input": "<SpectralWave trigger={paid} palette={paid ? 'emerald' : 'iridescent'} durationMs={1350}>\n  <InvoiceCard status={paid ? 'Paid' : 'Pending'} />\n</SpectralWave>",
+    "outputLabel": "Runtime lifecycle executed on trigger change",
+    "output": "1. Trigger changes (false -> true): acquires 1 shared lazy WebGL2 context from the global pool.\n2. Phase 0.0 -> 0.5: Oklab spectral wave and localized blur sweep across live DOM.\n3. Midpoint (~0.5): commits next React children (<InvoiceCard status=\"Paid\" />) with zero layout shift.\n4. Phase 0.5 -> 1.0: wave dissipates with stardust trail; GPU slot releases when idle."
+  },
+  "steps": [
+    "Install @dentryrocks/lab with pnpm add @dentryrocks/lab (or install a single effect wrapper via pnpm dlx shadcn@latest add https://lab.dentry.rocks/r/spectral-wave.json).",
+    "Wrap any interactive card, modal, or panel with one of the 7 React components from @dentryrocks/lab/react (or create a controller from @dentryrocks/lab/<effect> in Vanilla TS).",
+    "Bind the trigger prop to the state value whose change should animate the transition.",
+    "Pick a fast product preset (such as SPECTRAL_WAVE_PRESETS.azureSweep or DOTWAVE_PRESETS.quickSwitch) or tune uniforms like palette, direction, and durationMs."
+  ],
+  "limitations": [
+    "Requires WebGL2 for GPU shader rendering; environments without WebGL2 or with prefers-reduced-motion: reduce fall back automatically to an instant DOM swap.",
+    "Animated containers work best with an explicit opaque background and overflow clipping so the shader mask cleanly conceals the midpoint DOM swap.",
+    "Client-side browser effect: React components include the 'use client' directive and remain inert during SSR until mounted in the browser.",
+    "Not a general-purpose layout spring library; designed for discrete state transitions on cards, buttons, panels, and modals."
+  ],
+  "faq": [
+    {
+      "question": "Does @dentryrocks/lab use html2canvas or DOM screenshots?",
+      "answer": "No. Unlike screenshot-based WebGL transitions, @dentryrocks/lab never clones or rasterizes DOM nodes. Your real buttons, links, and inputs stay live in the DOM while the WebGL2 overlay and procedural SVG filter run over the container."
+    },
+    {
+      "question": "Will mounting 20 cards exceed browser WebGL context limits?",
+      "answer": "No. The engine uses a lazy shared WebGL2 context pool: mounting 20 or more cards allocates zero GPU contexts until a transition fires, and at most one shared WebGL2 context is used across all cards."
+    },
+    {
+      "question": "Does it work with Next.js App Router and React Server Components?",
+      "answer": "Yes. The @dentryrocks/lab/react entry point ships with the 'use client' directive, optional React >=18 peer dependency, and zero runtime dependencies, so it works in Next.js App Router, Vite, and Remix."
+    },
+    {
+      "question": "Can I import only one shader effect to keep bundle size small?",
+      "answer": "Yes. Every effect has its own tree-shakeable subpath export (@dentryrocks/lab/spectral, /dotwave, /prism, /ember, /mercury, /dither, /signal) with sideEffects: false in package.json."
+    },
+    {
+      "question": "What happens when a user enables prefers-reduced-motion or lacks WebGL2?",
+      "answer": "Both React components and Vanilla TS controllers check prefers-reduced-motion and WebGL2 availability (including webglcontextlost recovery) and immediately execute a clean DOM state swap without visual glitches."
+    },
+    {
+      "question": "Does OpticalPrism work in Firefox without backdrop-filter hacks?",
+      "answer": "Yes. OpticalPrism refracts the live DOM using a procedural SVG filter (filter: url(#...)) combined with a translucent WebGL2 crystal lens, avoiding backdrop-filter limitations in Firefox."
+    }
+  ],
+  "effects": [
+    {
+      "id": "spectral",
+      "name": "Spectral Wave",
+      "component": "SpectralWave",
+      "subpath": "@dentryrocks/lab/spectral",
+      "registrySlug": "spectral-wave",
+      "title": "Spectral Wave — WebGL2 Oklab DOM Transition | dentry/lab",
+      "description": "Oklab iridescent WebGL2 wave transition with localized blur, chromatic dispersion, and procedural stardust for live React and TypeScript DOM elements.",
+      "technique": "WebGL2 · Oklab wave + chromatic dispersion",
+      "summary": "Sweeps an Oklab iridescent wave across a live DOM card with localized blur, RGB chromatic dispersion, and procedural stardust particles.",
+      "props": "palette ('iridescent' | 'emerald' | 'azure' | 'aurora'), origin ('bottom' | 'top' | 'left' | 'center'), durationMs, presets (SPECTRAL_WAVE_PRESETS.prismVeil, azureSweep).",
+      "reactCode": "import { SpectralWave, SPECTRAL_WAVE_PRESETS } from '@dentryrocks/lab/react';\n\nexport function PaymentCard({ paid, children }: { paid: boolean; children: React.ReactNode }) {\n  return (\n    <SpectralWave trigger={paid} {...SPECTRAL_WAVE_PRESETS.prismVeil} palette={paid ? 'emerald' : 'iridescent'}>\n      {children}\n    </SpectralWave>\n  );\n}",
+      "vanillaCode": "import { createSpectralWave, SPECTRAL_WAVE_PRESETS } from '@dentryrocks/lab/spectral';\n\nconst wave = createSpectralWave({ card, content, ...SPECTRAL_WAVE_PRESETS.azureSweep });\nwave.trigger('emerald', () => {\n  /* swap live DOM at midpoint */\n});"
+    },
+    {
+      "id": "dotwave",
+      "name": "DotWave",
+      "component": "DotWave",
+      "subpath": "@dentryrocks/lab/dotwave",
+      "registrySlug": "dotwave",
+      "title": "DotWave — WebGL2 Halftone DOM Transition | dentry/lab",
+      "description": "Zero-dependency halftone dot-matrix WebGL2 wave transition with directional origins and RGB chromatic refraction for live React and TypeScript DOM.",
+      "technique": "WebGL2 · Halftone wave + SVG refraction",
+      "summary": "Animates a structured halftone dot-matrix front across live DOM nodes with directional origins and subtle RGB chromatic edge splitting.",
+      "props": "palette ('warm' | 'cool' | 'mono' | 'neon'), origin ('left' | 'right' | 'top' | 'bottom' | 'center'), durationMs (900ms quickSwitch preset).",
+      "reactCode": "import { DotWave, DOTWAVE_PRESETS } from '@dentryrocks/lab/react';\n\nexport function StepCard({ step, children }: { step: number; children: React.ReactNode }) {\n  return (\n    <DotWave trigger={step} {...DOTWAVE_PRESETS.quickSwitch} palette=\"warm\">\n      {children}\n    </DotWave>\n  );\n}",
+      "vanillaCode": "import { createDotWave } from '@dentryrocks/lab/dotwave';\n\nconst wave = createDotWave({ card, content, durationMs: 900 });\nwave.trigger('warm', () => {\n  /* swap live DOM at midpoint */\n});"
+    },
+    {
+      "id": "prism",
+      "name": "Optical Prism",
+      "component": "OpticalPrism",
+      "subpath": "@dentryrocks/lab/prism",
+      "registrySlug": "optical-prism",
+      "title": "Optical Prism — Glass Lens DOM Transition | dentry/lab",
+      "description": "Liquid-glass WebGL2 lens sweep and live DOM SVG convex loupe with Cauchy RGB dispersion and border glint for React and Vanilla TypeScript.",
+      "technique": "WebGL2 · Convex SVG loupe + Cauchy dispersion",
+      "summary": "Sweeps a translucent WebGL2 crystal lens over live DOM elements with an SVG convex loupe, Cauchy RGB dispersion, and crisp crystal border glint.",
+      "props": "glass ('crystal' | 'smoked' | 'dichroic' | 'frosted'), shape ('bar' | 'dome' | 'orb'), dispersion (0 for monochrome), durationMs (OPTICAL_PRISM_PRESETS.quickLens).",
+      "reactCode": "import { OpticalPrism, OPTICAL_PRISM_PRESETS } from '@dentryrocks/lab/react';\n\nexport function LensCard({ step, children }: { step: number; children: React.ReactNode }) {\n  return (\n    <OpticalPrism trigger={step} {...OPTICAL_PRISM_PRESETS.quickLens} glass=\"crystal\" shape=\"dome\">\n      {children}\n    </OpticalPrism>\n  );\n}",
+      "vanillaCode": "import { createOpticalPrism } from '@dentryrocks/lab/prism';\n\nconst prism = createOpticalPrism({ card, content, glass: 'crystal', shape: 'dome' });\nprism.trigger(() => {\n  /* swap live DOM at midpoint */\n});"
+    },
+    {
+      "id": "ember",
+      "name": "Ember Burn",
+      "component": "EmberBurn",
+      "subpath": "@dentryrocks/lab/ember",
+      "registrySlug": "ember-burn",
+      "title": "Ember Burn — WebGL2 Fire & Spark Transition | dentry/lab",
+      "description": "Smoldering carbon burn front with incandescent edge, procedural GPU sparks, and SVG convective heat haze for live React and TypeScript DOM.",
+      "technique": "WebGL2 · Particle sparks + SVG heat haze",
+      "summary": "Consumes and reveals live DOM cards with a smoldering carbon burn front, incandescent ember rim, procedural GPU sparks, and SVG convective heat haze.",
+      "props": "palette, origin, sparkIntensity, heatHaze, durationMs (EMBER_BURN_PRESETS.quickScorch at 950ms).",
+      "reactCode": "import { EmberBurn, EMBER_BURN_PRESETS } from '@dentryrocks/lab/react';\n\nexport function BurnCard({ state, children }: { state: string; children: React.ReactNode }) {\n  return (\n    <EmberBurn trigger={state} {...EMBER_BURN_PRESETS.quickScorch}>\n      {children}\n    </EmberBurn>\n  );\n}",
+      "vanillaCode": "import { createEmberBurn, EMBER_BURN_PRESETS } from '@dentryrocks/lab/ember';\n\nconst ember = createEmberBurn({ card, content, ...EMBER_BURN_PRESETS.quickScorch });\nember.trigger(() => {\n  /* swap live DOM at midpoint */\n});"
+    },
+    {
+      "id": "mercury",
+      "name": "Liquid Mercury",
+      "component": "LiquidMercury",
+      "subpath": "@dentryrocks/lab/mercury",
+      "registrySlug": "liquid-mercury",
+      "title": "Liquid Mercury — Metallic Fluid Transition | dentry/lab",
+      "description": "Radial and edge-coalescing metallic fluid WebGL2 transition with metaballs, fBM sheen, and convex droplet lensing for live React and TypeScript DOM.",
+      "technique": "WebGL2 · Metaballs, fBM & droplet lensing",
+      "summary": "Coalesces metallic liquid droplets across a live DOM surface using WebGL2 metaballs, specular reflections, and convex glass droplet lensing.",
+      "props": "material ('mercury' | 'ink' | 'gold' | 'chrome'), durationMs (LIQUID_MERCURY_PRESETS.quickMelt at 950ms).",
+      "reactCode": "import { LiquidMercury, LIQUID_MERCURY_PRESETS } from '@dentryrocks/lab/react';\n\nexport function PlanModal({ plan, children }: { plan: string; children: React.ReactNode }) {\n  return (\n    <LiquidMercury trigger={plan} {...LIQUID_MERCURY_PRESETS.quickMelt} material=\"mercury\">\n      {children}\n    </LiquidMercury>\n  );\n}",
+      "vanillaCode": "import { createLiquidMercury } from '@dentryrocks/lab/mercury';\n\nconst mercury = createLiquidMercury({ card, content, material: 'mercury', durationMs: 950 });\nmercury.trigger(() => {\n  /* swap live DOM at midpoint */\n});"
+    },
+    {
+      "id": "dither",
+      "name": "Bayer Dither",
+      "component": "BayerDither",
+      "subpath": "@dentryrocks/lab/dither",
+      "registrySlug": "bayer-dither",
+      "title": "Bayer Dither — E-Ink Ordered Matrix Transition | dentry/lab",
+      "description": "Ordered Bayer 8x8 and 4x4 e-ink refresh transition with razor-thin scan beam, edge-pixel settle, and stepped SVG line shift for live React DOM.",
+      "technique": "WebGL2 · Ordered Bayer 8×8 / 4×4 matrix",
+      "summary": "Simulates an e-ink hardware refresh using true ordered Bayer 8×8 or 4×4 dithering, a scan beam, residual pixel settle, and stepped SVG line shift.",
+      "props": "palette ('eink' | 'phosphor' | 'laser' | 'cyber'), direction ('top' | 'bottom' | 'left' | 'radial'), matrix ('bayer8' | 'bayer4' | 'stochastic'), pixelSize (2-6), durationMs.",
+      "reactCode": "import { BayerDither, BAYER_DITHER_PRESETS } from '@dentryrocks/lab/react';\n\nexport function EinkCard({ state, children }: { state: string; children: React.ReactNode }) {\n  return (\n    <BayerDither trigger={state} {...BAYER_DITHER_PRESETS.quickRefresh} palette=\"eink\" matrix=\"bayer8\">\n      {children}\n    </BayerDither>\n  );\n}",
+      "vanillaCode": "import { createBayerDither } from '@dentryrocks/lab/dither';\n\nconst dither = createBayerDither({ card, content, palette: 'eink', matrix: 'bayer8', pixelSize: 3 });\ndither.trigger(() => {\n  /* swap live DOM at midpoint (~0.16 under closed mask) */\n});"
+    },
+    {
+      "id": "signal",
+      "name": "Signal Lock",
+      "component": "SignalLock",
+      "subpath": "@dentryrocks/lab/signal",
+      "registrySlug": "signal-lock",
+      "title": "Signal Lock — Analog CRT Relock Transition | dentry/lab",
+      "description": "Analog CRT and oscilloscope relock transition with ragged SVG h-sync tear, phosphor beam collapse, and degauss purity blotches for live React DOM.",
+      "technique": "WebGL2 · CRT h-sync tear + phosphor beam",
+      "summary": "Transitions live DOM elements through an analog CRT relock: ragged SVG horizontal-sync tearing, tilted phosphor beam collapse, hunting lock-in, and degauss blotches.",
+      "props": "palette ('pvm' | 'amber' | 'phosphor' | 'vapor'), durationMs (SIGNAL_LOCK_PRESETS.quickLock at 900ms or default 1450ms).",
+      "reactCode": "import { SignalLock, SIGNAL_LOCK_PRESETS } from '@dentryrocks/lab/react';\n\nexport function FeedMonitor({ feed, children }: { feed: string; children: React.ReactNode }) {\n  return (\n    <SignalLock trigger={feed} {...SIGNAL_LOCK_PRESETS.quickLock} palette=\"pvm\">\n      {children}\n    </SignalLock>\n  );\n}",
+      "vanillaCode": "import { createSignalLock } from '@dentryrocks/lab/signal';\n\nconst signal = createSignalLock({ card, content, palette: 'pvm', durationMs: 1450 });\nsignal.trigger(() => {\n  /* swap live DOM at midpoint */\n});"
+    }
+  ]
+}

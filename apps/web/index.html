@@ -6,13 +6,15 @@
     <meta name="page-type" content="software" />
     <meta name="site-kind" content="software" />
     <meta name="theme-color" content="#0c0d0e" />
+    <title>dentry/lab: WebGL2 and SVG transitions for live DOM</title>
     <meta
       name="description"
-      content="@dentryrocks/lab: seven zero-dependency WebGL2 shader and procedural SVG transitions for live React and TypeScript DOM elements."
+      content="@dentryrocks/lab: seven zero-dependency WebGL2 shader and procedural SVG transitions for live React and TypeScript DOM elements without DOM snapshots."
     />
+    <link rel="canonical" href="https://lab.dentry.rocks/" />
     <meta property="og:site_name" content="dentry/lab" />
     <meta property="og:url" content="https://lab.dentry.rocks/" />
-    <meta property="og:title" content="@dentryrocks/lab — WebGL2 & SVG Transitions for Live DOM" />
+    <meta property="og:title" content="dentry/lab: WebGL2 and SVG transitions for live DOM" />
     <meta
       property="og:description"
       content="Seven zero-dependency WebGL2 shader and procedural SVG transitions for live React and TypeScript DOM elements. No DOM snapshots, shared WebGL2 pool."
@@ -24,13 +26,103 @@
     <meta property="og:image:alt" content="dentry/lab — WebGL2 and SVG transitions for live DOM" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="https://lab.dentry.rocks/og.png" />
-    <meta name="twitter:title" content="@dentryrocks/lab — WebGL2 & SVG Transitions for Live DOM" />
+    <meta name="twitter:title" content="dentry/lab: WebGL2 and SVG transitions for live DOM" />
     <meta
       name="twitter:description"
       content="Seven zero-dependency WebGL2 shader and procedural SVG transitions for live DOM elements."
     />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <title>dentry/lab: WebGL2 and SVG transitions for live DOM</title>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "SoftwareApplication",
+            "name": "@dentryrocks/lab",
+            "description": "Zero-dependency WebGL2 shader and procedural SVG transitions for live React and TypeScript DOM elements without html2canvas or DOM snapshots.",
+            "url": "https://lab.dentry.rocks/",
+            "applicationCategory": "DeveloperApplication",
+            "operatingSystem": "Web",
+            "softwareRequirements": "WebGL2-capable browser; optional React 18+ peer dependency",
+            "license": "https://opensource.org/licenses/MIT",
+            "codeRepository": "https://github.com/002love/dentry-lab",
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            }
+          },
+          {
+            "@type": "ItemList",
+            "name": "@dentryrocks/lab WebGL2 and SVG transition effects",
+            "url": "https://lab.dentry.rocks/",
+            "numberOfItems": 7,
+            "itemListElement": [
+              { "@type": "ListItem", "position": 1, "name": "Spectral Wave", "url": "https://lab.dentry.rocks/effects/spectral/" },
+              { "@type": "ListItem", "position": 2, "name": "DotWave", "url": "https://lab.dentry.rocks/effects/dotwave/" },
+              { "@type": "ListItem", "position": 3, "name": "Optical Prism", "url": "https://lab.dentry.rocks/effects/prism/" },
+              { "@type": "ListItem", "position": 4, "name": "Ember Burn", "url": "https://lab.dentry.rocks/effects/ember/" },
+              { "@type": "ListItem", "position": 5, "name": "Liquid Mercury", "url": "https://lab.dentry.rocks/effects/mercury/" },
+              { "@type": "ListItem", "position": 6, "name": "Bayer Dither", "url": "https://lab.dentry.rocks/effects/dither/" },
+              { "@type": "ListItem", "position": 7, "name": "Signal Lock", "url": "https://lab.dentry.rocks/effects/signal/" }
+            ]
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "Does @dentryrocks/lab use html2canvas or DOM screenshots?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "No. Unlike screenshot-based WebGL transitions, @dentryrocks/lab never clones or rasterizes DOM nodes. Your real buttons, links, and inputs stay live in the DOM while the WebGL2 overlay and procedural SVG filter run over the container."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Will mounting 20 cards exceed browser WebGL context limits?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "No. The engine uses a lazy shared WebGL2 context pool: mounting 20 or more cards allocates zero GPU contexts until a transition fires, and at most one shared WebGL2 context is used across all cards."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Does it work with Next.js App Router and React Server Components?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. The @dentryrocks/lab/react entry point ships with the 'use client' directive, optional React >=18 peer dependency, and zero runtime dependencies, so it works in Next.js App Router, Vite, and Remix."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Can I import only one shader effect to keep bundle size small?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. Every effect has its own tree-shakeable subpath export (@dentryrocks/lab/spectral, /dotwave, /prism, /ember, /mercury, /dither, /signal) with sideEffects: false in package.json."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "What happens when a user enables prefers-reduced-motion or lacks WebGL2?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Both React components and Vanilla TS controllers check prefers-reduced-motion and WebGL2 availability (including webglcontextlost recovery) and immediately execute a clean DOM state swap without visual glitches."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Does OpticalPrism work in Firefox without backdrop-filter hacks?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. OpticalPrism refracts the live DOM using a procedural SVG filter (filter: url(#...)) combined with a translucent WebGL2 crystal lens, avoiding backdrop-filter limitations in Firefox."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

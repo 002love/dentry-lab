@@ -2,41 +2,49 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://lab.dentry.rocks/</loc>
+    <lastmod>2026-12-14</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://lab.dentry.rocks/?effect=spectral</loc>
+    <loc>https://lab.dentry.rocks/effects/spectral/</loc>
+    <lastmod>2026-12-14</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://lab.dentry.rocks/?effect=dotwave</loc>
+    <loc>https://lab.dentry.rocks/effects/dotwave/</loc>
+    <lastmod>2026-12-14</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://lab.dentry.rocks/?effect=prism</loc>
+    <loc>https://lab.dentry.rocks/effects/prism/</loc>
+    <lastmod>2026-12-14</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://lab.dentry.rocks/?effect=ember</loc>
+    <loc>https://lab.dentry.rocks/effects/ember/</loc>
+    <lastmod>2026-12-14</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://lab.dentry.rocks/?effect=mercury</loc>
+    <loc>https://lab.dentry.rocks/effects/mercury/</loc>
+    <lastmod>2026-12-14</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://lab.dentry.rocks/?effect=dither</loc>
+    <loc>https://lab.dentry.rocks/effects/dither/</loc>
+    <lastmod>2026-12-14</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://lab.dentry.rocks/?effect=signal</loc>
+    <loc>https://lab.dentry.rocks/effects/signal/</loc>
+    <lastmod>2026-12-14</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>

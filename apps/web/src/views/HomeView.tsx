@@ -16,6 +16,7 @@ import { EffectShowcaseCard } from '@/components/EffectShowcaseCard';
 import { HeroShowcase, type HeroScenarioId } from '@/components/HeroShowcase';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { EFFECTS_CATALOG } from '@/lib/effectsCatalog';
+import docsContent from '@/lib/docs-content.json';
 import { useLabVersion } from '@/lib/useLabVersion';
 
 interface HomeViewProps {
@@ -254,6 +255,81 @@ export function HomeView({ pm, onPmChange, onSelectEffect }: HomeViewProps) {
         </div>
       </section>
 
+      {/* Screen 4: Documentation, Limits & FAQ */}
+      <section id="faq" className="border-t border-border py-16 lg:py-24">
+        <div className="grid grid-cols-1 gap-12 lg:grid-cols-12">
+          <div className="lg:col-span-5 space-y-8">
+            <div className="space-y-2.5">
+              <h2 className="text-[28px] leading-[1.12] sm:text-[36px] font-medium tracking-[-0.03em] text-foreground">
+                {docsContent.overview.heading}
+              </h2>
+              {docsContent.overview.paragraphs.map((paragraph, idx) => (
+                <p key={idx} className="text-[14.5px] leading-[1.6] text-muted-foreground">
+                  {paragraph}
+                </p>
+              ))}
+            </div>
+
+            <div className="space-y-3">
+              <h3 className="text-[15px] font-medium text-foreground">Input &amp; Output Formats</h3>
+              <dl className="divide-y divide-border border-y border-border">
+                {docsContent.formats.map((item) => (
+                  <div key={item.label} className="py-3 space-y-1">
+                    <dt className="font-mono text-[12.5px] text-foreground">{item.label}</dt>
+                    <dd className="text-[13.5px] leading-[1.55] text-muted-foreground">
+                      {item.detail}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+
+            <div className="space-y-3">
+              <h3 className="text-[15px] font-medium text-foreground">Limits &amp; Constraints</h3>
+              <ul className="list-disc pl-5 space-y-2 text-[13.5px] leading-[1.55] text-muted-foreground">
+                {docsContent.limitations.map((item, idx) => (
+                  <li key={idx}>{item}</li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="space-y-3">
+              <h3 className="text-[15px] font-medium text-foreground">Effect Reference Pages</h3>
+              <ul className="flex flex-wrap gap-2">
+                {docsContent.effects.map((effect) => (
+                  <li key={effect.id}>
+                    <a
+                      href={`/effects/${effect.id}/`}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        onSelectEffect(effect.id as EffectId, 'overview');
+                      }}
+                      className="inline-flex items-center rounded-[6px] border border-border bg-card px-2.5 py-1 font-mono text-[12px] text-muted-foreground hover:border-border-strong hover:text-foreground transition-colors"
+                    >
+                      {effect.name}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+
+          <div className="lg:col-span-7 space-y-4">
+            <h2 className="text-[22px] leading-[1.2] font-medium tracking-[-0.02em] text-foreground">
+              Frequently Asked Questions
+            </h2>
+            <div className="divide-y divide-border border-y border-border">
+              {docsContent.faq.map((item) => (
+                <div key={item.question} className="py-4 space-y-1.5">
+                  <h3 className="text-[15px] font-medium text-foreground">{item.question}</h3>
+                  <p className="text-[14px] leading-[1.6] text-muted-foreground">{item.answer}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* Closing Footer */}
       <footer className="border-t border-border py-14 lg:py-20">
         <div className="flex flex-col gap-6 pb-12 lg:flex-row lg:items-end lg:justify-between">
@@ -323,6 +399,22 @@ export function HomeView({ pm, onPmChange, onSelectEffect }: HomeViewProps) {
               className="transition-colors hover:text-foreground"
             >
               llms.txt
+            </a>
+            <a
+              href="/sitemap.xml"
+              target="_blank"
+              rel="noreferrer"
+              className="transition-colors hover:text-foreground"
+            >
+              sitemap.xml
+            </a>
+            <a
+              href="https://dentry.rocks/"
+              target="_blank"
+              rel="noreferrer"
+              className="transition-colors hover:text-foreground"
+            >
+              dentry.rocks
             </a>
           </div>
         </div>
